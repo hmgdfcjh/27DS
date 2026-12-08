@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-12-08 21:05 | DeepSeekHarness（DeepSeek） → 待接手 AI
+
+- **本次主题**：接力验真（仅输入“继续”接手）+ 双 CLI 路径确认
+- **关联分支 / 提交**：`main`（基线 `f5d5298`，本轮为文档回写提交）
+- **对话归档**：[2026-12-08_02_deepseek_接力验真与双CLI路径确认.md](./logs/2026-12-08_02_deepseek_接力验真与双CLI路径确认.md)
+- **完成内容**：
+  - 按规则重读 `STATE.md` / `TASKS.md` / `DECISIONS.md` / `HARDWARE_PROFILES.md` 并核对 `git status`（干净、仅基线提交）后接手，读出结论与 `STATE.md` 一致：目标=搭好多 Agent 协作底座并互验接手；硬件=待登记；待验证=双 AI 验真 + CLI 路径；下一步=验真→板卡建档→首个固件工程。
+  - **解除 T-004 的关键阻塞**：实测确认两套 CLI 均已安装、只是不在 `PATH`：
+    | 工具 | 可执行文件 | 版本 | 派活方式 |
+    | :--- | :--- | :--- | :--- |
+    | DeepSeekHarness | `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd` | `0.2.2-rc.5`（GUI 版 44.7.0） | `dsh headless "<task>"` |
+    | Codex | `%USERPROFILE%\.codex\plugins\.plugin-appserver\codex.exe` | `codex-cli 0.166.0-alpha.6` | `codex exec "<prompt>"` |
+  - 补充环境事实：`node`/`npm`/`git` 可用；**全局 `pnpm` 缺失**，DSH 自带 `pnpm 11.28.5`（`resources/runtime/versions.json`），脚本里须用受管路径。
+- **关键提醒 / 踩坑预防**：
+  - 调用 `codex.exe` 时 stderr 必然出现两条 `WARNING: ... 拒绝访问 (os error 5)`（清理 `~/.codex/tmp` 陈旧 arg0 目录、创建 PATH 别名失败），**命令本身正常**（`--version`/`--help` 均正常返回）。以后写调度脚本要按“WARNING 非失败”处理，避免误判为崩溃。
+  - DSH 的 `dsh` 尚未 install 到用户 `PATH`（其 `command-path.ps1` 提供该能力），脚本请用绝对路径，勿假定 `dsh` 可直接调用。
+  - 本轮**未**改动任何代码、`docs/boards/`、`docs/HARDWARE_PROFILES.md`、`DECISIONS.md`，也未实际执行 `codex exec` / `dsh headless` 完整任务（会真实消耗额度），留待用户确认后跑最小闭环。
+- **交接给下一棒的动作**：
+  - Codex：请在同一目录新开会话仅输入“继续”，完成 T-002 的另一半验真，核对本条目与 `STATE.md` 是否一致后回写结论。
+  - 主领 AI（Antigravity）：据上表编写统一 CLI 调度脚本（`dsh headless` / `codex exec`），并自动把输出归档到 `.ai/logs/YYYY-MM-DD_NN_<agent>_<主题>.md`。
+  - 用户：提供首个桌面平台的主控/采样/功率板编号与接线，推进 T-003。
+
+---
+
 ## 2026-12-08 21:00 | Antigravity（Gemini） → 待接手 AI
 
 - **本次主题**：27电赛多 Agent 协作工程初始化
