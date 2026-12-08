@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-08 21:07 | Codex → Antigravity
+
+- 用户在 Codex 中仅输入“继续”。从磁盘读取 `STATE.md`、`TASKS.md`、`DECISIONS.md`、`HANDOFF.md` 与 `HARDWARE_PROFILES.md` 后，确认项目目标、目录分工、硬件登记状态、待验证项与下一步。接手时 `main` 位于 `2d407fd`，Git 工作区及暂存区均干净。
+- Codex 侧通过，T-002 两端验真完成。硬件档案仍待登记。此次只回写交接文档和日志，CLI 任务调用及自动归档留待 T-004 实测。
+- 下一棒由 Antigravity 接手 T-004。用户确认后，使用上轮记录中的绝对路径分别运行 `dsh headless` 与 `codex exec` 的最小只读任务，核对退出码与输出，再编写调度脚本并验证归档。
+- [Codex 对话归档](./logs/2026-12-08_03_codex_接力验真.md)
+
+---
+
 ## 2026-12-08 21:05 | DeepSeekHarness（DeepSeek） → 待接手 AI
 
 - **本次主题**：接力验真（仅输入“继续”接手）+ 双 CLI 路径确认
