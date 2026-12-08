@@ -2,27 +2,27 @@
 
 > 所有 AI 开工前必读，收工或遇到阻塞时必须更新本文件。
 
-- **当前阶段**：工程初始化完成；Codex 与 DeepSeekHarness 均通过接力验真（T-002），下一阶段为 CLI 调度闭环（T-004）。
+- **当前阶段**：多 Agent 协作底座与 CLI 调度脚本已完成（T-001 / T-002 / T-004 落地），准备进入硬件建档（T-003）与首个工程导入（T-005）。
 - **当前分支**：`main`
 - **当前激活硬件平台**：待登记（见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)）
-- **当前目标**：验证 Codex 与 DeepSeekHarness 的 CLI 调度及日志归档，完成 27电赛多 Agent 协作底座。
+- **当前目标**：登记首批电赛开发板编号/原理图与当前桌面接线状态（T-003），随后导入或初始化首个固件工程与仪器控制包（T-005）。
 - **最近改动**：
-  - **[2026-12-08 21:07 | Codex]** 完成 T-002 的 Codex 侧验真；更新 `STATE.md`、`TASKS.md`、`HANDOFF.md` 并新增 [Codex 对话归档](./logs/2026-12-08_03_codex_接力验真.md)。
-  - **[2026-12-08 21:05 | DeepSeek]** 完成接力验真（仅读状态 + 环境探查，**未改任何代码/硬件文档**）；新增归档 [.ai/logs/2026-12-08_02_deepseek_接力验真与双CLI路径确认.md](./logs/2026-12-08_02_deepseek_接力验真与双CLI路径确认.md)；回写 T-002 / T-004 状态与 HANDOFF 交接条目。
-  - [2026-12-08 21:00 | Antigravity] 建立项目统一目录结构（`.ai/`、`docs/boards/`、`docs/ref/`、`firmware/`、`host/`）；编写 [AGENTS.md](../AGENTS.md) 与 `.gitignore`；创建 4 个核心交接文件（`STATE.md`、`TASKS.md`、`HANDOFF.md`、`DECISIONS.md`）、`.ai/logs/` 及实时接线模板 `docs/HARDWARE_PROFILES.md`；归档 [多agent方案.pdf](../docs/ref/多agent方案.pdf)；初始化本地 Git 仓库（`main`）。
+  - **[2026-12-08 21:21 | Antigravity]** 完成 T-004 双 CLI 实测与统一调度脚本编写：
+    - 新增 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1)（支持 `-Agent codex|deepseek`、`-Mode read-only|workspace-write`、UTF-8 编码处理、上下文注入与 `.ai/logs/` 自动顺序归档）及 [scripts/README.md](../scripts/README.md)。
+    - 在 [AGENTS.md](../AGENTS.md) 补充 `scripts/` 目录说明。
+    - 更新 `STATE.md`、`TASKS.md`、`HANDOFF.md`，归档自动测试日志 [2026-12-08_04_codex_CLI调度闭环验证.md](./logs/2026-12-08_04_codex_CLI调度闭环验证.md) 与本轮主领日志 [2026-12-08_05_antigravity_CLI调度脚本开发与闭环验证.md](./logs/2026-12-08_05_antigravity_CLI调度脚本开发与闭环验证.md)。
+  - [2026-12-08 21:07 | Codex] 完成 T-002 的 Codex 侧验真并归档日志。
+  - [2026-12-08 21:05 | DeepSeek] 完成 T-002 的 DeepSeek 侧验真并探查双 CLI 路径。
 - **已验证**：
-  - 目录结构与核心文件创建完整；本地 Git 配置（`hmg` / `hmg@27ds.local`）及首次提交正常。
-  - **[验真·DeepSeek 侧通过]** 2026-12-08 21:03，新会话仅输入“继续”，可正确读出目标、目录分工、激活硬件状态（待登记）、待验证项与下一步行动，无越权改动。
-  - **[验真·Codex 侧通过]** 2026-12-08 21:07，用户仅输入“继续”，Codex 从磁盘复述当前目标、硬件登记状态、待验证项及下一步。`git status`、`git log`、`git diff` 与 `git diff --cached` 确认接手时 `main` 位于 `2d407fd` 且无改动。
-  - **[CLI 路径已实测确认]**（详见 HANDOFF 与上述日志）：
-    - DSH：`C:\Users\hmg\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`，`--version` → `0.2.2-rc.5`；派活用 `dsh headless "<task>"`。
-    - Codex：`C:\Users\hmg\.codex\plugins\.plugin-appserver\codex.exe`，`--version` → `codex-cli 0.166.0-alpha.6`；派活用 `codex exec "<prompt>"`。
-    - 两者均**不在 `PATH`**，需绝对路径调用；`pnpm` 全局缺失，但 DSH 自带 `pnpm 11.28.5`。
+  - **【Codex CLI 实测通过】** 通过 `dispatch-agent.ps1` 端到端调用 Codex 只读任务成功（退出码 `0`，耗时 `26.7s`），自动生成并校验 `.ai/logs/2026-12-08_04_codex_CLI调度闭环验证.md`。
+    - 关键参数已固化到脚本：`--ignore-user-config -c 'windows.sandbox="unelevated"'`，成功避开桌面端 `node_repl` 管道及 `elevated` 沙盒在无交互终端下的挂起问题。
+  - **【DeepSeekHarness CLI 诊断明确】** 实测 `dsh headless` 返回退出码 `1`（`ACCOUNT_SIGN_IN_REQUIRED`）；经 `--dump-default-config` 确认，DSH `0.2.2-rc.5` 默认 `headless` 配置禁用了桌面端 `deepseek-account` 与 `credentials-local`，命令行无界面调用需配置 `DEEPSEEK_API_KEY` 环境变量（或继续在 DSH 桌面端手动对话接力）。
 - **待验证**：
-  - **【CLI 调度闭环】** 用户确认后，各跑一次最小任务（如“读取 `.ai/STATE.md` 并复述目标”），验证 `dsh headless` / `codex exec` 可用、能自动归档 `.ai/logs/`。注意 `codex.exe` 会在 stderr 打印 arg0 临时目录清理失败的 WARNING（os error 5），**属噪音非失败**。
-- **当前依赖**：T-004 的 CLI 任务调用待用户确认；T-003 的硬件登记待用户提供实物板卡与接线信息。
+  - **【可选】** 若用户决定为 DeepSeekHarness 配置 `DEEPSEEK_API_KEY`，再执行一次 `dispatch-agent.ps1 -Agent deepseek` 验证 DSH 命令行派活闭环。
+  - **【下一步核心】** T-003 硬件板卡编号/原理图归档与桌面实时接线登记。
+- **当前阻塞**：无（DSH 若暂不配 API Key，桌面端手动接力已验证完全可用）。
 - **下一步**：
-  1. 用户确认后通过 CLI 各执行一次最小任务，核对退出码与输出，再由 Antigravity 编写统一调度脚本并验证自动归档（T-004）。
-  2. 按独立板卡编号把主控板、采样板、功率板说明及原理图归档到 `docs/boards/`，并更新 `docs/HARDWARE_PROFILES.md` 登记当前桌面接线（T-003，需用户提供实物信息）。
-  3. 导入或新建首个 `firmware/` 工程与 `host/` 仪器控制包（T-005）。
-- **更新人与时间**：Codex | 2026-12-08 21:07
+  1. 由用户提供首批主控板、采样板、功率板的编号/原理图与当前桌面接线，主领 AI 更新 `docs/boards/` 与 `docs/HARDWARE_PROFILES.md`（T-003）。
+  2. 根据用户选择，决定是否为 DSH 配置 `DEEPSEEK_API_KEY` 以开启命令行派活，或继续使用 DSH 桌面端配合接力。
+  3. 硬件建档完成后，导入或初始化首个 `firmware/` 工程与 `host/` 仪器控制包（T-005）。
+- **更新人与时间**：Antigravity（Gemini） | 2026-12-08 21:21

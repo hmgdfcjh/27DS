@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-08 21:21 | Antigravity（Gemini） → 待接手 AI
+
+- **本次主题**：完成 T-004 双 CLI 实测、定位 Windows 沙盒/鉴权坑并交付统一调度脚本 `scripts/dispatch-agent.ps1`
+- **关联分支 / 提交**：`main`（基线 `a03d3be`，本轮提交调度脚本与状态文档）
+- **对话归档**：
+  - [2026-12-08_04_codex_CLI调度闭环验证.md](./logs/2026-12-08_04_codex_CLI调度闭环验证.md)（脚本自动生成）
+  - [2026-12-08_05_antigravity_CLI调度脚本开发与闭环验证.md](./logs/2026-12-08_05_antigravity_CLI调度脚本开发与闭环验证.md)
+- **完成内容**：
+  - 实测 `codex exec` 与 `dsh headless` 并排查两处 Windows 实测坑。
+  - 编写统一调度脚本 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1)（UTF-8 BOM 保存，兼容 PowerShell 5.1 中文解析）与 [scripts/README.md](../scripts/README.md)。
+  - 端到端执行 `dispatch-agent.ps1 -Agent codex -Mode read-only`，退出码 `0`（耗时 26.7s），成功在 `.ai/logs/` 自动按序号归档。
+- **关键踩坑记录（务必留存）**：
+  1. **Codex CLI 挂起根因与解法**：用户 `~/.codex/config.toml` 中启用了桌面端 MCP（`node_repl`）和 `[windows] sandbox = "elevated"`；在非交互 CLI 下直接运行会因等待桌面提权沙盒助手而无限挂起。解法：固定使用 `--ignore-user-config -c 'windows.sandbox="unelevated"'`，既复用登录态又走官方非提权沙盒，20~40s 稳定返回。
+  2. **DeepSeekHarness CLI 鉴权机制**：`dsh.cmd headless`（`0.2.2-rc.5`）的默认配置中明确将 `deepseek-account` 与 `credentials-local` 设为 `disabled: true`，因此不会复用桌面端登录，直接调用报 `ACCOUNT_SIGN_IN_REQUIRED`。如需 CLI 无界面调度 DSH，须设置环境变量 `DEEPSEEK_API_KEY`；若不配 API Key，仍可正常在 DSH 桌面端对话接力。
+  3. **PowerShell 5.1 编码与转义坑**：`.ps1` 文件含中文字符串必须以 **UTF-8 with BOM** 保存（`.md` 文件保持 UTF-8 无 BOM），管道传中文给原生 CLI 需将 `$OutputEncoding` 与 `[Console]::OutputEncoding` 设为 UTF-8。
+- **交接给下一棒的动作**：
+  - 用户提供首批主控板/采样板/功率板编号、原理图及当前桌面接线，推进 **T-003**；同时决定是否为 DSH 配置 `DEEPSEEK_API_KEY`。
+
+---
+
 ## 2026-12-08 21:07 | Codex → Antigravity
 
 - 用户在 Codex 中仅输入“继续”。从磁盘读取 `STATE.md`、`TASKS.md`、`DECISIONS.md`、`HANDOFF.md` 与 `HARDWARE_PROFILES.md` 后，确认项目目标、目录分工、硬件登记状态、待验证项与下一步。接手时 `main` 位于 `2d407fd`，Git 工作区及暂存区均干净。
