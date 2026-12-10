@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "timestamp": "2026-07-26T21:13:24.382+08:00",
+  "instrument": "RIGOL DHO804",
+  "host": "192.168.66.72",
+  "port": 9003,
+  "command": "take_screenshot",
+  "format": "JPEG",
+  "width": 1024,
+  "height": 600,
+  "bytes": 222661,
+  "elapsed_ms": 427,
+  "file": "C:\\Users\\hmg\\Documents\\Codex\\2026-07-26\\w-x\\outputs\\DHO804局域网截图包\\screenshots\\DHO804_20260726_211324_382.jpg",
+  "latest_file": "C:\\Users\\hmg\\Documents\\Codex\\2026-07-26\\w-x\\outputs\\DHO804局域网截图包\\latest.jpg"
+}

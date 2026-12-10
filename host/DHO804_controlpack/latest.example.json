@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "timestamp": "2026-07-26T12:00:00.000+08:00",
+  "instrument": "RIGOL DHO804",
+  "host": "192.168.66.72",
+  "port": 9003,
+  "command": "take_screenshot",
+  "format": "JPEG",
+  "width": 1280,
+  "height": 800,
+  "bytes": 123456,
+  "elapsed_ms": 350,
+  "file": "screenshots\\DHO804_20260726_120000_000.jpg",
+  "latest_file": "latest.jpg"
+}

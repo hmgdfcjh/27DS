@@ -7,14 +7,25 @@ desktop.ini
 *~
 .vscode/.ropeproject
 .idea/
+.clangd/
+
+# Old/External AI Tool Caches
+.codegraph/
+.omo/
 
 # Embedded Build Outputs (Keil MDK / CubeIDE / CCS / CMake / Make)
 build/
 Build/
 Debug/
+!**/SYSTEM/DEBUG/
+!**/SYSTEM/DEBUG/**
 Release/
 Listings/
 Objects/
+OBJ/
+Output/
+CPU1_LAUNCHXL_FLASH/
+CPU1_RAM/
 *.o
 *.obj
 *.d
@@ -36,6 +47,10 @@ Objects/
 JLinkLog.txt
 DebugConfig/
 RTE/
+
+# Runtime Captures & Instrument Screenshots
+debug_captures/
+screenshots/
 
 # Python / Host Scripts / PC Apps
 __pycache__/

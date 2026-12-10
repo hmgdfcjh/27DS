@@ -1,2 +1,9 @@
 *.pdf binary
 *.zip binary
+*.lib binary
+*.a binary
+*.exe binary
+*.dll binary
+*.png binary
+*.jpg binary
+*.jpeg binary
