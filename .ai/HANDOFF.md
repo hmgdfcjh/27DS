@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-10 16:29 | Antigravity（Gemini） → 新会话主领 AI
+
+- **本次主题**：完成 GitHub 私有仓库首次上云备份（`v0.1-baseline`）并固化 SSH-443 稳定推送配置
+- **关联分支 / 提交**：`main`（已跟踪 `origin/main`，标签 `v0.1-baseline` 已推送至 `git@github.com:hmgdfcjh/27DS.git`）
+- **完成内容**：
+  - 生成专属密钥 `~/.ssh/github_27ds`，配置 `~/.ssh/config` 走 `ssh.github.com:443`，并将全局 `core.sshCommand` 设为 `C:/Windows/System32/OpenSSH/ssh.exe`（规避 Clash TUN 下 HTTPS `schannel` 握手失败及 Git 自带 MSYS2 SSH 断连问题）。
+  - 核验远端 `main` 与 `v0.1-baseline` 全部推送到位，更新 `DECISIONS.md`（`D-002`）与 `STATE.md`。
+- **交接给下一棒的动作**：
+  - 用户将新开对话说明当前桌面接线与首个课题；接手后请先核对 `docs/boards/` 对应原理图并更新 `docs/HARDWARE_PROFILES.md`，确认无误再从 `main` 切新分支开工。
+
+---
+
 ## 2026-12-10 15:58 | Antigravity（Gemini）+ DeepSeek CLI → 待接手 AI
 
 - **本次主题**：完成 T-005 冗余大文件清理、精准 `.gitignore` 升级、DeepSeek CLI 批量盘点及 `host/`、`firmware/` 分批基线提交

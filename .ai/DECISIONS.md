@@ -13,13 +13,14 @@
 - **原因与约束**：三端均原生支持 `AGENTS.md`；前期先以单目录轮流接力为主，**暂不使用 `git worktree`**，降低冲突和维护成本。
 
 ## D-002：Git 版本与云备份策略
-- **日期**：2026-12-08
-- **状态**：已确认
+- **日期**：2026-12-08（2026-12-10 已完成上云）
+- **状态**：已确认并落地
 - **决策内容**：
-  - 先纯本地运行 Git（`main` 分支，本地签名 `hmg <hmg@27ds.local>`），软件多版本通过分支与 Tag 管理，禁止复制 `v1`/`v2` 文件夹。
-  - 后续按需绑定用户已有的 GitHub 账号私有仓库做云端备份。
+  - 本地 `main` 分支保留稳定基线（签名 `hmg <hmg@27ds.local>`），软件多版本通过分支与 Tag 管理，禁止复制 `v1`/`v2` 文件夹。
+  - 已绑定私有云端备份仓库：`git@github.com:hmgdfcjh/27DS.git`（已打里程碑标签 `v0.1-baseline`）。
+  - 本机 Git 推送固定通过 **SSH 443 端口**（`~/.ssh/config` 中 `Host github.com` → `ssh.github.com:443` + `~/.ssh/github_27ds`）配合 **Windows 自带 OpenSSH**（`core.sshCommand = C:/Windows/System32/OpenSSH/ssh.exe`），规避代理 TUN 下 HTTPS `schannel` 握手失败及 Git 自带 MSYS2 SSH 断连问题。
   - 暂不启用“自动 `git commit`”类型的 Hook，避免把半成品/编译失败代码污染提交历史。
-- **原因与约束**：单机多 AI 协作无需依赖远端即可核对每次改动；后续挂接远端零迁移成本。
+- **原因与约束**：单机多 AI 协作与私有云备份兼顾，后续直接 `git push` 静默无弹窗即可同步。
 
 ## D-003：硬件板卡与软件目录组织方式
 - **日期**：2026-12-08
