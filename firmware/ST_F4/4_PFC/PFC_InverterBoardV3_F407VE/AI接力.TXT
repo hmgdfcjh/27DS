@@ -1,0 +1,204 @@
+PFC整流器工程 AI 接力说明
+更新日期：2026-08-04（Asia/Shanghai）
+工程路径：C:\Users\hmg\Desktop\PFC整流器
+
+一、接力目标
+
+当前MCU已烧入31~41VAC输入、72V目标的V3串口故障快照固件。下一阶段应先从31VAC开始逐步验证72V闭环，再在31~41VAC范围内复现/监测偶发FAULT 0X02/0X03，取得故障停止前约102.4ms的20kHz电压、电流、相位和控制量，再依据证据区分：
+
+1. 0x02是否由PA4交流电压采样噪声、参考地/1V65移动、漏过零或过迟过零造成；
+2. 0x03是真实母线过冲，还是PA5 ADC/参考地的单点或双点尖峰；
+3. 两个故障是否由可调负载滑动触点瞬间开路/阻值跳变或同一个功率开关共模瞬态共同触发。
+
+不要在取得真实故障快照和31~41VAC逐级验证前放宽当前80V OVP、取消相位保护或把目标提高到74V以上。
+
+二、历史资料与当前源码
+
+1. AI.TXT已经按连续编号记录整个工程历史，最新记录为[472]；接手前先阅读AI.TXT末尾，必要时再查更早的校准、极性、PA4噪声和1V65/GND记录。
+2. MCU主工程：MDK-ARM\single_invert.uvprojx。
+3. 最终固件：MDK-ARM\single_invert\single_invert.hex。
+4. 当前已烧录72V版HEX SHA256：8E0F676FA9DCD53116489412FACE437CCD7ABC2591D30E2E894694FCF2EDBFFC。
+5. 当前构建日志：MDK-ARM\build_oled_chinese_fault.log。
+6. 最终构建结果：Keil ARM Compiler 6.18，Code=25640，RO-data=2124，RW-data=32，ZI-data=64224，0 Error、0 Warning。
+7. 该HEX已用STM32CubeProgrammer v2.23.0通过ST-Link 066AFF495178784967154106、SWD 100kHz、Under Reset写入并验证成功。用户曾说明当前ST-Link已连接，但后续不会长期连接，接手时必须重新只读确认，不能假设仍在线。
+8. 烧录脚本：flash_firmware.bat。它固定使用上述ST-Link序列号和STM32CubeProgrammer CLI。
+9. GUI：PFC_GUI.pyw；启动脚本：启动PFC上位机.bat。
+10. 串口自动抓取脚本：Tools\pfc_fault_capture.py。
+11. OLED故障状态行已取消代码显示并加入专用16x16中文字模：0x01显示“交流过流”，0x02显示“相位同步丢失”，0x03显示“直流过压”，未知非零故障显示“未知故障”。无故障时原STA状态行不变。
+
+三、硬件/通道/当前低压条件
+
+MCU为STM32F407VET6。控制频率和ADC完整序列频率为20kHz；TIM8输出全桥双极性PWM。
+
+采样通道：
+
+- PA4 / ADC1_IN4：交流输入电压VAC。
+- PA5 / ADC1_IN5：直流母线电压VDC，已做0~80V的17点分段校准。
+- PA6 / ADC1_IN6：交流输入电流IAC，约1.65V为零点。
+- PC4 / ADC1_IN14：直流输出电流IDC。
+
+通信：
+
+- USART2，PD5=TX、PD6=RX，115200 8N1，TX用DMA。
+- PC端固定COM16。
+
+已经完成的低压功率测试条件是输入约12VAC、目标24.0V、后端约170Ω/500W可调圆盘电阻。当前固件已切换为31~41VAC输入、目标72.0V，但尚未在该输入范围实际发波。若仍使用170Ω，72V时约0.424A、30.5W；用户会负责安全防护，但AI仍须在每次发波前核对输入从31VAC开始、负载滑片接触、散热、串口状态、故障状态和目标值。
+
+四、最终控制参数和保护
+
+文件Core\user\control_pfc.h：
+
+- PFC_LOOP_MODE=PFC_LOOP_DUAL。
+- PFC_VDC_REF_DEFAULT=72.0V；按键允许范围已限制为70~74V，每步1V。
+- PFC_VDC_KP=0.05，PFC_VDC_KI=0.0005。
+- PFC_VDC_CTRL_FILTER_ALPHA=0.0015，20kHz下约4.8Hz。
+- idle进入：VDC >= target+0.3V，并且电压PI输出 <=0.02A。
+- idle退出：VDC <= target-1.0V。
+- idle恢复保留PI、参考和电流软启动状态；真正的首次START仍重置控制器。
+- PFC_PWM_SIGN=+1，PFC_IAC_SIGN=-1，PFC_VAC_SIGN=+1。这是低压实机辨识后的正确组合，不要随意同时改多项。
+- VDC软启动1.0s，电流幅值软启动0.5s。
+
+文件Core\user\control.h：
+
+- 0x00 NONE：没有锁存保护；手动STOP冻结快照时fault_code也为0。
+- 0x01 OCP：|IAC瞬时值| >=26A，连续20个20kHz样本，约1.0ms。
+- 0x02 PHASE_SYNC：运行中PA4相位同步失锁/非法。
+- 0x03 OVP：VDC >=80.0V，连续2个20kHz样本，约100us。
+
+文件Core\user\pfc_phase_lut.c：
+
+- VAC RMS低于5V不锁相。
+- 有效频率45~55Hz；3个有效周期后锁定。
+- 20kHz下允许周期约361~447点，即18.05~22.35ms。
+- 超过约547点，即27.35ms未见有效过零，判定丢失。
+- 过早的正向假交越现在只忽略，不再清除锁定；但真正的过迟/漏交越仍会失锁，运行时触发0x02。
+
+五、已经验证的稳态结果
+
+在约12VAC输入、约170Ω负载、24V目标下，最终控制逻辑做过30秒实测：60/60观察点均保持RUN，无READY突发切换、无FAULT；全段VDC=23.2~25.0V，均值23.98V；10秒后均值24.00V；IAC RMS约0.25~0.26A。测试结束后主动停波，fault=0、enabled=0。
+
+这证明固定负载、当时接线条件下24V闭环可以稳定，但不能证明72V闭环或偶发0x02/0x03已经通过验证。当前72V固件保留同一套控制极性、PI、OCP、相位保护和V3诊断功能，仅改变目标/按键范围及配套OVP。
+
+六、已知偶发故障和当前判断
+
+0x02：
+
+- 直接含义：PA4相位同步模块在运行中失锁。
+- 既往实测曾看到PA4受到明显20kHz PWM开关污染，并观察到1V65/GND参考移动。
+- 过早假交越的代码问题已修复；剩余重点是漏交越、过迟交越、PA4饱和/平台、参考地跳变或真实输入掉电。
+- 不要未经快照就直接增加频率窗口或把一次失锁改成忽略，否则可能掩盖真实输入中断。
+
+0x03：
+
+- 直接含义：当前固件中PA5换算VDC连续两个50us样本达到80V。用户此前报告的0x03发生在旧24V固件，当时门槛为30V。
+- 可能是真实过冲：可调圆盘电阻滑动触点瞬间开路、阻值突变，轻载时母线被继续充电。
+- 也可能是PA5采样、公共参考或ADC的短尖峰。
+- OVP在20kHz ISR中先于相位控制检查，因此同一个瞬态可能先锁存0x03，而另一次相似瞬态先表现为0x02。
+
+七、V3串口故障快照固件
+
+新增文件：
+
+- Core\user\debug_capture.h
+- Core\user\debug_capture.c
+
+修改的主要文件：
+
+- Core\Src\main.c
+- Core\user\control.c/.h
+- Core\user\control_pfc.c/.h
+- Core\user\telemetry.c/.h
+- Core\user\pfc_phase_lut.c
+- MDK-ARM\single_invert.uvprojx
+- PFC_GUI.pyw
+- Tools\pfc_fault_capture.py
+
+抓取参数：
+
+- 2048点，20kHz，时间窗口约102.4ms。
+- 每点24字节，RAM缓冲49152字节。
+- 环形记录直到故障或手动STOP，冻结后才经UART导出；UART不会延迟原有故障停波。
+- 记录iac_raw、vdc_raw、vac_raw、idc_raw、vac_v、iac_a、vdc_v、idc_a、modulation、phase、iref_a、iamp_a。
+
+抓取状态：0=IDLE，1=ARMED，2=FROZEN。
+
+V3常规遥测：36字节、20Hz；在旧字段之外带fault_code、capture_state和input_power_w。input_power_w是400点/20ms的VAC*IAC滑动平均，GUI上显示为“整流总功耗”。GUI仍可解析V1/V2；旧固件无真实功率字段时显示“≈VA”。
+
+命令帧：8字节，sync=C3 3C、version=1、cmd、sequence、argument、CRC16-CCITT。
+
+- 0x01 PING
+- 0x02 STOP
+- 0x03 CLEAR
+- 0x04 START
+- 0x05 DUMP
+- 0x06 ARM
+
+调试返回帧：32字节，sync=D6 6D，类型包括ACK、HEADER、SAMPLE、END。
+
+八、GUI行为
+
+PFC_GUI.pyw已固定COM16，用户不能选择其他串口。端口不可用时约每1秒静默重试；已连接但2秒没有有效遥测会主动关闭并重新连接，不弹错误窗口。数值标签为固定宽度，数据变化不再使窗口内容左右移动。
+
+已经用Windows SerialPort临时占用COM16约4秒做过实测：GUI进入重连状态，释放端口后约1秒恢复V3测量。
+
+重要：GUI和Tools\pfc_fault_capture.py不能同时打开COM16。当前曾观察到PFC_GUI.pyw的pythonw进程仍在运行；接手时请先重新检查。不要依赖旧PID，关闭GUI窗口或按命令行实际查到的进程处理。
+
+2026-08-03 21:46左右的最后一次pfc_latest.json快照为：COM16重连中、connected=false；最后有效字段仍是protocol=3、state=READY、flags=0x08、fault_code=0、capture_state=2、VDC约0.5V、PFC/PWM关闭。capture_state=2来自手动STOP链路测试并不等于真实故障；该状态可能已经变化，接手后应实时核对。
+
+九、正式复现流程
+
+1. 先关闭GUI，保证COM16只由一个程序占用。
+2. 确认输入先从31VAC开始、负载仍可靠连接且滑片接触固定、目标为72V、OVP为80V、散热和安全措施已到位；先验证31VAC，再逐步升至41VAC，不要第一步直接跳到41VAC。
+3. 在工程根目录运行：
+
+   python .\Tools\pfc_fault_capture.py --start
+
+4. 脚本会验证V3与PING，发送STOP后启动一次PFC并持续监控。发生故障时，它会再次STOP、DUMP并保存CSV+JSON，然后退出，绝不会自动清故障或重新发波。
+5. 如果MCU上已经锁存真实FAULT，普通运行脚本或带--start但不带--clear-existing时，会优先下载旧快照，不会清除/重启。先保存它。
+6. 只有明确决定丢弃已有故障快照时，才可用：
+
+   python .\Tools\pfc_fault_capture.py --start --clear-existing
+
+7. 可用--timeout N做有限时测试；超时不会自动清错或重启。
+8. Ctrl+C只终止PC监控，不会自动清错/重启。为安全起见，用户中断后应通过GUI/串口STOP或物理方式确认PWM确实关闭。
+
+十、现有串口链路自检产物
+
+已完成一次不发PWM的PING、ARM、等待约0.2s、STOP、DUMP，完整收到2048/2048点，wire_crc_errors=0：
+
+- debug_captures\pfc_fault_20260803_213756_0x00.csv
+- debug_captures\pfc_fault_20260803_213756_0x00.json
+
+它的fault_code=0、fault_name=manual_stop，仅证明传输、排序、CRC和保存链路正常，不能用于分析0x02或0x03。PC解析器曾有ACK与HEADER同批到达时丢HEADER的问题，已通过deferred_events队列修复并完成上述重测。
+
+十一、拿到真实CSV后的分析重点
+
+所有样本按时间顺序保存，time_before_stop_ms从约-102.35ms到0ms。先看JSON中的fault_code、sample_count、sample_rate_hz、freeze_uptime_ms、最后遥测和CRC错误数。
+
+若fault=0x02：
+
+- 画出最后40ms的vac_raw、vac_v、phase、iref_a、iac_a和modulation。
+- 检查VAC正向过零间隔，寻找漏掉一整次过零、间隔大于447点、最终超过547点，或过零附近20kHz尖峰/平台。
+- 比较vac_raw与iac_raw是否同时跳变；若两路共同移动，优先查1V65/GND/模拟电源和布线，而不是只改相位算法。
+- 看VDC和调制是否先出现突变，以判断噪声来自桥臂换相还是输入本身。
+
+若fault=0x03：
+
+- 放大最后5ms和最后500us的vdc_raw、vdc_v、vac_raw、iac_raw、modulation、iamp_a。
+- 若vdc_raw与换算VDC呈连续物理上升，同时IAC/功率仍为正或负载电流突然掉下，优先判断真实卸载过冲。
+- 若只有1~2个vdc_raw尖点，且其他通道共同跳变或物理母线不可能以该斜率变化，优先判断ADC/参考/EMI尖峰。
+- 当前80V对应最后一个实测校准节点约raw=2873.6/80.039V；分析阈值时仍应以Core\user\adc_convert.c的17点表反查，不要使用未经核对的单一线性估算。
+
+只有取得证据后再选择修改：真实过冲可考虑更早的软限幅/前馈卸载处理、改善负载接触或增加硬件泄放；采样尖峰可考虑硬件RC/接地/屏蔽和与保护延迟匹配的极短数字去毛刺；0x02若仅是单次噪声漏交越，可设计“继续用预测相位但连续多次异常才停”的受限容错，但必须保留输入真正掉电和频率越界保护。
+
+十二、接手注意事项
+
+- 不要用GUI的20Hz曲线替代20kHz故障快照。
+- 不要在下载快照前复位MCU、断MCU电源、CLEAR或重新START；RAM快照会丢失。
+- 不要让GUI和抓取脚本争抢COM16。
+- 不要把现有0x00手动停止CSV误认为真实故障证据。
+- 不要同时翻转PWM、IAC、VAC多个极性。
+- 当前72V目标、70~74V按键范围和80V OVP用于31~41VAC调试；未来提高到74V以上前必须重新审核采样、器件额定值、控制余量和保护门槛，不能只改PFC_VDC_REF_DEFAULT。
+- 工程目录不是干净Git仓库的前提下，所有现有改动都视为用户资产；修改前先留意时间戳和差异，不要覆盖无关文件。
+
+建议下一位AI的第一步：阅读AI.TXT末尾和本文件，只读确认COM16 V3显示VREF=72.0V、fault=0且PWM关闭；确认负载和安全条件后从31VAC开始运行Tools\pfc_fault_capture.py --start，先观察升至72V的启动过程，再逐步把输入升到41VAC。若出现0x02/0x03，立即保存现有快照并分析，先不要改保护参数。

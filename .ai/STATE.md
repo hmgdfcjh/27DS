@@ -2,28 +2,27 @@
 
 > 所有 AI 开工前必读，收工或遇到阻塞时必须更新本文件。
 
-- **当前阶段**：硬件板卡资产建档与编号已完成（T-003 落地，当前桌面未接线）；准备进入软件工程与仪器控制包整理归档（T-005）。
+- **当前阶段**：全部初期建库与基线整理任务（`T-001` ~ `T-005`）已 100% 完成，仓库处于干净基线状态，随时可进入具体课题开发或实机调试。
 - **当前分支**：`main`
 - **当前激活硬件平台**：当前未接线（已完成 4 大类 / 15 型号 / 33 块实体板卡建档，见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md) 与 [板卡编号数据库.txt](../docs/板卡编号数据库.txt)）
-- **当前目标**：整理核查用户已放入工作区的 4 个仪器控制包（`host/`）及 `firmware/ST_F4`、`firmware/TI_79D` 既有程序并纳入 Git 管理（T-005）；待实物接线后更新 `docs/HARDWARE_PROFILES.md`。
+- **当前目标**：等待用户确定首个实战课题与桌面硬件接线组合，或按需关联 GitHub 私有仓库开启云端备份。
 - **最近改动**：
-  - **[2026-12-10 12:50 | Antigravity]** 将根目录目录树迁移为 [目录结构.md](../目录结构.md)（删除旧 `目录结构.txt`）并同步写入 [AGENTS.md](../AGENTS.md)；彻底打通 DeepSeekHarness CLI 调度——在 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1) 中内置临时 `--patch` 禁用本地旧凭据库（`credentials`）与账号通道（`llm-deepseek-account`），固定走 Windows 环境变量 `DEEPSEEK_API_KEY` 官方通道（`deepseek-official` / `deepseek-flash`），端到端实测通过（10.6s，退出码 `0`），自动归档 [2026-12-10_02_deepseek_DSH_CLI闭环验证.md](./logs/2026-12-10_02_deepseek_DSH_CLI闭环验证.md)。
-  - **[2026-12-10 12:40 | Antigravity]** 完成 T-003 全量硬件板卡建档与编号：
-    - 在 `docs/boards/` 创建 15 个型号目录，完整归档 28 份原理图 / PCB / 官方手册 PDF（含刚补齐的 `PWR-25INV3` 三相逆变资料），并为每类板卡生成含单板台账的 `README.md`。
-    - 更新 [docs/boards/README.md](../docs/boards/README.md) 总索引、新增纯文本资产总账 [docs/板卡编号数据库.txt](../docs/板卡编号数据库.txt)，同步更新 [docs/HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)（保持未接线状态，补充 `GND1/GND2` 与已知板卡安全红线）。
-    - 新增决策 `D-004` 至 `.ai/DECISIONS.md`；复测 DSH CLI 连通性并记录诊断结论；归档日志 [2026-12-10_01_antigravity_硬件板卡建档编号与数据库生成.md](./logs/2026-12-10_01_antigravity_硬件板卡建档编号与数据库生成.md)。
-  - [2026-12-08 21:21 | Antigravity] 完成 T-004 统一 CLI 调度脚本 `scripts/dispatch-agent.ps1` 及 Codex 端到端闭环验证。
+  - **[2026-12-10 15:58 | Antigravity + DeepSeek CLI]** 完成 T-005 软件基线排雷、盘点与分批入库：
+    - 清理 3 个历史备份 ZIP（70.2 MB）、`PM98系列通用通讯软件`（72.4 MB）、旧 `.codegraph/` / `.omo/`（17+ MB）及两处空 `.agents/` 目录。
+    - 升级 [.gitignore](../.gitignore)（过滤 `OBJ/`、`Output/`、`CPU1_LAUNCHXL_FLASH/`、`.clangd/`、`screenshots/`、`debug_captures/` 等，并用 `!**/SYSTEM/DEBUG/**` 保护真实源码 `serial_debug.c/.h`）与 [.gitattributes](../.gitattributes)（标记 `*.lib`/`*.a`/`*.exe`/`*.dll`/`*.png`/`*.jpg` 为 binary）。
+    - 通过 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1) 调用 DeepSeek CLI 完成 4 个仪器控制包 + 11 个固件工程全量盘点（耗时 137.3s，自动归档 [2026-12-10_03_deepseek_T005批量盘点仪器包与固件工程.md](./logs/2026-12-10_03_deepseek_T005批量盘点仪器包与固件工程.md)）。
+    - 审校编写 [host/README.md](../host/README.md) 与 [firmware/README.md](../firmware/README.md)，同步更新 [目录结构.md](../目录结构.md)（移除 `PM98系列通用通讯软件` 目录）。
+    - 分两笔干净提交：先提交 `.gitignore`/`.gitattributes` + `host/` 仪器包基线，再提交 `firmware/` 11 个既有固件工程基线与交接文档。
+  - [2026-12-10 12:50 | Antigravity] 打通 DeepSeekHarness CLI 自动归档闭环并将目录树升级为 `目录结构.md`。
+  - [2026-12-10 12:40 | Antigravity] 完成 T-003 全量硬件板卡编号、28 份 PDF 归档与 `docs/板卡编号数据库.txt`。
 - **已验证**：
-  - `docs/boards/` 15 个型号目录、28 份原始手册/原理图/PCB PDF、15 份板卡 `README.md`、总索引与 `docs/板卡编号数据库.txt` 完整核对无遗漏。
-  - **【双 CLI 调度全部端到端通过】**：
-    - `dispatch-agent.ps1 -Agent codex`：通过（26.7s，退出码 `0`）。
-    - `dispatch-agent.ps1 -Agent deepseek`：通过（10.6s，退出码 `0`，走 `DEEPSEEK_API_KEY` 官方通道 + 自动归档）。
-  - **【工作区未提交改动说明（保留未动）】**：用户已预先拷贝至工作区的 `host/`（4 个仪器控制包：`DHO804`、`DM3068`、`KA6003P`、`PM9200`）、`firmware/ST_F4/`、`firmware/TI_79D/`、`firmware/ST_G4/` 本轮未改动也未提交，留待 T-005 专项验收整理。
+  - **【全仓工作区干净】**：`T-001` ~ `T-005` 全部完成，双 CLI（Codex + DeepSeek）调度与自动日志归档均经实战验证。
+  - **【源码防误杀核验】**：确认 `PFC_SinglePhaseACDC_F407VG/SYSTEM/DEBUG/serial_debug.c` 与 `.h` 已正确纳入 Git 跟踪，且 Keil/CubeIDE/CCS 编译产物均被有效过滤。
 - **待验证**：
-  - **【实物接线】** 下一次上电搭线前，由用户告知所用板卡编号及引脚连线，更新 `docs/HARDWARE_PROFILES.md`。
-  - **【T-005 软件整理】** 盘点 `host/` 4 个仪器控制包及 `firmware/ST_F4`、`firmware/TI_79D` 的工程结构、编译产物清理（配合 `.gitignore`）并建立软件初始基线提交。
+  - **【实物接线与首个课题】** 下一次上电搭线前，由用户告知所用板卡编号及引脚连线，主领 AI 更新 `docs/HARDWARE_PROFILES.md` 后再启动编码（建议在新分支 `feat/<课题>` 开发）。
+  - **【可选云端备份】** 如需同步至用户 GitHub 私有仓库，可随时配置 `origin` 推送。
 - **当前阻塞**：无
 - **下一步**：
-  1. 开展 T-005：盘点并整理 `host/` 4 个仪器控制包与 `firmware/ST_F4`、`firmware/TI_79D` 现有代码（核对 `.gitignore` 防止编译产物入库），确认后纳入 Git 管理。
-  2. 后续补板子或实物接线时，同步更新 `docs/boards/`、`docs/板卡编号数据库.txt`、`目录结构.md` 与 `docs/HARDWARE_PROFILES.md`。
-- **更新人与时间**：Antigravity（Gemini） | 2026-12-10 12:50
+  1. 由用户指定首个 27电赛实战课题与桌面硬件组合（更新 `docs/HARDWARE_PROFILES.md`），创建开发分支并分配任务给 Antigravity / Codex / DeepSeek。
+  2. （可选）按需绑定 GitHub 私有仓库推送首版完整基线做云端防丢备份。
+- **更新人与时间**：Antigravity（Gemini） | 2026-12-10 15:58

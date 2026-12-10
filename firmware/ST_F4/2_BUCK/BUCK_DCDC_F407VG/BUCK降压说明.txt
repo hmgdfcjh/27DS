@@ -1,0 +1,194 @@
+STM32F407VGT6 BUCK 降压模块说明
+================================
+
+本固件由原双向 BUCK/BOOST 调试固件精简为纯 BUCK 降压调试器。
+硬件不变：电源输入接在原 BOOST 输出端（PA2/PA3 采样模块），
+降压输出在原 BOOST 输入端（PA0/PA1 采样模块）。
+
+一、引脚分配
+----------
+
+主控：STM32F407VGT6
+
+功率驱动：
+  PE9  -> UCC21520 INA / PH1（TIM1_CH1，高侧主开关命令）
+  PE8  -> UCC21520 INB / PL1（TIM1_CH1N，低侧同步整流互补命令）
+  PB1  -> UCC21520 DIS（高电平关闭，低电平使能）
+  GND  -> 驱动板控制侧 GND
+
+继电器（功率电路上电阀门）：
+  PD15 -> 继电器控制（HIGH = 功率电路通电，LOW = 断电）
+  上电默认断开；故障锁存时自动断开
+
+采样模块：
+  模块1（电源输入侧，高压）：
+    VO -> PA2（ADC1_CH2，输入电压）
+    IO -> PA3（ADC1_CH3，输入电流）
+  模块2（降压输出侧，低压）：
+    VO -> PA0（ADC1_CH0，输出电压）
+    IO -> PA1（ADC1_CH1，输出电流）
+  GND <-> 两块采样模块信号 GND
+
+按键（另一端接 GND，内部上拉，按下为低电平）：
+  PD1  <- KEY1 启动/停止 PWM
+  PD0  <- KEY2 清除故障
+  PD4  <- KEY3 切换继电器
+  PD7  <- KEY4 复位 MCU
+
+OLED（0.96 寸 I2C，SSD1306，地址 0x3C）：
+  PB7  -> SDA
+  PB8  -> SCL
+  3.3V -> VCC
+  GND  -> GND
+
+USART1 串口：
+  PA9  -> USB-TTL RX
+  PA10 <- USB-TTL TX
+  GND  -> USB-TTL GND
+  参数：115200，8N1
+
+ST-Link 下载：
+  PA13 <-> SWDIO
+  PA14 <- SWCLK
+  NRST <- NRST
+  3.3V -> 目标板电平参考
+  GND  -> GND
+  BOOT0 保持接 GND
+
+二、BUCK 工作原理
+----------------
+
+高侧 MOS 为主开关，低侧 MOS 为同步整流。
+占空比 D = Vout / Vin
+前馈 + PI 闭环：feedforward = target*1000/input，再由 PI 补偿负载和器件压降。
+软启动：每 5ms 目标增加 0.1V，从 0V 缓升至设定目标。
+
+默认参数：
+  目标电压：32V（允许范围 5~40V）
+  开关频率：100kHz（允许 20~200kHz）
+  死区：约 196ns
+  BUCK 占空比限制：5% ~ 70%
+  输入最低电压：20V
+
+三、采样算法
+------------
+
+每路 ADC：
+1. 32 次采样，去最大最小求平均（30 点），抑制开关尖峰。
+2. 1/8 系数一阶 IIR 低通滤波，降低显示抖动。
+3. 电压使用 61 点非线性查表（0~60V，每 1V 一点），区间线性插值。
+4. 电流默认关闭（current sensing=OFF），mA 换算固定为 0。
+5. PA3/PA1 接近 ADC 上限（3275mV）时紧急关闭 PWM，作为采样异常兜底。
+
+电压查表对应：
+  PA2 输入电压 -> voltage1_lut_mv
+  PA0 输出电压 -> voltage2_lut_mv
+
+ADC 基准：3300mV（对应 VDDA，若实测 VDDA 不同需修改 main.c 的 ADC_REFERENCE_MV）。
+
+四、保护机制
+----------
+
+1. 输入欠压：PA2 输入 < 20V 时停机锁存故障。
+2. 输出过压：PA0 输出 >= target+3V 时停机锁存故障。
+3. 输入超量程：PA2 采样接近 60V 查表上限时停机。
+4. 电流 ADC 满量程：PA3 或 PA1 >= 3275mV 时停机。
+5. 软件过流（current on 时生效）：电流超 ilim 阈值停机。
+6. 故障锁存后需 stop PWM -> clear 才能恢复；故障时继电器自动断开。
+7. protect off 可关闭软件保护（仅用于无功率母线时观察 PWM）。
+
+警告：电流检测关闭后软件无法识别功率级过流。调试时必须使用外部限流电源、
+保险丝或电子负载限流，禁止直接进行大功率测试。
+
+五、继电器
+--------
+
+PD15 继电器是功率电路的上电阀门：
+  relay on / K3 按键 -> 继电器闭合 -> 功率电路通电
+  relay off / 故障   -> 继电器断开 -> 功率电路断电
+
+上电默认断开。正常工作流程：
+  1. relay on（功率得电，PA2 能测到输入电压）
+  2. target <V>（设定目标电压）
+  3. start（PWM 启动，软启动升压）
+  4. 故障时自动关 PWM + 断继电器
+
+注意：继电器断开时 PA2 测不到输入电压，start 会被输入欠压保护拒绝。
+必须先 relay on 再 start。
+
+六、串口命令
+----------
+
+命令可用 CR/LF/CRLF/分号结束，或停止输入约 80ms 自动执行。不区分大小写。
+
+help              显示命令表
+status / adc      显示状态与采样数据
+start / stop      启动/停止 PWM
+target <V>        设定 BUCK 目标电压（5~40V）
+loop on / loop off 打开/关闭电压闭环（默认 on；闭环时 duty 命令被拒绝）
+duty 5..95        手动占空比（需先 loop off）
+freq 20..200      开关频率 kHz
+ilim 0..20000     软件过流阈值 mA（current on 后生效，0 关闭）
+zero              电流零点校准（需停 PWM 且 current on）
+current on / off  启用/关闭电流采样与限流（仅停 PWM 时切换）
+protect on / off  启用/关闭软件保护
+relay on / off    继电器通/断
+clear             清除故障锁存（需停 PWM）
+reset             复位 MCU
+cal v1 <mV>       模块1线性电压增益标定（需 cal curve off 生效）
+cal v2 <mV>       模块2线性电压增益标定
+cal vz1 <mV>      模块1电压零点（0~500mV）
+cal vz2 <mV>      模块2电压零点（0~500mV）
+cal i1 <mA>       模块1电流灵敏度标定
+cal i2 <mA>       模块2电流灵敏度标定
+cal curve on/off  61点查表（默认）/线性换算切换
+cal show          显示当前标定参数
+
+注意：串口 cal 命令参数保存在 RAM，复位后恢复默认。完成标定后把 cal show
+显示的数值写入 main.c 开头的 DEFAULT 宏，重新编译固化。
+
+七、OLED 显示
+-----------
+
+第1行：I:输入电压 输入电流
+第2行：O:输出电压 输出电流
+第3行：BUCK 目标 占空比
+第4行：RUN/STOP 继电器状态 故障锁存
+
+OLED 采用 4 行轮刷，每 50ms 刷新一行。
+
+八、安全调试顺序
+--------------
+
+1. 首次上电不接功率母线，只给 MCU、驱动控制侧和采样板供电。
+2. 串口发送 status，确认 state=STOP，四路 ADC 在 0~3.3V 范围。
+3. 用示波器确认 PB1 上电为高电平（驱动关闭）。
+4. loop off + duty 10，示波器检查 PE9/PE8 互补 PWM 及死区。
+5. stop，确认驱动立即关闭。
+6. 确认极性、死区正确后，用限流电源接 PA2 端（输入），电子负载接 PA0 端（输出）。
+7. relay on，确认 PA2 测到输入电压。
+8. target 12，start，观察软启动升到 12V。
+9. 建议首次功率测试电源限流 0.2~0.5A，从 24V 输入开始逐级测试。
+
+九、标定
+------
+
+电压 61 点查表已内置（0~60V，每 1V）。如需重新标定，用 calibrate.py
+控制可程控电源扫描 0~60V，自动生成新 LUT 表。
+
+电流采样默认关闭。正式启用前需用电子负载标定灵敏度，再把结果写入
+main.c 的 CURRENT1_MV_PER_AMP_DEFAULT / CURRENT2_MV_PER_AMP_DEFAULT 宏。
+
+如果实测 STM32 的 VDDA 不是 3.300V，应把 main.c 中的 ADC_REFERENCE_MV
+改为实测毫伏值（例如 VDDA=3.286V 时填 3286UL）。
+
+十、上位机 GUI
+------------
+
+dc_dc_gui.py 提供 Tkinter 图形界面，通过串口与 MCU 通信。
+协议为紧凑单行格式：
+  D,state,mode,freq_kHz,duty%,protect,fault,relay,Vin,Vout,target,ramp,M1V,M1I,mA,M2V,M2I,mA,csense
+
+GUI 功能：实时显示输入/输出电压电流、目标、占空比、频率、保护/故障/继电器状态，
+OLED 镜像，启停/清故障/继电器/目标设置等控制按钮，串口日志。
+默认目标填 32V。运行前需 pip install pyserial。

@@ -1,0 +1,16 @@
+#ifndef __OLED_H
+#define __OLED_H
+
+void OLED_Init(void);
+uint8_t OLED_CheckConnection(void);
+void OLED_Clear(void);
+void OLED_ShowChar(uint8_t Column, uint8_t Line, char Char);
+void OLED_ShowString(uint8_t Column, uint8_t Line, char *String);
+void OLED_ShowNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
+void OLED_Float(uint8_t Line, uint8_t Column, double Number, uint8_t digit);
+void OLED_ShowSignedNum(uint8_t Line, uint8_t Column, int32_t Number, uint8_t Length);
+void OLED_ShowHexNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
+void OLED_ShowBinNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
+
+
+#endif

@@ -4,6 +4,27 @@
 
 ---
 
+## 2026-12-10 15:58 | Antigravity（Gemini）+ DeepSeek CLI → 待接手 AI
+
+- **本次主题**：完成 T-005 冗余大文件清理、精准 `.gitignore` 升级、DeepSeek CLI 批量盘点及 `host/`、`firmware/` 分批基线提交
+- **关联分支 / 提交**：`main`（基线 `7147dc4`，本轮新增两笔软件基线提交）
+- **对话归档**：
+  - [2026-12-10_03_deepseek_T005批量盘点仪器包与固件工程.md](./logs/2026-12-10_03_deepseek_T005批量盘点仪器包与固件工程.md)（DeepSeek CLI 自动归档）
+  - [2026-12-10_04_antigravity_T005软件工程与仪器控制包整理入库.md](./logs/2026-12-10_04_antigravity_T005软件工程与仪器控制包整理入库.md)
+- **完成内容**：
+  - 经用户确认清理 3 个历史备份 ZIP（70.2 MB）、`PM98系列通用通讯软件`（72.4 MB）、旧 `.codegraph/` / `.omo/`（17+ MB）及两处空 `.agents/` 目录。
+  - 升级 `.gitignore` 与 `.gitattributes`，避开 `Debug/` 在 Windows 大小写不敏感下误忽略 `PFC_SinglePhaseACDC_F407VG/SYSTEM/DEBUG/serial_debug.c/.h` 的坑（使用 `!**/SYSTEM/DEBUG/**` 放行）。
+  - 实战调用 `scripts/dispatch-agent.ps1 -Agent deepseek` 批量盘点 4 个仪器控制包与 11 个固件工程，审核编写 [host/README.md](../host/README.md) 与 [firmware/README.md](../firmware/README.md)，并同步更新 [目录结构.md](../目录结构.md)。
+  - 分两笔提交建立干净软件基线（Commit A：`host/` + 规则；Commit B：`firmware/` + 文档与交接）。
+- **关键提醒 / 踩坑预防**：
+  - `firmware/ST_F4/` 中有 3 个参考工程与当前库存 `MCU-26F4`（100P F407VE/VG）封装不匹配：`INV3PH_BigBoard_F407ZG`（144P）、`PFC_SINV_V5_F401CCU6`（48P）、`INV3PH_SourceV4_F401CCU6`（48P），切勿误直接烧录。
+  - `PFC_InverterBoardV3_F407VE` 虽然名字含 `InverterBoard`，实为单级 PFC 固件，不要当逆变器使用；PFC 主线参考 `PFC_RectifierV4_F407VE`。
+  - `host/` 下 4 个仪器控制包全部零第三方依赖（纯 Python 标准库），注意 `DM3068` 为 TCP 独占连接、`PM9200` 须在面板设“通讯方式=USB”。
+- **交接给下一棒的动作**：
+  - 全部初期基建（`T-001` ~ `T-005`）收官！等待用户指定首个实战课题与桌面接线后，更新 `docs/HARDWARE_PROFILES.md` 并切新分支开展开发。
+
+---
+
 ## 2026-12-10 12:50 | Antigravity（Gemini） → 待接手 AI
 
 - **本次主题**：打通 DeepSeekHarness CLI 端到端自动归档闭环，并将目录结构文件升级为 `目录结构.md`

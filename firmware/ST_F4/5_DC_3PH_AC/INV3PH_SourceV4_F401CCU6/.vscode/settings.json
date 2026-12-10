@@ -1,0 +1,21 @@
+{
+    "files.associations": {
+        "adc.h": "c",
+        "main.h": "c",
+        "oled.h": "c",
+        "irq.h": "c",
+        "inv3p.h": "c",
+        "gpio.h": "c",
+        "encoder.h": "c",
+        "sample.h": "c",
+        "font.h": "c",
+        "protect.h": "c",
+        "iwdg.h": "c",
+        "uart.h": "c",
+        "idle.h": "c",
+        "nvic.h": "c",
+        "stm32f4xx.h": "c",
+        "tim.h": "c",
+        "pwm.h": "c"
+    }
+}

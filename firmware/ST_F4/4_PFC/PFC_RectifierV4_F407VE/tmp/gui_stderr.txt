@@ -1,0 +1,15 @@
+Exception in Tkinter callback
+Traceback (most recent call last):
+  File "C:\Users\hmg\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py", line 2093, in __call__
+    return self.func(*args)
+           ~~~~~~~~~^^^^^^^
+  File "C:\Users\hmg\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py", line 876, in callit
+    func(*args, **kw)
+    ~~~~^^^^^^^^^^^^^
+  File "C:\Users\hmg\Desktop\PFC整流器\PFC_GUI.pyw", line 444, in poll_serial
+    self.update_frame(frame)
+    ~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\hmg\Desktop\PFC整流器\PFC_GUI.pyw", line 514, in update_frame
+    self.inv_link_var.configure(fg=self.GREEN)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'StringVar' object has no attribute 'configure'

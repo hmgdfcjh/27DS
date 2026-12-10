@@ -1,0 +1,3 @@
+Load "..\\OBJ\\DCDC_F407.axf" 
+Erase Done.Programming Done.Verify OK.Application running ...
+Flash Load finished at 15:45:29
