@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-10 17:27 | Codex
+
+- **本次主题**：新增 [F28379D_BOOST_DualDC](../firmware/TI_79D/F28379D_BOOST_DualDC/README.md) 双路直流采样固件与工程内上位机，位于 `79D_BOOST` 分支。
+- **验证**：CCS `CPU1_LAUNCHXL_FLASH` 全量构建 0 错误、0 警告。Tk/pyserial 回环验证通过。已识别 XDS100 使用 `COM18`，待烧录后验证真实遥测。
+- **下一步**：先核对供电回流和 ADC 参考地，再上板。03 板采用原 `J21` 拟合作参考，04 板采用标称分压估算，两路均需实测复核。
+- **对话归档**：[开发 79D_BOOST 双路采样与上位机](./logs/2026-12-10_07_codex_79D_BOOST双路采样与上位机.md)
+
+---
+
 ## 2026-12-10 17:11 | Codex
 
 - **本次主题**：在 `79D_BOOST` 建立[实物接线记录模板](../docs/HARDWARE_WIRING_TEMPLATE.md)，登记[当前台架](../docs/HARDWARE_PROFILES.md)。

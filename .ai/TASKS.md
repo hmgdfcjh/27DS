@@ -10,3 +10,4 @@
 | T-003 | 登记独立板卡编号与原理图，建立板卡数据库总表 | 硬件档案 | User + Antigravity | 已完成 | T-001 | 4 大类 / 15 型号 / 33 块单板，28 份 PDF 归档及 `docs/板卡编号数据库.txt` |
 | T-004 | 确认 Codex / DeepSeekHarness 本机 CLI 路径并建立调度脚本 | 基建 | Antigravity + User | 已完成 | T-002 | `scripts/dispatch-agent.ps1`：Codex CLI（26.7s）与 DeepSeek CLI（10.6s）双端自动归档闭环均实测通过 |
 | T-005 | 盘点并纳入已有固件工程与 4 个通用仪器控制包 | 软件 | Antigravity + DeepSeek | 已完成 | T-003 | 清理约 160 MB 冗余大文件，升级 `.gitignore`/`.gitattributes`，由 DeepSeek CLI 盘点并生成 `host/README.md` 与 `firmware/README.md`，分两笔提交建立完整软件基线 |
+| T-006 | 79D_BOOST 台架双路直流采样与上位机 | TI_79D | Codex + User | 待验证 | 当前台架接线已登记 | 已完成 CCS 构建及上位机串口回环，待烧录并校准实机读数 |

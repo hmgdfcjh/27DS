@@ -6,7 +6,7 @@
 
 ---
 
-## 既有固件工程总表（共 11 个：10 个 `ST_F4` + 1 个 `TI_79D`）
+## 固件工程总表（共 12 个，10 个 `ST_F4` 和 2 个 `TI_79D`）
 
 ### 1. STM32F4 平台（`ST_F4/`，共 10 个工程）
 
@@ -25,11 +25,12 @@
 | `ST_F4/5_DC_3PH_AC/INV3PH_SmallBoard_NewACSense_F407VE` | `STM32F407VET6` | Keil (AC6) + StdPeriph | 同上三相逆变小板的**新交流采样通道适配版** | `inverter_gui.py` | 同上 |
 | `ST_F4/5_DC_3PH_AC/INV3PH_SourceV4_F401CCU6` | `STM32F401CCU6` | Keil (AC5) + StdPeriph | 赛博电子 V4 三相电压源逆变参考工程（TIM1 互补 0.5µs 死区 + 三次谐波注入） | 无 | **无库存匹配板**（48P F401 成品板参考源码） |
 
-### 2. TI C2000 F28379D 平台（`TI_79D/`，共 1 个工程）
+### 2. TI C2000 F28379D 平台（`TI_79D/`，共 2 个工程）
 
 | 工程路径（相对 `firmware/`） | 目标芯片 | 工具链 | 核心功能与拓扑简述 | 工程自带上位机 / 辅助脚本 | 关联参考板卡 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `TI_79D/F28379D_DC_AC_DiffSample` | `TMS320F28379D` | TI CCS 7.1 (DriverLib) + XDS100v2 | 双采样板 16-bit 差分同步采样（10kHz 定时中断、ADCA/B 测 AC + ADCD 测 DC，100ms 窗口算 RMS/功率）+ 5 页 OLED + GPIO95 继电器 + SCIA 115200 遥测 | `F28379D_OLED_Monitor.pyw`、`启动上位机.bat`、`flash_xds100v2.ps1`、`sample_ac_point.ps1`、`sample_ac_dm3068.ps1` | `MCU-79D-01` + `SMP-27AD-01`(AC) + `SMP-27AD-03`(DC) + `PSU-26V14/15` |
+| [TI_79D/F28379D_BOOST_DualDC](./TI_79D/F28379D_BOOST_DualDC/README.md) | `TMS320F28379D` | CCS (C2000 CGT 25.11.1.LTS) + XDS100v2 | 双 DC 16 位差分采样，10 kHz 采样和 100 ms 遥测，上位机显示电压、码值和链路状态 | `start_monitor.bat`、`monitor.pyw` | `MCU-79D-01` + `SMP-27AD-03/04` + `PSU-26V14-01` |
 
 ### 3. STM32G4 平台（`ST_G4/`）
 - 目前为空目录，预留给后续 STM32G4 平台工程。

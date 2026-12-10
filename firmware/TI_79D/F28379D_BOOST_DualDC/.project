@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+	<name>F28379D_BOOST_DualDC</name>
+	<comment></comment>
+	<projects>
+	</projects>
+	<buildSpec>
+		<buildCommand>
+			<name>org.eclipse.cdt.managedbuilder.core.genmakebuilder</name>
+			<arguments>
+			</arguments>
+		</buildCommand>
+	</buildSpec>
+	<natures>
+		<nature>com.ti.ccstudio.core.ccsNature</nature>
+		<nature>org.eclipse.cdt.core.cnature</nature>
+		<nature>org.eclipse.cdt.managedbuilder.core.managedBuildNature</nature>
+		<nature>org.eclipse.cdt.core.ccnature</nature>
+	</natures>
+	<linkedResources>
+		<link><name>device</name><type>2</type><locationURI>PARENT-1-PROJECT_LOC/F28379D_DC_AC_DiffSample/device</locationURI></link>
+		<link><name>2837xD_FLASH_lnk_cpu1.cmd</name><type>1</type><locationURI>PARENT-1-PROJECT_LOC/F28379D_DC_AC_DiffSample/2837xD_FLASH_lnk_cpu1.cmd</locationURI></link>
+		<link><name>driverlib_eabi.lib</name><type>1</type><locationURI>PARENT-1-PROJECT_LOC/F28379D_DC_AC_DiffSample/lib/driverlib_eabi.lib</locationURI></link>
+	</linkedResources>
+</projectDescription>

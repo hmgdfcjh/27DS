@@ -16,7 +16,7 @@
   - **功率板**：未接。
   - **辅助电源**：`PSU-26V14-01`，由学生电源供电。
   - **外接仪器**：学生电源已接。`KA6003P` 已接，用户确认可开机程控，作为两块采样板的共同电压源。
-- **对应软件工程**：[F28379D_DC_AC_DiffSample](../firmware/TI_79D/F28379D_DC_AC_DiffSample/main.c)（现有固件在 `J3` 使用交流计算和校准，双 DC 处理待适配）。
+- **对应软件工程**：[F28379D_BOOST_DualDC](../firmware/TI_79D/F28379D_BOOST_DualDC/README.md)（`J21` 和 `J3` 均按直流采样，待上板验证）。
 
 ---
 
