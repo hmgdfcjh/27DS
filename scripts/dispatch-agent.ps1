@@ -150,7 +150,16 @@ try {
         }
 
         if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
-            Write-Warning '当前环境未检测到 DEEPSEEK_API_KEY。DeepSeekHarness 默认 headless 配置关闭了桌面账号登录，若调用报 ACCOUNT_SIGN_IN_REQUIRED，请先在当前会话或本地 .env（勿提交 Git）中设置 DEEPSEEK_API_KEY。'
+            $regKey = [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')
+            if ([string]::IsNullOrWhiteSpace($regKey)) {
+                $regKey = [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'Machine')
+            }
+            if (-not [string]::IsNullOrWhiteSpace($regKey)) {
+                $env:DEEPSEEK_API_KEY = $regKey
+            }
+        }
+        if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
+            Write-Warning '当前环境未检测到 DEEPSEEK_API_KEY。DeepSeekHarness 默认 headless 配置关闭了桌面账号登录，若调用报 ACCOUNT_SIGN_IN_REQUIRED，请先在 Windows 环境变量或当前会话中设置 DEEPSEEK_API_KEY。'
         }
 
         $commandDesc = "dsh headless --permission-mode $Mode --approval-policy never -"

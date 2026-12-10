@@ -7,6 +7,7 @@
 - **当前激活硬件平台**：当前未接线（已完成 4 大类 / 15 型号 / 33 块实体板卡建档，见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md) 与 [板卡编号数据库.txt](../docs/板卡编号数据库.txt)）
 - **当前目标**：整理核查用户已放入工作区的 4 个仪器控制包（`host/`）及 `firmware/ST_F4`、`firmware/TI_79D` 既有程序并纳入 Git 管理（T-005）；待实物接线后更新 `docs/HARDWARE_PROFILES.md`。
 - **最近改动**：
+  - **[2026-12-10 12:43 | Antigravity]** 将根目录 [目录结构.txt](../目录结构.txt) 更新为全仓纯目录树（仅列详细目录、不列文件）并写入 [AGENTS.md](../AGENTS.md) 强制维护规则；同时为 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1) 增加自动读取 Windows User/Machine 环境变量 `DEEPSEEK_API_KEY` 的兜底（配置后无需重启客户端即可生效）。
   - **[2026-12-10 12:40 | Antigravity]** 完成 T-003 全量硬件板卡建档与编号：
     - 在 `docs/boards/` 创建 15 个型号目录，完整归档 28 份原理图 / PCB / 官方手册 PDF（含刚补齐的 `PWR-25INV3` 三相逆变资料），并为每类板卡生成含单板台账的 `README.md`。
     - 更新 [docs/boards/README.md](../docs/boards/README.md) 总索引、新增纯文本资产总账 [docs/板卡编号数据库.txt](../docs/板卡编号数据库.txt)，同步更新 [docs/HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)（保持未接线状态，补充 `GND1/GND2` 与已知板卡安全红线）。
