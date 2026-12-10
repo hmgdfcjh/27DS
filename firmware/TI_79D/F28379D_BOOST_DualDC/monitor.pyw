@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from time import monotonic
 import tkinter as tk
 from tkinter import messagebox, ttk
+from typing import Optional
 
 try:
     import serial
@@ -33,15 +34,17 @@ class Frame:
     sequence: int
     samples: int
     channels: tuple[Channel, ...]
+    microvolts: Optional[tuple[int, int]] = None
 
     @classmethod
     def from_line(cls, line: bytes) -> "Frame":
         tag, *fields = line.rstrip(b"\r").split(b",")
-        if tag != b"BOOSTDC1" or len(fields) != 14:
+        expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
+        if expected_fields != len(fields):
             raise ValueError("Unexpected frame prefix or field count")
-        if not all(field.isdigit() for field in fields):
+        if not all(field.isdigit() for field in fields[:14]):
             raise ValueError("Fields must contain decimal digits")
-        sequence, samples, *values = map(int, fields)
+        sequence, samples, *values = map(int, fields[:14])
         if sequence > 0xFFFFFFFF or samples > WINDOW_SAMPLES:
             raise ValueError("Frame counter is out of range")
 
@@ -53,7 +56,18 @@ class Frame:
                 raise ValueError("ADC bounds are out of range")
             if not samples * channel.minimum <= channel.total <= samples * channel.maximum:
                 raise ValueError("ADC sum is inconsistent with the bounds")
-        return cls(sequence, samples, channels)
+        if tag == b"BOOSTDC1":
+            return cls(sequence, samples, channels)
+
+        v03, v04 = fields[14:]
+        if not all(value.removeprefix(b"-").isdigit() for value in (v03, v04)):
+            raise ValueError("Voltage fields must be signed decimal integers")
+        voltages = (int(v03), int(v04))
+        if any(not -(2**31) <= value < 2**31 for value in voltages):
+            raise ValueError("Voltage field out of range")
+        if not samples and any(voltages):
+            raise ValueError("An empty window must carry zero voltages")
+        return cls(sequence, samples, channels, voltages)
 
 
 class SerialFrames:
@@ -107,12 +121,13 @@ class BoardPanel(ttk.LabelFrame):
         self.voltage = tk.StringVar(self, "— V")
         self.voltage_code = tk.StringVar(self, "—")
         self.current_code = tk.StringVar(self, "—")
+        self.calibration = tk.StringVar(self, "等待采样")
         self.columnconfigure(1, weight=1)
 
         ttk.Label(self, textvariable=self.voltage, style="Voltage.TLabel").grid(
             row=0, column=0, columnspan=2, sticky="w"
         )
-        ttk.Label(self, text=scale.label).grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 12))
+        ttk.Label(self, textvariable=self.calibration).grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 12))
 
         ttk.Label(self, text="电压 ADC 均值 / 峰峰值").grid(row=2, column=0, sticky="w", padx=(0, 14))
         ttk.Label(self, textvariable=self.voltage_code).grid(row=2, column=1, sticky="e")
@@ -121,9 +136,15 @@ class BoardPanel(ttk.LabelFrame):
         ttk.Label(self, text="电流输出 ADC 均值").grid(row=4, column=0, sticky="w")
         ttk.Label(self, textvariable=self.current_code).grid(row=4, column=1, sticky="e")
 
-    def update_reading(self, voltage: Channel, current: Channel, samples: int) -> float:
+    def update_reading(self, voltage: Channel, current: Channel, samples: int,
+                       microvolts: Optional[int] = None) -> float:
         mean = voltage.mean(samples)
-        volts = self.scale.volts(mean)
+        if microvolts is None:
+            volts = self.scale.volts(mean)
+            self.calibration.set(self.scale.label)
+        else:
+            volts = microvolts / 1_000_000
+            self.calibration.set("MCU 电压标定 · DM3068 参考")
         self.voltage.set(f"{volts:.3f} V")
         self.voltage_code.set(f"{mean:.2f} / {voltage.maximum - voltage.minimum} LSB")
         self.current_code.set(f"{current.mean(samples):.2f} LSB")
@@ -133,6 +154,7 @@ class BoardPanel(ttk.LabelFrame):
         self.voltage.set("— V")
         self.voltage_code.set("—")
         self.current_code.set("—")
+        self.calibration.set("等待采样")
 
 
 class Monitor:
@@ -213,7 +235,7 @@ class Monitor:
 
         self.decoder = SerialFrames()
         self.last_frame_time = None
-        self.status.set(f"{device} 已打开 · 等待 BOOSTDC1 采样帧")
+        self.status.set(f"{device} 已打开 · 等待采样帧")
         self.chooser.configure(state="disabled")
         self.refresh_button.configure(state="disabled")
         self.connect_button.configure(text="断开")
@@ -259,8 +281,9 @@ class Monitor:
             return
 
         voltage_03, current_03, voltage_04, current_04 = frame.channels
-        v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples)
-        v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples)
+        uv03, uv04 = frame.microvolts if frame.microvolts is not None else (None, None)
+        v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples, uv03)
+        v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples, uv04)
         self.difference.set(f"电压差（03 − 04） {v03 - v04:+.3f} V")
         if frame.samples < WINDOW_SAMPLES:
             self.status.set(f"{self.port.port} · ADC 缺失 {WINDOW_SAMPLES - frame.samples} 个采样点")

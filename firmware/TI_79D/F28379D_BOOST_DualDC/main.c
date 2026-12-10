@@ -3,6 +3,7 @@
 
 #include "device.h"
 #include "driverlib.h"
+#include "voltage_calibration.h"
 
 #if !defined(_LAUNCHXL_F28379D) || (DEVICE_SYSCLK_FREQ != 200000000UL)
 #error "Select the LAUNCHXL-F28379D CPU1 flash configuration."
@@ -209,11 +210,10 @@ static void send_text(const char *text)
     }
 }
 
-static void send_number(uint32_t value)
+static void send_decimal(uint32_t value)
 {
     uint16_t digits[10];
     uint16_t count = 0U;
-    SCI_writeCharBlockingFIFO(SCIA_BASE, ',');
     do
     {
         digits[count++] = (uint16_t)('0' + value % 10UL);
@@ -226,10 +226,41 @@ static void send_number(uint32_t value)
     }
 }
 
+static void send_number(uint32_t value)
+{
+    SCI_writeCharBlockingFIFO(SCIA_BASE, ',');
+    send_decimal(value);
+}
+
+static void send_voltage(const Window *window, Channel channel,
+                         const VoltageCalibration *calibration)
+{
+    int32_t rounded_uv = 0L;
+
+    if (window->samples != 0U)
+    {
+        float average = (float)window->channel[channel].sum / (float)window->samples;
+        float voltage_uv = (average - CALIBRATION_CODE_CENTER) * calibration->slope_uv_per_code
+                           + calibration->offset_uv;
+        rounded_uv = (int32_t)(voltage_uv + (voltage_uv < 0.0f ? -0.5f : 0.5f));
+    }
+
+    SCI_writeCharBlockingFIFO(SCIA_BASE, ',');
+    if (rounded_uv < 0L)
+    {
+        SCI_writeCharBlockingFIFO(SCIA_BASE, '-');
+        send_decimal(0UL - (uint32_t)rounded_uv);
+    }
+    else
+    {
+        send_decimal((uint32_t)rounded_uv);
+    }
+}
+
 static void send_window(const Window *window)
 {
     uint16_t channel;
-    send_text("BOOSTDC1");
+    send_text("BOOSTDC2");
     send_number(window->sequence);
     send_number(window->samples);
     for (channel = 0U; channel < CHANNEL_COUNT; ++channel)
@@ -239,6 +270,8 @@ static void send_window(const Window *window)
         send_number(window->samples == 0U ? 0U : stats->min_code);
         send_number(stats->max_code);
     }
+    send_voltage(window, VOLTAGE_03, &CAL_03_J21);
+    send_voltage(window, VOLTAGE_04, &CAL_04_J3);
     send_text("\r\n");
 }
 

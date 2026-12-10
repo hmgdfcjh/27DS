@@ -13,18 +13,22 @@
 2. 构建 `CPU1_LAUNCHXL_FLASH`，生成 `CPU1_LAUNCHXL_FLASH/F28379D_BOOST_DualDC.out`。使用本工程的 `TMS320F28379D.ccxml` 通过板载 XDS100v2 加载到 CPU1。实测前按硬件档案核对 MCU 供电回流和 ADC 参考地。若 LaunchPad 是 Rev 1.1，先核对 `ADCINA2` 的已知板级问题。 [TI LaunchPad 修订说明](https://www.ti.com/lit/ug/sprui77c/sprui77c.pdf#page=3)
 3. 双击 [start_monitor.bat](./start_monitor.bat)，选择 `XDS100 Class USB Serial Port` 后单击 **连接**。本机枚举为 `COM18`，以刷新后的设备列表为准。串口为 `115200 8N1`。上位机需要 Python 3.9 或更新版本及 `pyserial`，可用 `py -3 -m pip install pyserial` 安装依赖。
 
-出现「等待 BOOSTDC1 采样帧」时，确认 MCU 已运行本工程固件，并核对板载 XDS100 串口通路。`KA6003P` 程控和主控遥测各走自己的串口。
+出现「等待采样帧」时，确认 MCU 已运行本工程固件，并核对板载 XDS100 串口通路。`KA6003P` 程控和主控遥测各走自己的串口。
 
 ## 采样与换算
 
 - CPU Timer1 以 `10 kHz` 调度三个 ADC 模块的 16 位差分转换。每对输入先预充电一次，再读取第二次转换。每 `100 ms` 输出各通道的码值总和、最小值、最大值以及窗口有效样本数。
-- `SMP-27AD-03` 沿用原 `J21` 拟合参数作参考，需复核。`SMP-27AD-04` 使用 `50.9:1` 标称分压、`3.000 V` ADC 基准及 `32768` 标称零点估算，待实测标定。两组参数位于 [monitor.pyw](./monitor.pyw) 的 `SCALE_03` 和 `SCALE_04`。
+- MCU 使用 [voltage_calibration.h](./voltage_calibration.h) 中各自的斜率和偏置，将窗口平均 ADC 码值换算为有符号微伏值。上位机收到 `BOOSTDC2` 后直接显示 MCU 的换算结果。接收旧版 `BOOSTDC1` 时仍按界面标注的旧标定或标称系数换算。
 - 本工程为采样与只读遥测，功率板与电流输入的接线状态以硬件档案为准。
+
+## 2026-12-10 台架标定
+
+KA6003P 提供 `0–24 V` 的 8 个标定点，DM3068 读取每点实际电压作为拟合参考。两板各点取 `24` 个完整窗口的均值，以 `U = k × (ADC 均值 − 32768) + b` 拟合。系数绑定 `SMP-27AD-03/J21` 和 `SMP-27AD-04/J3` 这两组实物通道。原始码值、参考电压以及独立复测结果见[标定数据](./voltage_calibration_2026-12-10.csv)。
 
 ## 串口帧
 
-每行是以 `CRLF` 结束的 ASCII CSV。将窗口内有效码值的总和 `sum` 除以样本数可得均值，`max − min` 为峰峰值。样本数为 `0` 时，四组统计字段均为 `0`。
+每行是以 `CRLF` 结束的 ASCII CSV。将窗口内有效码值的总和 `sum` 除以样本数可得均值，`max − min` 为峰峰值。样本数为 `0` 时，统计和电压字段均为 `0`。旧版 `BOOSTDC1` 帧止于 `I04_max`。
 
 ```text
-BOOSTDC1,序号,样本数,V03_sum,V03_min,V03_max,I03_sum,I03_min,I03_max,V04_sum,V04_min,V04_max,I04_sum,I04_min,I04_max
+BOOSTDC2,序号,样本数,V03_sum,V03_min,V03_max,I03_sum,I03_min,I03_max,V04_sum,V04_min,V04_max,I04_sum,I04_min,I04_max,V03_uV,V04_uV
 ```
