@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "buck.h"
 #include "device.h"
 #include "driverlib.h"
 #include "voltage_calibration.h"
@@ -9,7 +10,7 @@
 #error "Select the LAUNCHXL-F28379D CPU1 flash configuration."
 #endif
 
-#define SAMPLE_HZ     10000UL
+#define SAMPLE_HZ     BUCK_SAMPLE_HZ
 #define WINDOW_TICKS  1000U
 #define ADC_ACQ_CYCLES 512U
 #define WARMUP_TICKS  8U
@@ -175,12 +176,17 @@ __interrupt void sample_tick(void)
 
         if (warmup_ticks == 0U)
         {
+            Buck_tick(true, v03, v04, i04);
             add_code(VOLTAGE_03, v03);
             add_code(CURRENT_03, i03);
             add_code(VOLTAGE_04, v04);
             add_code(CURRENT_04, i04);
             ++active_window.samples;
         }
+    }
+    else if (warmup_ticks == 0U)
+    {
+        Buck_tick(false, 0U, 0U, 0U);
     }
 
     if (warmup_ticks != 0U)
@@ -191,7 +197,9 @@ __interrupt void sample_tick(void)
 
     if (++window_ticks == WINDOW_TICKS)
     {
-        GPIO_writePin(FAULT_LED_PIN, active_window.samples < WINDOW_TICKS ? 0U : 1U);
+        bool complete_window = active_window.samples == WINDOW_TICKS;
+        Buck_setWindowReady(complete_window);
+        GPIO_writePin(FAULT_LED_PIN, complete_window && Buck_status().faults == 0U ? 1U : 0U);
         // Publish even an empty window to report a stalled converter over serial.
         active_window.sequence = ++sequence;
         published_window = active_window;
@@ -217,11 +225,15 @@ static void timer_init(void)
 
 static void serial_init(void)
 {
-    // The on-board XDS100v2 backchannel carries SCIA TX on GPIO42.
+    // XDS100v2 backchannel: SCIA TX on GPIO42 and RX on GPIO43.
     GPIO_setMasterCore(42U, GPIO_CORE_CPU1);
     GPIO_setPinConfig(GPIO_42_SCITXDA);
     GPIO_setPadConfig(42U, GPIO_PIN_TYPE_STD);
     GPIO_setDirectionMode(42U, GPIO_DIR_MODE_OUT);
+    GPIO_setMasterCore(43U, GPIO_CORE_CPU1);
+    GPIO_setPinConfig(GPIO_43_SCIRXDA);
+    GPIO_setPadConfig(43U, GPIO_PIN_TYPE_PULLUP);
+    GPIO_setQualificationMode(43U, GPIO_QUAL_ASYNC);
 
     SCI_performSoftwareReset(SCIA_BASE);
     SCI_setConfig(SCIA_BASE, DEVICE_LSPCLK_FREQ, SCI_BAUD,
@@ -232,6 +244,79 @@ static void serial_init(void)
     SCI_enableFIFO(SCIA_BASE);
     SCI_enableModule(SCIA_BASE);
     SCI_performSoftwareReset(SCIA_BASE);
+}
+
+static void apply_buck_line(const char *line, uint16_t length)
+{
+    uint16_t duty = 0U;
+    uint16_t index;
+    if (length == 4U && (line[0] == 'A' || line[0] == 'D'))
+    {
+        for (index = 1U; index < length; ++index)
+        {
+            if (line[index] < '0' || line[index] > '9')
+            {
+                return;
+            }
+            duty = duty * 10U + (uint16_t)(line[index] - '0');
+        }
+    }
+    else if (length != 1U || (line[0] != 'S' && line[0] != 'R' && line[0] != 'K'))
+    {
+        return;
+    }
+
+    DINT;
+    Buck_command(line[0], duty);
+    EINT;
+}
+
+static void poll_serial(void)
+{
+    static char command[4];
+    static uint16_t length;
+    static bool discard;
+    uint16_t remaining = 16U;
+
+    while (remaining-- != 0U)
+    {
+        if (SCI_getOverflowStatus(SCIA_BASE) ||
+            (SCI_getRxStatus(SCIA_BASE) & SCI_RXSTATUS_ERROR) != 0U)
+        {
+            DINT;
+            Buck_serialError();
+            EINT;
+            SCI_performSoftwareReset(SCIA_BASE);
+            SCI_resetRxFIFO(SCIA_BASE);
+            SCI_clearOverflowStatus(SCIA_BASE);
+            length = 0U;
+            discard = true;
+            return;
+        }
+        if (SCI_getRxFIFOStatus(SCIA_BASE) == SCI_FIFO_RX0)
+        {
+            return;
+        }
+
+        char byte = (char)(SCI_readCharNonBlocking(SCIA_BASE) & 0xFFU);
+        if (byte == '\n')
+        {
+            if (!discard)
+            {
+                apply_buck_line(command, length);
+            }
+            length = 0U;
+            discard = false;
+        }
+        else if (!discard && length < 4U)
+        {
+            command[length++] = byte;
+        }
+        else
+        {
+            discard = true;
+        }
+    }
 }
 
 static void send_text(const char *text)
@@ -289,10 +374,10 @@ static void send_voltage(const Window *window, Channel channel,
     }
 }
 
-static void send_window(const Window *window)
+static void send_window(const Window *window, const BuckStatus *buck)
 {
     uint16_t channel;
-    send_text("BOOSTDC2");
+    send_text("BUCKDC1");
     send_number(window->sequence);
     send_number(window->samples);
     for (channel = 0U; channel < CHANNEL_COUNT; ++channel)
@@ -304,6 +389,10 @@ static void send_window(const Window *window)
     }
     send_voltage(window, VOLTAGE_03, &CAL_03_J21);
     send_voltage(window, VOLTAGE_04, &CAL_04_J3);
+    send_number(buck->running ? 1U : 0U);
+    send_number(buck->target_permille);
+    send_number(buck->applied_permille);
+    send_number(buck->faults);
     send_text("\r\n");
 }
 
@@ -311,6 +400,7 @@ int main(void)
 {
     Device_init();
     Device_initGPIO();
+    Buck_init();
     Interrupt_initModule();
     Interrupt_initVectorTable();
 
@@ -325,14 +415,17 @@ int main(void)
 
     for (;;)
     {
+        poll_serial();
         if (window_ready)
         {
             Window window;
+            BuckStatus buck;
             DINT;
             window = published_window;
+            buck = Buck_status();
             window_ready = false;
             EINT;
-            send_window(&window);
+            send_window(&window, &buck);
         }
     }
 }

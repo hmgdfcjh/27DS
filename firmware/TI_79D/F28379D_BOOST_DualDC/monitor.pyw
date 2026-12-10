@@ -1,6 +1,7 @@
-"""Serial monitor for the F28379D dual DC sampling firmware."""
+"""Dual DC sampling and manual Buck control over the F28379D serial port."""
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from time import monotonic
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -15,8 +16,13 @@ except ModuleNotFoundError:
 
 BAUD = 115200
 WINDOW_SAMPLES = 1000
-MAX_LINE_BYTES = 160
+MAX_LINE_BYTES = 192
 STALE_SECONDS = 1.5
+BUCK_STALE_SECONDS = 0.45
+KEEPALIVE_SECONDS = 0.25
+DUTY_MIN = 50
+DUTY_MAX = 800
+FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误")
 
 
 @dataclass(frozen=True)
@@ -30,16 +36,25 @@ class Channel:
 
 
 @dataclass(frozen=True)
+class BuckReading:
+    running: bool
+    target: int
+    applied: int
+    faults: int
+
+
+@dataclass(frozen=True)
 class Frame:
     sequence: int
     samples: int
     channels: tuple[Channel, ...]
     microvolts: Optional[tuple[int, int]] = None
+    buck: Optional[BuckReading] = None
 
     @classmethod
     def from_line(cls, line: bytes) -> "Frame":
         tag, *fields = line.rstrip(b"\r").split(b",")
-        expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
+        expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16, b"BUCKDC1": 20}.get(tag)
         if expected_fields != len(fields):
             raise ValueError("Unexpected frame prefix or field count")
         if not all(field.isdigit() for field in fields[:14]):
@@ -59,7 +74,7 @@ class Frame:
         if tag == b"BOOSTDC1":
             return cls(sequence, samples, channels)
 
-        v03, v04 = fields[14:]
+        v03, v04 = fields[14:16]
         if not all(value.removeprefix(b"-").isdigit() for value in (v03, v04)):
             raise ValueError("Voltage fields must be signed decimal integers")
         voltages = (int(v03), int(v04))
@@ -67,7 +82,20 @@ class Frame:
             raise ValueError("Voltage field out of range")
         if not samples and any(voltages):
             raise ValueError("An empty window must carry zero voltages")
-        return cls(sequence, samples, channels, voltages)
+        if tag == b"BOOSTDC2":
+            return cls(sequence, samples, channels, voltages)
+
+        if not all(field.isdigit() for field in fields[16:]):
+            raise ValueError("Buck status fields must contain decimal digits")
+        running, target, applied, faults = map(int, fields[16:])
+        if running not in (0, 1) or faults >= (1 << len(FAULT_NAMES)):
+            raise ValueError("Buck run state or fault flags are out of range")
+        if running:
+            if faults or not DUTY_MIN <= target <= DUTY_MAX or not DUTY_MIN <= applied <= DUTY_MAX:
+                raise ValueError("Running Buck status is inconsistent")
+        elif target or applied:
+            raise ValueError("An idle Buck must carry zero duty")
+        return cls(sequence, samples, channels, voltages, BuckReading(bool(running), target, applied, faults))
 
 
 class SerialFrames:
@@ -115,11 +143,15 @@ SCALE_04 = VoltageScale(32768.0, 50.9 * 6.0 / 65536.0, 0.0, "按 50.9:1 分压�
 
 
 class BoardPanel(ttk.LabelFrame):
-    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale) -> None:
+    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale,
+                 output_current: bool = False) -> None:
         super().__init__(parent, text=title, padding=(16, 12))
         self.scale = scale
+        self.output_current = output_current
+        self.current_idle = "—" if output_current else "回路待核对"
         self.voltage = tk.StringVar(self, "— V")
         self.voltage_code = tk.StringVar(self, "—")
+        self.current = tk.StringVar(self, self.current_idle)
         self.current_code = tk.StringVar(self, "—")
         self.calibration = tk.StringVar(self, "等待采样")
         self.columnconfigure(1, weight=1)
@@ -132,12 +164,12 @@ class BoardPanel(ttk.LabelFrame):
         ttk.Label(self, text="电压 ADC 均值 / 峰峰值").grid(row=2, column=0, sticky="w", padx=(0, 14))
         ttk.Label(self, textvariable=self.voltage_code).grid(row=2, column=1, sticky="e")
         ttk.Label(self, text="电流测量").grid(row=3, column=0, sticky="w", pady=(8, 0))
-        ttk.Label(self, text="输入未接").grid(row=3, column=1, sticky="e", pady=(8, 0))
+        ttk.Label(self, textvariable=self.current).grid(row=3, column=1, sticky="e", pady=(8, 0))
         ttk.Label(self, text="电流输出 ADC 均值").grid(row=4, column=0, sticky="w")
         ttk.Label(self, textvariable=self.current_code).grid(row=4, column=1, sticky="e")
 
     def update_reading(self, voltage: Channel, current: Channel, samples: int,
-                       microvolts: Optional[int] = None) -> float:
+                       microvolts: Optional[int] = None, *, buck_mode: bool = False) -> float:
         mean = voltage.mean(samples)
         if microvolts is None:
             volts = self.scale.volts(mean)
@@ -147,12 +179,18 @@ class BoardPanel(ttk.LabelFrame):
             self.calibration.set("MCU 电压标定 · DM3068 参考")
         self.voltage.set(f"{volts:.3f} V")
         self.voltage_code.set(f"{mean:.2f} / {voltage.maximum - voltage.minimum} LSB")
-        self.current_code.set(f"{current.mean(samples):.2f} LSB")
+        current_mean = current.mean(samples)
+        self.current_code.set(f"{current_mean:.2f} LSB")
+        if self.output_current:
+            # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
+            amps = (current_mean - 32768.0) * (6.0 / 65536.0) / 0.205
+            self.current.set(f"{amps:+.3f} A · 估算" if buck_mode else self.current_idle)
         return volts
 
     def clear_reading(self) -> None:
         self.voltage.set("— V")
         self.voltage_code.set("—")
+        self.current.set(self.current_idle)
         self.current_code.set("—")
         self.calibration.set("等待采样")
 
@@ -164,13 +202,19 @@ class Monitor:
         self.ports = {}
         self.decoder = SerialFrames()
         self.last_frame_time = None
+        self.latest_buck = None
+        self.full_window = False
+        self.requested_run_at = None
+        self.last_keepalive = 0.0
         self.port_choice = tk.StringVar(root)
         self.status = tk.StringVar(root, "串口未连接")
         self.summary = tk.StringVar(root, "采样窗口 —")
         self.difference = tk.StringVar(root, "电压差（03 − 04） —")
+        self.duty = tk.StringVar(root, "50.0")
+        self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
 
-        root.title("79D BOOST · 双路直流采样")
-        root.minsize(760, 320)
+        root.title("79D · Buck 开环与双路采样")
+        root.minsize(760, 365)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.option_add("*Font", ("Microsoft YaHei UI", 10))
         style = ttk.Style(root)
@@ -195,16 +239,28 @@ class Monitor:
             row=1, column=0, columnspan=2, sticky="w", pady=(0, 12)
         )
 
-        self.board_03 = BoardPanel(body, "SMP-27AD-03 · J21", SCALE_03)
-        self.board_04 = BoardPanel(body, "SMP-27AD-04 · J3", SCALE_04)
+        self.board_03 = BoardPanel(body, "SMP-27AD-03 · J21 · 输入", SCALE_03)
+        self.board_04 = BoardPanel(body, "SMP-27AD-04 · J3 · 输出", SCALE_04, output_current=True)
         self.board_03.grid(row=2, column=0, sticky="nsew", padx=(0, 6))
         self.board_04.grid(row=2, column=1, sticky="nsew", padx=(6, 0))
         ttk.Label(body, textvariable=self.summary).grid(row=3, column=0, sticky="w", pady=(12, 0))
         ttk.Label(body, textvariable=self.difference).grid(row=3, column=1, sticky="e", pady=(12, 0))
-        ttk.Label(body, text="台架配置 · 两板同测 KA6003P 输出 · Boost 功率板未接").grid(
-            row=4, column=0, columnspan=2, sticky="w", pady=(8, 0)
+        buck_controls = ttk.LabelFrame(body, text="Buck 开环", padding=(10, 8))
+        buck_controls.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        ttk.Label(buck_controls, text="占空比 (%)").grid(row=0, column=0, padx=(0, 6))
+        self.duty_entry = ttk.Entry(buck_controls, textvariable=self.duty, width=7)
+        self.duty_entry.grid(row=0, column=1, padx=(0, 10))
+        self.arm_button = ttk.Button(buck_controls, text="启用", command=lambda: self.send_duty("A"))
+        self.duty_button = ttk.Button(buck_controls, text="应用占空比", command=lambda: self.send_duty("D"))
+        self.stop_button = ttk.Button(buck_controls, text="停止", command=self.stop_buck)
+        self.reset_button = ttk.Button(buck_controls, text="复位故障", command=lambda: self.send_buck("R"))
+        for column, button in enumerate((self.arm_button, self.duty_button, self.stop_button, self.reset_button), 2):
+            button.grid(row=0, column=column, padx=(0, 6))
+        ttk.Label(buck_controls, textvariable=self.buck_status, wraplength=660).grid(
+            row=1, column=0, columnspan=6, sticky="w", pady=(6, 0)
         )
 
+        self.update_buck_controls()
         self.refresh_ports()
         root.after(40, self.poll_serial)
 
@@ -228,7 +284,7 @@ class Monitor:
             self.status.set("选择 LaunchPad 的 XDS100 串口")
             return
         try:
-            self.port = serial.Serial(device, BAUD, timeout=0)
+            self.port = serial.Serial(device, BAUD, timeout=0, write_timeout=0.1)
         except serial.SerialException as exc:
             self.status.set(f"打开 {device} 失败 · {exc}")
             return
@@ -242,12 +298,21 @@ class Monitor:
 
     def disconnect(self, status: str) -> None:
         if self.port is not None:
+            if self.latest_buck is not None:
+                try:
+                    self.port.write(b"S\n")
+                except serial.SerialException:
+                    pass
             try:
                 self.port.close()
             except serial.SerialException:
                 pass
             self.port = None
         self.last_frame_time = None
+        self.latest_buck = None
+        self.full_window = False
+        self.requested_run_at = None
+        self.update_buck_controls()
         self.clear_readings()
         self.summary.set("采样窗口 —")
         self.status.set(status)
@@ -271,9 +336,22 @@ class Monitor:
                     self.summary.set("采样窗口 —")
                     self.status.set(f"{self.port.port} · 采样数据已超时")
                     self.last_frame_time = None
+                self.update_buck_controls()
+                now = monotonic()
+                if (self.buck_is_fresh() and self.latest_buck.running and self.requested_run_at is not None
+                        and now - self.last_keepalive >= KEEPALIVE_SECONDS):
+                    if self.send_buck("K"):
+                        self.last_keepalive = now
         self.root.after(40, self.poll_serial)
 
     def render_frame(self, frame: Frame) -> None:
+        self.latest_buck = frame.buck
+        self.full_window = frame.samples == WINDOW_SAMPLES
+        if self.requested_run_at is not None and (
+            frame.buck is None or frame.buck.faults
+            or (not frame.buck.running and monotonic() - self.requested_run_at > BUCK_STALE_SECONDS)
+        ):
+            self.requested_run_at = None
         self.summary.set(f"窗口 #{frame.sequence} · 有效点 {frame.samples}/{WINDOW_SAMPLES}")
         if frame.samples == 0:
             self.clear_readings()
@@ -283,12 +361,69 @@ class Monitor:
         voltage_03, current_03, voltage_04, current_04 = frame.channels
         uv03, uv04 = frame.microvolts if frame.microvolts is not None else (None, None)
         v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples, uv03)
-        v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples, uv04)
+        v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples, uv04,
+                                          buck_mode=frame.buck is not None)
         self.difference.set(f"电压差（03 − 04） {v03 - v04:+.3f} V")
         if frame.samples < WINDOW_SAMPLES:
             self.status.set(f"{self.port.port} · ADC 缺失 {WINDOW_SAMPLES - frame.samples} 个采样点")
         else:
             self.status.set(f"{self.port.port} · 正在接收双路直流采样")
+
+    def buck_is_fresh(self) -> bool:
+        return (self.port is not None and self.latest_buck is not None and self.last_frame_time is not None
+                and monotonic() - self.last_frame_time <= BUCK_STALE_SECONDS)
+
+    def update_buck_controls(self) -> None:
+        buck = self.latest_buck if self.buck_is_fresh() else None
+        if buck is None:
+            self.requested_run_at = None
+            if self.last_frame_time is not None and self.latest_buck is None:
+                self.buck_status.set("Buck · 当前固件为只读采样")
+            else:
+                self.buck_status.set("Buck · 等待固件状态")
+        elif buck.faults:
+            faults = [label for bit, label in enumerate(FAULT_NAMES) if buck.faults & (1 << bit)]
+            self.buck_status.set(f"Buck · 故障锁定 · {' / '.join(faults)}")
+        elif buck.running:
+            self.buck_status.set(f"Buck · 运行中 · 目标 {buck.target / 10:.1f}% · 已施加 {buck.applied / 10:.1f}%")
+        else:
+            self.buck_status.set("Buck · 等待启用确认" if self.requested_run_at is not None else "Buck · 已关断")
+
+        can_arm = buck is not None and not buck.running and not buck.faults and self.full_window
+        can_arm = can_arm and self.requested_run_at is None
+        can_adjust = buck is not None and buck.running and self.requested_run_at is not None
+        self.duty_entry.configure(state="normal" if can_arm or can_adjust else "disabled")
+        self.arm_button.configure(state="normal" if can_arm else "disabled")
+        self.duty_button.configure(state="normal" if can_adjust else "disabled")
+        self.stop_button.configure(state="normal" if self.latest_buck is not None else "disabled")
+        self.reset_button.configure(state="normal" if buck and buck.faults else "disabled")
+
+    def send_buck(self, command: str) -> bool:
+        if self.port is None or self.latest_buck is None or (command != "S" and not self.buck_is_fresh()):
+            return False
+        try:
+            self.port.write((command + "\n").encode("ascii"))
+        except serial.SerialException as exc:
+            self.disconnect(f"串口发送失败 · {exc}")
+            return False
+        return True
+
+    def send_duty(self, command: str) -> None:
+        try:
+            permille = Decimal(self.duty.get()) * 10
+            if not DUTY_MIN <= permille <= DUTY_MAX or permille != permille.to_integral_value():
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            messagebox.showerror("占空比超出范围", "请输入 5.0% 到 80.0% 之间的数值，最多一位小数。")
+            return
+        if self.send_buck(f"{command}{int(permille):03d}") and command == "A":
+            self.requested_run_at = monotonic()
+            self.update_buck_controls()
+
+    def stop_buck(self) -> None:
+        self.requested_run_at = None
+        self.send_buck("S")
+        self.update_buck_controls()
 
     def clear_readings(self) -> None:
         self.board_03.clear_reading()
