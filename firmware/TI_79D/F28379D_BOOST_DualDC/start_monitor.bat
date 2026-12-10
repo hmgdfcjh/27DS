@@ -1,8 +1,8 @@
 @echo off
-where py >nul 2>&1
-if errorlevel 1 (
-    python "%~dp0monitor.pyw"
-) else (
-    py -3 "%~dp0monitor.pyw"
+where pyw.exe >nul 2>&1
+if not errorlevel 1 (
+    start "" pyw.exe -3 "%~dp0monitor.pyw"
+    exit /b
 )
-if errorlevel 1 pause
+start "" pythonw.exe "%~dp0monitor.pyw"
+exit /b
