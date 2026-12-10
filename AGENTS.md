@@ -28,6 +28,7 @@
   - `.ai/logs/`：每次与单个 AI 的对话记录独立存档，命名格式：`YYYY-MM-DD_NN_<agent>_<主题>.md`（`<agent>` 用 `antigravity` / `codex` / `deepseek`）。
 - `docs/`：硬件档案与参考资料：
   - `docs/HARDWARE_PROFILES.md`：**当前桌面实物的实时接线状态**（每次涉及硬件、引脚、供电、接口的改动前必须先核对）。
+  - `docs/HARDWARE_WIRING_TEMPLATE.md`：可直接复制的实物接线模板，用于新台架、换板或改线记录。
   - `docs/boards/`：按独立编号归档每一块主控板、采样板、功率板的说明与原理图。
   - `docs/ref/`：参考方案与外部技术资料。
 - `firmware/`：各开发板/课题的软件工程仓库；**每个工程对应的上位机直接放在该工程目录内部**。
