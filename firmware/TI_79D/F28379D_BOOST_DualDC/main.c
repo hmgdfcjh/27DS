@@ -14,6 +14,14 @@
 #define ADC_ACQ_CYCLES 512U
 #define WARMUP_TICKS  8U
 #define SCI_BAUD      115200UL
+#define RUN_LED_PIN   31U  /* D10 blue, active low */
+#define FAULT_LED_PIN 34U  /* D9 red, active low */
+#define RUN_LED_HZ    2UL
+#define RUN_LED_HALF_PERIOD_TICKS (SAMPLE_HZ / (2UL * RUN_LED_HZ))
+
+#if (SAMPLE_HZ % (2UL * RUN_LED_HZ)) != 0UL
+#error "The sample timer must provide an integer number of ticks per LED half period."
+#endif
 
 typedef enum
 {
@@ -40,10 +48,27 @@ typedef struct
 
 static Window active_window;
 static uint16_t window_ticks;
+static uint16_t run_led_ticks;
 static uint16_t warmup_ticks = WARMUP_TICKS;
 static uint32_t sequence;
 static volatile Window published_window;
 static volatile bool window_ready;
+
+static void led_init(void)
+{
+    GPIO_setMasterCore(RUN_LED_PIN, GPIO_CORE_CPU1);
+    GPIO_setMasterCore(FAULT_LED_PIN, GPIO_CORE_CPU1);
+    GPIO_setPinConfig(GPIO_31_GPIO31);
+    GPIO_setPinConfig(GPIO_34_GPIO34);
+    GPIO_setPadConfig(RUN_LED_PIN, GPIO_PIN_TYPE_STD);
+    GPIO_setPadConfig(FAULT_LED_PIN, GPIO_PIN_TYPE_STD);
+
+    // Preload the inactive levels before enabling either output driver.
+    GPIO_writePin(RUN_LED_PIN, 1U);
+    GPIO_writePin(FAULT_LED_PIN, 1U);
+    GPIO_setDirectionMode(RUN_LED_PIN, GPIO_DIR_MODE_OUT);
+    GPIO_setDirectionMode(FAULT_LED_PIN, GPIO_DIR_MODE_OUT);
+}
 
 static void reset_window(void)
 {
@@ -126,6 +151,12 @@ __interrupt void sample_tick(void)
 {
     bool complete;
     CPUTimer_clearOverflowFlag(CPUTIMER1_BASE);
+    if (++run_led_ticks == RUN_LED_HALF_PERIOD_TICKS)
+    {
+        run_led_ticks = 0U;
+        GPIO_togglePin(RUN_LED_PIN);
+    }
+
     complete = ADC_getInterruptStatus(ADCA_BASE, ADC_INT_NUMBER1) &&
                ADC_getInterruptStatus(ADCB_BASE, ADC_INT_NUMBER1) &&
                ADC_getInterruptStatus(ADCD_BASE, ADC_INT_NUMBER1);
@@ -160,6 +191,7 @@ __interrupt void sample_tick(void)
 
     if (++window_ticks == WINDOW_TICKS)
     {
+        GPIO_writePin(FAULT_LED_PIN, active_window.samples < WINDOW_TICKS ? 0U : 1U);
         // Publish even an empty window to report a stalled converter over serial.
         active_window.sequence = ++sequence;
         published_window = active_window;
@@ -282,6 +314,7 @@ int main(void)
     Interrupt_initModule();
     Interrupt_initVectorTable();
 
+    led_init();
     serial_init();
     adc_init();
     reset_window();
