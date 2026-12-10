@@ -159,11 +159,28 @@ try {
             }
         }
         if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
-            Write-Warning '当前环境未检测到 DEEPSEEK_API_KEY。DeepSeekHarness 默认 headless 配置关闭了桌面账号登录，若调用报 ACCOUNT_SIGN_IN_REQUIRED，请先在 Windows 环境变量或当前会话中设置 DEEPSEEK_API_KEY。'
+            Write-Warning '当前环境未检测到 DEEPSEEK_API_KEY。请先在 Windows 用户环境变量或当前会话中设置 DEEPSEEK_API_KEY。'
         }
 
-        $commandDesc = "dsh headless --permission-mode $Mode --approval-policy never -"
-        $finalPrompt | & $cliPath headless `
+        # 生成临时 patch：绕开桌面端残留的旧凭据与账号通道，固定走 DEEPSEEK_API_KEY 官方通道
+        $dshPatchFile = Join-Path $tempDir 'dsh_apikey.patch.yml'
+        $dshPatchContent = @(
+            '- id: authorization',
+            '  disabled: true',
+            '- id: credentials',
+            '  disabled: true',
+            '- id: llm-deepseek-account',
+            '  disabled: true',
+            '- id: agent-default-model',
+            '  config:',
+            '    provider: deepseek-official',
+            '    model: deepseek-flash'
+        ) -join "`n"
+        [System.IO.File]::WriteAllText($dshPatchFile, $dshPatchContent + "`n", $utf8NoBom)
+
+        $commandDesc = "dsh --profile headless --patch <apikey_patch> --permission-mode $Mode --approval-policy never -"
+        $finalPrompt | & $cliPath --profile headless `
+            --patch $dshPatchFile `
             --permission-mode $Mode `
             --approval-policy never `
             - 1> $stdoutFile 2> $stderrFile
@@ -175,9 +192,7 @@ try {
         if (Test-Path $stderrFile) {
             $stderrText = [System.IO.File]::ReadAllText($stderrFile, $utf8NoBom)
         }
-        if ($exitCode -ne 0 -and $stderrText -match 'ACCOUNT_SIGN_IN_REQUIRED') {
-            $noteText = 'DSH headless 默认禁用桌面端 deepseek-account，需先设置 DEEPSEEK_API_KEY 环境变量，或在 DeepSeekHarness 桌面端手动对话。'
-        }
+        $noteText = 'DSH CLI 使用临时 --patch 禁用本地 credentials 与 llm-deepseek-account，固定走 DEEPSEEK_API_KEY 环境变量（provider: deepseek-official, model: deepseek-flash）。'
     }
 } finally {
     $sw.Stop()

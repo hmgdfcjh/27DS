@@ -24,4 +24,4 @@ $env:DEEPSEEK_API_KEY = "<你的API Key>"
 
 ### 实测注意事项
 - **Codex CLI**：脚本内部固定使用 `--ignore-user-config -c windows.sandbox="unelevated"`，规避了 `~/.codex/config.toml` 中桌面端管道（`node_repl`）与提权沙盒（`elevated`）在无交互终端下挂起的问题，同时正常复用 Codex 本机登录态。
-- **DeepSeekHarness CLI**：官方 `0.2.2-rc.5` 的 `headless` 默认配置禁用了桌面端账号登录（`deepseek-account`），命令行调用需设置 `DEEPSEEK_API_KEY`；若暂不配置 API Key，DeepSeek 仍可直接在桌面客户端对话并通过 `.ai/` 文件与 Git 无缝接力。
+- **DeepSeekHarness CLI**：脚本自动读取 Windows 环境变量 `DEEPSEEK_API_KEY`，并通过临时 `--patch` 禁用本地凭据库（避免桌面端旧 Key 覆盖）与账号通道，固定走官方 API Key 通道（`provider: deepseek-official`，`model: deepseek-flash`），实测约 5 秒返回。

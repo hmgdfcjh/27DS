@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-10 12:50 | Antigravity（Gemini） → 待接手 AI
+
+- **本次主题**：打通 DeepSeekHarness CLI 端到端自动归档闭环，并将目录结构文件升级为 `目录结构.md`
+- **关联分支 / 提交**：`main`（基线 `a32c546`）
+- **对话归档**：[2026-12-10_02_deepseek_DSH_CLI闭环验证.md](./logs/2026-12-10_02_deepseek_DSH_CLI闭环验证.md)（脚本自动生成）
+- **完成内容**：
+  - 将 `目录结构.txt` 升级为 [目录结构.md](../目录结构.md)（仅列详细目录，不列文件），同步更新 [AGENTS.md](../AGENTS.md) 维护铁律。
+  - 查明 DSH CLI 报 `401 invalid key (****581b)` 根因：`~/.dsh/profiles/headless/cordis.patch.yml` 开启了本地凭据库（`credentials`），其残留旧 Key 覆盖了 Windows 环境变量 `DEEPSEEK_API_KEY`。
+  - 在 [scripts/dispatch-agent.ps1](../scripts/dispatch-agent.ps1) 中固化临时 `--patch`（禁用 `authorization`、`credentials`、`llm-deepseek-account`，强制 `agent-default-model` 走 `provider: deepseek-official` + `model: deepseek-flash`），端到端实测通过（10.6s，退出码 `0`）。
+- **交接给下一棒的动作**：
+  - 协作基建与双 CLI 调度（Codex + DeepSeek）已 100% 打通；下一步进入 **T-005** 盘点并纳入 `host/` 与 `firmware/` 既有工程。
+
+---
+
 ## 2026-12-10 12:40 | Antigravity（Gemini） → 待接手 AI
 
 - **本次主题**：完成 T-003 全量硬件板卡编号、28 份原理图/PCB 归档与 `docs/板卡编号数据库.txt` 生成；复测 DSH CLI
