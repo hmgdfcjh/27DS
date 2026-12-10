@@ -4,6 +4,24 @@
 
 ---
 
+## 2026-12-10 12:40 | Antigravity（Gemini） → 待接手 AI
+
+- **本次主题**：完成 T-003 全量硬件板卡编号、28 份原理图/PCB 归档与 `docs/板卡编号数据库.txt` 生成；复测 DSH CLI
+- **关联分支 / 提交**：`main`（基线 `309cf77`，本轮仅提交 T-003 硬件档案与 `.ai/` 状态文档）
+- **对话归档**：[2026-12-10_01_antigravity_硬件板卡建档编号与数据库生成.md](./logs/2026-12-10_01_antigravity_硬件板卡建档编号与数据库生成.md)
+- **完成内容**：
+  - 确立并固化二段式板卡编号规则 `D-004`（`<类别>-<型号>-<实体序号>`：`MCU` / `SMP` / `PWR` / `PSU`）。
+  - 在 `docs/boards/` 建立 15 个型号目录，完整归档 28 份原理图/PCB/官方手册 PDF（含补齐的三相逆变资料），为全部 15 个型号编写含实体台账的 `README.md`。
+  - 生成纯文本资产总账 [docs/板卡编号数据库.txt](../docs/板卡编号数据库.txt)（4 大类 / 15 型号 / 33 块实体单板），同步更新 [docs/boards/README.md](../docs/boards/README.md) 与 [docs/HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)（保持“当前未接线”，补全隔离地与已知缺陷安全红线）。
+- **关键提醒 / 踩坑记录**：
+  - **工作区有意保留的未提交文件**：用户已放入 `host/`（`DHO804` / `DM3068` / `KA6003P` / `PM9200` 四个控制包）、`firmware/ST_F4/`、`firmware/TI_79D/`、`firmware/ST_G4/` 和根目录 `目录结构.txt`，本轮未触碰未提交，接手 AI 切勿误删或盲目 `git add .` 全部塞入杂项。
+  - **DSH CLI 复测结论**：用户在 DSH 桌面端填写的 API Key 不会被 `dsh headless` 读取（因官方 `headless` 默认禁用了 `credentials-local`），直接运行仍报 `ACCOUNT_SIGN_IN_REQUIRED`；需将 Key 设置为 Windows 环境变量 `DEEPSEEK_API_KEY` 方可在命令行无界面调用。
+  - **硬件安全红线**：`GND1`（3.3V/5V/±15V）与 `GND2`（12V）严禁误短接；`PSU-25-02` 仅支持 DC 严禁接 AC；`PWR-26BB-01~03` 有 12V 向功率回路漏电已知缺陷。
+- **交接给下一棒的动作**：
+  - 开展 **T-005**：盘点 `host/` 4 个仪器控制包与 `firmware/ST_F4`、`firmware/TI_79D`，核对 `.gitignore` 并提交规范化软件基线；或根据用户后续提供的实物接线更新 `docs/HARDWARE_PROFILES.md`。
+
+---
+
 ## 2026-12-08 21:21 | Antigravity（Gemini） → 待接手 AI
 
 - **本次主题**：完成 T-004 双 CLI 实测、定位 Windows 沙盒/鉴权坑并交付统一调度脚本 `scripts/dispatch-agent.ps1`
