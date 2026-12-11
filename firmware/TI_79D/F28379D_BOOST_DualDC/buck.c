@@ -15,14 +15,20 @@
 #define IOUT_TRIP_SAMPLES 3U
 
 #if defined(BUCK_60V_BENCH)
-#if CAL_03_VERIFIED_MAX_V < 60 || CAL_04_VERIFIED_MAX_V < 30
-#error "Verify the 03 voltage calibration through 60 V and the 04 through 30 V before building the 60 V bench profile."
-#endif
 #define VIN_MAX_UV 63000000.0f
-#define VOUT_MAX_UV 34000000.0f
+#if defined(BUCK_VOLTAGE_LOOP)
+#define VOUT_MAX_V 48
+#define CAL_04_REQUIRED_MAX_V VOUT_MAX_V
+#else
+#define VOUT_MAX_V 34
+#define CAL_04_REQUIRED_MAX_V 30
+#endif
+#if CAL_03_VERIFIED_MAX_V < 60 || CAL_04_VERIFIED_MAX_V < CAL_04_REQUIRED_MAX_V
+#error "Verify the 03 and 04 calibrations through the required ranges for this 60 V bench profile."
+#endif
 #else
 #define VIN_MAX_UV 24000000.0f
-#define VOUT_MAX_UV 18000000.0f
+#define VOUT_MAX_V 18
 #endif
 
 /* ADC delta = abs(amps) * 0.025 ohm * 8.2 * 65536 / 6.0 V. */
@@ -64,7 +70,7 @@ static uint16_t vout_start_max_code;
 #define FEEDBACK_ALPHA 0.10f
 #define VOLTAGE_KP 0.025f
 #define VOLTAGE_KI_STEP 0.003f  /* voltage-loop update interval is 1 ms */
-#define REQUEST_RATIO_MAX 0.75f
+#define REQUEST_RATIO_MAX 0.752f  /* Allow 45 V with small input variation around 60 V. */
 #define RUN_RATIO_MAX 0.78f
 #define TRACKING_TIMEOUT_MS 200U
 
@@ -154,7 +160,7 @@ void Buck_init(void)
 
     vin_min_code = voltage_to_code(5000000.0f, &CAL_03_J21);
     vin_max_code = voltage_to_code(VIN_MAX_UV, &CAL_03_J21);
-    vout_max_code = voltage_to_code(VOUT_MAX_UV, &CAL_04_J3);
+    vout_max_code = voltage_to_code(VOUT_MAX_V * 1000000.0f, &CAL_04_J3);
     vout_start_max_code = voltage_to_code(1000000.0f, &CAL_04_J3);
 }
 

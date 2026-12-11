@@ -12,7 +12,7 @@
 #error "Select BUCK_60V_BENCH with BUCK_VOLTAGE_LOOP."
 #endif
 #define BUCK_DUTY_MAX_PERMILLE 800U
-#define BUCK_FRAME_TAG "BUCKCL2"
+#define BUCK_FRAME_TAG "BUCKCL3"
 #elif defined(BUCK_60V_BENCH)
 #define BUCK_DUTY_MAX_PERMILLE 550U
 #define BUCK_FRAME_TAG "BUCKHV1"
@@ -25,7 +25,7 @@
 #define BUCK_START_COMMAND 'V'
 #define BUCK_UPDATE_COMMAND 'T'
 #define BUCK_REQUEST_MIN 50U   /* 5.0 V in decivolts */
-#define BUCK_REQUEST_MAX 300U  /* 30.0 V in decivolts */
+#define BUCK_REQUEST_MAX 450U  /* 45.0 V in decivolts */
 #else
 #define BUCK_START_COMMAND 'A'
 #define BUCK_UPDATE_COMMAND 'D'

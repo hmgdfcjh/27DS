@@ -24,7 +24,7 @@ KEEPALIVE_SECONDS = 0.25
 DUTY_MIN = 50
 VIN_MIN = 5.0
 VOLTAGE_TARGET_MIN = 50   # decivolts
-VOLTAGE_TARGET_MAX = 300
+DEFAULT_VOLTAGE_TARGET = 300
 FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误",
                "输入电压不足以达到目标", "输出电压跟踪异常", "输出峰值过流", "所需占空比超过 80%")
 
@@ -43,20 +43,22 @@ class Channel:
 class BuckLimits:
     vin_max: int
     duty_max: int
+    voltage_target_max: int = 0  # decivolts
     voltage_request_ratio: float = 0.0
     fault_count: int = 6
 
     @property
     def voltage_loop(self) -> bool:
-        return self.voltage_request_ratio > 0.0
+        return self.voltage_target_max > 0
 
 
 BUCK_24V_LIMITS = BuckLimits(24, 800)
 BUCK_PROFILES = {
     b"BUCKDC1": BUCK_24V_LIMITS,
     b"BUCKHV1": BuckLimits(63, 550),
-    b"BUCKCL1": BuckLimits(63, 550, voltage_request_ratio=0.52, fault_count=8),
-    b"BUCKCL2": BuckLimits(63, 800, voltage_request_ratio=0.75, fault_count=10),
+    b"BUCKCL1": BuckLimits(63, 550, voltage_target_max=300, voltage_request_ratio=0.52, fault_count=8),
+    b"BUCKCL2": BuckLimits(63, 800, voltage_target_max=300, voltage_request_ratio=0.75, fault_count=10),
+    b"BUCKCL3": BuckLimits(63, 800, voltage_target_max=450, voltage_request_ratio=0.752, fault_count=10),
 }
 
 
@@ -127,8 +129,8 @@ class Frame:
         if running:
             if faults or not DUTY_MIN <= target <= limits.duty_max or not DUTY_MIN <= applied <= limits.duty_max:
                 raise ValueError("Running Buck status is inconsistent")
-            if limits.voltage_loop and (not VOLTAGE_TARGET_MIN <= voltage_target <= VOLTAGE_TARGET_MAX
-                                        or not 0 <= voltage_reference <= VOLTAGE_TARGET_MAX * 100):
+            if limits.voltage_loop and (not VOLTAGE_TARGET_MIN <= voltage_target <= limits.voltage_target_max
+                                        or not 0 <= voltage_reference <= limits.voltage_target_max * 100):
                 raise ValueError("Voltage loop reference is out of range")
         elif target or applied or voltage_target or voltage_reference:
             raise ValueError("An idle Buck must carry zero duty and voltage reference")
@@ -245,8 +247,8 @@ class Monitor:
         self.summary = tk.StringVar(root, "采样窗口 —")
         self.difference = tk.StringVar(root, "电压差（03 − 04） —")
         self.duty = tk.StringVar(root, "50.0")
-        self.voltage_request = tk.IntVar(root, VOLTAGE_TARGET_MAX)
-        self.voltage_setpoint = tk.StringVar(root, f"{VOLTAGE_TARGET_MAX / 10:.1f} V")
+        self.voltage_request = tk.IntVar(root, DEFAULT_VOLTAGE_TARGET)
+        self.voltage_setpoint = tk.StringVar(root, f"{DEFAULT_VOLTAGE_TARGET / 10:.1f} V")
         self.voltage_request.trace_add("write", self.update_voltage_setpoint)
         self.voltage_range = tk.StringVar(root)
         self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
@@ -305,7 +307,7 @@ class Monitor:
             row=0, column=1, sticky="e"
         )
         self.voltage_slider = tk.Scale(
-            self.voltage_controls, from_=VOLTAGE_TARGET_MIN, to=VOLTAGE_TARGET_MAX, resolution=1,
+            self.voltage_controls, from_=VOLTAGE_TARGET_MIN, to=DEFAULT_VOLTAGE_TARGET, resolution=1,
             orient="horizontal", showvalue=False, variable=self.voltage_request, borderwidth=0, highlightthickness=1,
         )
         self.voltage_slider.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 0))
@@ -470,7 +472,7 @@ class Monitor:
         vin = self.input_voltage
         if not self.buck_is_fresh() or vin is None or not VIN_MIN <= vin <= limits.vin_max:
             return None
-        maximum = min(VOLTAGE_TARGET_MAX, int(vin * (limits.voltage_request_ratio * 10)))
+        maximum = min(limits.voltage_target_max, int(vin * (limits.voltage_request_ratio * 10)))
         return maximum if maximum >= VOLTAGE_TARGET_MIN else None
 
     def update_buck_controls(self) -> None:
