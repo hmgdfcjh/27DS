@@ -12,4 +12,4 @@
 | T-005 | 盘点并纳入已有固件工程与 4 个通用仪器控制包 | 软件 | Antigravity + DeepSeek | 已完成 | T-003 | 清理约 160 MB 冗余大文件，升级 `.gitignore`/`.gitattributes`，由 DeepSeek CLI 盘点并生成 `host/README.md` 与 `firmware/README.md`，分两笔提交建立完整软件基线 |
 | T-006 | 79D_BOOST 台架双路直流采样与上位机 | TI_79D | Codex + User | 已完成 | 当前台架接线已登记 | CPU1 Flash 标定、COM18 遥测及 7 点独立复测完成，04 通道的原始码值波动仍可单独排查 |
 | T-007 | 79D_BOOST 台架 Buck 开环联调 | TI_79D | Codex + User | 待验证 | T-006 | MCU 侧 PWM 与死区、新 `12 V` 驱动、`8 V` 与 `20 V` 输入下 `200 Ω` 短时带载已实测。`20 V/50%` 实测 `9.512 V`，残压、功率管驱动波形及持续运行待验证 |
-| T-008 | 79D_BOOST `60 V → 30 V` 开环联调 | TI_79D | Codex + User | 待验证 | T-007 | DM3068 已复核 `30、45、60 V`，最大偏差 `10.6 mV`。高压固件烧录、开关尖峰和功率级带载待验证 |
+| T-008 | 79D_BOOST `60 V → 30 V` 开环联调 | TI_79D | Codex + User | 待验证 | T-007 | DM3068 已复核 `30、45、60 V`，最大偏差 `10.6 mV`。高压固件烧录校验通过、COM18 确认关断，开关尖峰与功率级带载待验证 |
