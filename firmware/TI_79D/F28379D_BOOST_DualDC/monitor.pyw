@@ -156,15 +156,12 @@ SCALE_04 = VoltageScale(32768.0, 50.9 * 6.0 / 65536.0, 0.0, "按 50.9:1 分压�
 
 
 class BoardPanel(ttk.LabelFrame):
-    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale,
-                 output_current: bool = False) -> None:
+    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale) -> None:
         super().__init__(parent, text=title, padding=(16, 12))
         self.scale = scale
-        self.output_current = output_current
-        self.current_idle = "—" if output_current else "回路待核对"
         self.voltage = tk.StringVar(self, "— V")
         self.voltage_code = tk.StringVar(self, "—")
-        self.current = tk.StringVar(self, self.current_idle)
+        self.current = tk.StringVar(self, "—")
         self.current_code = tk.StringVar(self, "—")
         self.calibration = tk.StringVar(self, "等待采样")
         self.columnconfigure(1, weight=1)
@@ -176,7 +173,7 @@ class BoardPanel(ttk.LabelFrame):
 
         ttk.Label(self, text="电压 ADC 均值 / 峰峰值").grid(row=2, column=0, sticky="w", padx=(0, 14))
         ttk.Label(self, textvariable=self.voltage_code).grid(row=2, column=1, sticky="e")
-        ttk.Label(self, text="电流测量").grid(row=3, column=0, sticky="w", pady=(8, 0))
+        ttk.Label(self, text="电流估算").grid(row=3, column=0, sticky="w", pady=(8, 0))
         ttk.Label(self, textvariable=self.current).grid(row=3, column=1, sticky="e", pady=(8, 0))
         ttk.Label(self, text="电流输出 ADC 均值").grid(row=4, column=0, sticky="w")
         ttk.Label(self, textvariable=self.current_code).grid(row=4, column=1, sticky="e")
@@ -194,16 +191,15 @@ class BoardPanel(ttk.LabelFrame):
         self.voltage_code.set(f"{mean:.2f} / {voltage.maximum - voltage.minimum} LSB")
         current_mean = current.mean(samples)
         self.current_code.set(f"{current_mean:.2f} LSB")
-        if self.output_current:
-            # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
-            amps = (current_mean - 32768.0) * (6.0 / 65536.0) / 0.205
-            self.current.set(f"{amps:+.3f} A · 估算" if buck_mode else self.current_idle)
+        # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
+        amps = (current_mean - 32768.0) * (6.0 / 65536.0) / 0.205
+        self.current.set(f"{amps:+.3f} A" if buck_mode else "—")
         return volts
 
     def clear_reading(self) -> None:
         self.voltage.set("— V")
         self.voltage_code.set("—")
-        self.current.set(self.current_idle)
+        self.current.set("—")
         self.current_code.set("—")
         self.calibration.set("等待采样")
 
@@ -258,7 +254,7 @@ class Monitor:
         )
 
         self.board_03 = BoardPanel(body, "SMP-27AD-03 · J21 · 输入", SCALE_03)
-        self.board_04 = BoardPanel(body, "SMP-27AD-04 · J3 · 输出", SCALE_04, output_current=True)
+        self.board_04 = BoardPanel(body, "SMP-27AD-04 · J3 · 输出", SCALE_04)
         self.board_03.grid(row=2, column=0, sticky="nsew", padx=(0, 6))
         self.board_04.grid(row=2, column=1, sticky="nsew", padx=(6, 0))
         ttk.Label(body, textvariable=self.summary).grid(row=3, column=0, sticky="w", pady=(12, 0))
@@ -402,7 +398,8 @@ class Monitor:
 
         voltage_03, current_03, voltage_04, current_04 = frame.channels
         uv03, uv04 = frame.microvolts if frame.microvolts is not None else (None, None)
-        v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples, uv03)
+        v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples, uv03,
+                                          buck_mode=frame.buck is not None)
         v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples, uv04,
                                           buck_mode=frame.buck is not None)
         if self.full_window:

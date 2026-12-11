@@ -14,6 +14,6 @@
 | :--- | :---: | :--- | :--- | :--- |
 | `SMP-27AD-01` | AC | 正常可用 | 待校准登记 | |
 | `SMP-27AD-02` | AC | 正常可用 | 待校准登记 | |
-| `SMP-27AD-03` | DC | 正常可用 | [MCU-79D-01 J21，0–24 V 台架标定](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_calibration.h) | 2026-12-10，系数随主控通道使用 |
-| `SMP-27AD-04` | DC | 正常可用 | [MCU-79D-01 J3，0–24 V 台架标定](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_calibration.h) | 2026-12-10，系数随主控通道使用 |
+| `SMP-27AD-03` | DC | 正常可用 | [MCU-79D-01 J21，0–24 V 台架标定](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_calibration.h) | [30、45、60 V 复核](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_verification_2026-12-11_30-60V.csv)，最大偏差 `10.6 mV` |
+| `SMP-27AD-04` | DC | 正常可用 | [MCU-79D-01 J3，0–24 V 台架标定](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_calibration.h) | [30、45、60 V 复核](../../../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_verification_2026-12-11_30-60V.csv)，最大偏差 `7.5 mV` |
 | `SMP-27AD-05` | DC | 正常可用 | 待校准登记 | 后续新板顺延登记 `06~10` |
