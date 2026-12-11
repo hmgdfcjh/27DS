@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-11 20:58 | Antigravity
+
+- **本次主题**：按用户要求将精密仪器 HMI 上位机视觉与交互风格写入全仓约束，确保所有 AI 后续生成的上位机风格一致。
+- **关键改动**：
+  - 新增 [docs/HOST_GUI_STYLE_GUIDE.md](../docs/HOST_GUI_STYLE_GUIDE.md)，明确暗/浅色色板、字体栈、Win32 HiDPI 与 DWM 标题栏融色、四段式仪表布局、自绘组件复用入口（`F28379D_BOOST_DualDC/monitor.pyw`）、明确禁止的反模式清单、防误触发红线与实窗截图自检要求。
+  - 更新 [AGENTS.md](../AGENTS.md)（第 2 节目录约定 + 第 4 节第 6 条全仓上位机审美红线）及 [.ai/DECISIONS.md](./DECISIONS.md)（新增 `D-014`）。
+- **对话归档**：[固化全仓上位机 HMI 视觉规范](./logs/2026-12-11_20_antigravity_固化全仓上位机HMI视觉规范.md)
+
+---
+
 ## 2026-12-11 20:52 | Antigravity
 
 - **本次主题**：按用户审美需求重写 `firmware/TI_79D/F28379D_BOOST_DualDC/monitor.pyw` 图形界面，升级为精密仪器 HMI 视觉体系（零新增外部依赖，保持 `start_monitor.bat` 开箱即用）。
