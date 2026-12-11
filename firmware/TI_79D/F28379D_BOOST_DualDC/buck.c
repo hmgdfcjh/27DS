@@ -14,8 +14,19 @@
 #define SLEW_STEP 5U
 #define IOUT_TRIP_SAMPLES 3U
 
-/* 3.0 V ADC reference, 25 mOhm shunt and nominal AMC1301 gain of 8.2. */
-#define IOUT_TRIP_CODE_DELTA 336L  /* about 150 mA, relative to nominal midscale */
+#if defined(BUCK_60V_BENCH)
+#if CAL_03_VERIFIED_MAX_V < 60 || CAL_04_VERIFIED_MAX_V < 30
+#error "Verify the 03 voltage calibration through 60 V and the 04 through 30 V before building the 60 V bench profile."
+#endif
+#define VIN_MAX_UV 63000000.0f
+#define VOUT_MAX_UV 34000000.0f
+#define IOUT_TRIP_CODE_DELTA 425L  /* about 190 mA from nominal midscale */
+#else
+#define VIN_MAX_UV 24000000.0f
+#define VOUT_MAX_UV 18000000.0f
+#define IOUT_TRIP_CODE_DELTA 336L  /* about 150 mA from nominal midscale */
+#endif
+/* Current thresholds assume a 3.0 V ADC reference, 25 mOhm shunt and AMC1301 gain of 8.2. */
 
 #define FAULT_ADC    1U
 #define FAULT_VIN    2U
@@ -102,8 +113,8 @@ void Buck_init(void)
     SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC);
 
     vin_min_code = voltage_to_code(5000000.0f, &CAL_03_J21);
-    vin_max_code = voltage_to_code(24000000.0f, &CAL_03_J21);
-    vout_max_code = voltage_to_code(18000000.0f, &CAL_04_J3);
+    vin_max_code = voltage_to_code(VIN_MAX_UV, &CAL_03_J21);
+    vout_max_code = voltage_to_code(VOUT_MAX_UV, &CAL_04_J3);
     vout_start_max_code = voltage_to_code(1000000.0f, &CAL_04_J3);
 }
 

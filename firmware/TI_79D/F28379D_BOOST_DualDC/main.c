@@ -377,7 +377,7 @@ static void send_voltage(const Window *window, Channel channel,
 static void send_window(const Window *window, const BuckStatus *buck)
 {
     uint16_t channel;
-    send_text("BUCKDC1");
+    send_text(BUCK_FRAME_TAG);
     send_number(window->sequence);
     send_number(window->samples);
     for (channel = 0U; channel < CHANNEL_COUNT; ++channel)

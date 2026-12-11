@@ -6,7 +6,14 @@
 
 #define BUCK_SAMPLE_HZ 10000UL
 #define BUCK_DUTY_MIN_PERMILLE 50U
+
+#if defined(BUCK_60V_BENCH)
+#define BUCK_DUTY_MAX_PERMILLE 550U
+#define BUCK_FRAME_TAG "BUCKHV1"
+#else
 #define BUCK_DUTY_MAX_PERMILLE 800U
+#define BUCK_FRAME_TAG "BUCKDC1"
+#endif
 
 typedef struct
 {

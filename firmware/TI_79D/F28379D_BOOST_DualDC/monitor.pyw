@@ -22,9 +22,7 @@ STALE_SECONDS = 1.5
 BUCK_STALE_SECONDS = 0.45
 KEEPALIVE_SECONDS = 0.25
 DUTY_MIN = 50
-DUTY_MAX = 800
-VIN_ENABLE_RANGE = (5.0, 24.0)
-BUCKDC1_CONFIG = "固件固定配置 · PWM 100 kHz · 死区 500 ns · 占空比范围 5.0–80.0%"
+VIN_MIN = 5.0
 FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误")
 
 
@@ -39,11 +37,22 @@ class Channel:
 
 
 @dataclass(frozen=True)
+class BuckLimits:
+    vin_max: int
+    duty_max: int
+
+
+BUCK_24V_LIMITS = BuckLimits(24, 800)
+BUCK_PROFILES = {b"BUCKDC1": BUCK_24V_LIMITS, b"BUCKHV1": BuckLimits(63, 550)}
+
+
+@dataclass(frozen=True)
 class BuckReading:
     running: bool
     target: int
     applied: int
     faults: int
+    limits: BuckLimits = BUCK_24V_LIMITS
 
 
 @dataclass(frozen=True)
@@ -57,7 +66,8 @@ class Frame:
     @classmethod
     def from_line(cls, line: bytes) -> "Frame":
         tag, *fields = line.rstrip(b"\r").split(b",")
-        expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16, b"BUCKDC1": 20}.get(tag)
+        limits = BUCK_PROFILES.get(tag)
+        expected_fields = 20 if limits is not None else {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
         if expected_fields != len(fields):
             raise ValueError("Unexpected frame prefix or field count")
         if not all(field.isdigit() for field in fields[:14]):
@@ -94,11 +104,11 @@ class Frame:
         if running not in (0, 1) or faults >= (1 << len(FAULT_NAMES)):
             raise ValueError("Buck run state or fault flags are out of range")
         if running:
-            if faults or not DUTY_MIN <= target <= DUTY_MAX or not DUTY_MIN <= applied <= DUTY_MAX:
+            if faults or not DUTY_MIN <= target <= limits.duty_max or not DUTY_MIN <= applied <= limits.duty_max:
                 raise ValueError("Running Buck status is inconsistent")
         elif target or applied:
             raise ValueError("An idle Buck must carry zero duty")
-        return cls(sequence, samples, channels, voltages, BuckReading(bool(running), target, applied, faults))
+        return cls(sequence, samples, channels, voltages, BuckReading(bool(running), target, applied, faults, limits))
 
 
 class SerialFrames:
@@ -409,11 +419,15 @@ class Monitor:
 
     def update_buck_controls(self) -> None:
         buck = self.latest_buck if self.buck_is_fresh() else None
+        limits = self.duty_limits()
         vin = self.input_voltage
-        vin_ready = vin is not None and VIN_ENABLE_RANGE[0] <= vin <= VIN_ENABLE_RANGE[1]
+        vin_ready = vin is not None and VIN_MIN <= vin <= limits.vin_max
         self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
         self.mcu_applied.set("—" if buck is None else f"{buck.applied / 10:.1f}%")
-        self.buck_config.set(BUCKDC1_CONFIG if buck is not None else "")
+        self.buck_config.set(
+            f"PWM 100 kHz · 死区 500 ns · 占空比 {DUTY_MIN / 10:.1f}–{limits.duty_max / 10:.1f}%"
+            f" · 启用输入 {VIN_MIN:.0f}–{limits.vin_max} V" if buck is not None else ""
+        )
         permille = self.requested_duty() if buck is not None and vin_ready else None
         self.output_estimate.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
         if buck is None:
@@ -432,7 +446,7 @@ class Monitor:
         elif self.requested_run_at is not None:
             self.buck_status.set("Buck · 等待启用确认")
         elif vin is not None and not vin_ready:
-            self.buck_status.set("Buck · 已关断 · 启用要求输入 5–24 V")
+            self.buck_status.set(f"Buck · 已关断 · 启用要求输入 {VIN_MIN:.0f}–{limits.vin_max} V")
         else:
             self.buck_status.set("Buck · 已关断")
 
@@ -455,10 +469,13 @@ class Monitor:
             return False
         return True
 
+    def duty_limits(self) -> BuckLimits:
+        return self.latest_buck.limits if self.latest_buck is not None else BUCK_24V_LIMITS
+
     def requested_duty(self) -> Optional[int]:
         try:
             permille = Decimal(self.duty.get()) * 10
-            if DUTY_MIN <= permille <= DUTY_MAX and permille == permille.to_integral_value():
+            if DUTY_MIN <= permille <= self.duty_limits().duty_max and permille == permille.to_integral_value():
                 return int(permille)
         except DecimalException:
             pass
@@ -467,7 +484,8 @@ class Monitor:
     def send_duty(self, command: str) -> None:
         permille = self.requested_duty()
         if permille is None:
-            messagebox.showerror("占空比超出范围", "请输入 5.0% 到 80.0% 之间的数值，最多一位小数。")
+            duty_max = self.duty_limits().duty_max / 10
+            messagebox.showerror("占空比超出范围", f"请输入 5.0% 到 {duty_max:.1f}% 之间的数值，最多一位小数。")
             return
         if self.send_buck(f"{command}{permille:03d}") and command == "A":
             self.requested_run_at = monotonic()
