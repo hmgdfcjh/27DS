@@ -53,12 +53,14 @@ class BuckLimits:
 
 
 BUCK_24V_LIMITS = BuckLimits(24, 800)
+BUCK_45V_CLOSED_LIMITS = BuckLimits(63, 800, voltage_target_max=450, voltage_request_ratio=0.752, fault_count=10)
 BUCK_PROFILES = {
     b"BUCKDC1": BUCK_24V_LIMITS,
     b"BUCKHV1": BuckLimits(63, 550),
     b"BUCKCL1": BuckLimits(63, 550, voltage_target_max=300, voltage_request_ratio=0.52, fault_count=8),
     b"BUCKCL2": BuckLimits(63, 800, voltage_target_max=300, voltage_request_ratio=0.75, fault_count=10),
-    b"BUCKCL3": BuckLimits(63, 800, voltage_target_max=450, voltage_request_ratio=0.752, fault_count=10),
+    b"BUCKCL3": BUCK_45V_CLOSED_LIMITS,
+    b"BUCKCL4": BUCK_45V_CLOSED_LIMITS,
 }
 
 

@@ -33,8 +33,8 @@
 
 /* ADC delta = abs(amps) * 0.025 ohm * 8.2 * 65536 / 6.0 V. */
 #if defined(BUCK_VOLTAGE_LOOP)
-#define IOUT_TRIP_CODE_DELTA 6717L  /* 3 A, rounded down */
-#define IOUT_PEAK_CODE_DELTA 8956L  /* 4 A, rounded down */
+#define IOUT_TRIP_CODE_DELTA 11195L  /* 5 A, rounded down */
+#define IOUT_PEAK_CODE_DELTA 15674L  /* 7 A, rounded down */
 #elif defined(BUCK_60V_BENCH)
 #define IOUT_TRIP_CODE_DELTA 426L  /* about 190 mA */
 #else
