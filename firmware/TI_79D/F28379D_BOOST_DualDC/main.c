@@ -248,9 +248,9 @@ static void serial_init(void)
 
 static void apply_buck_line(const char *line, uint16_t length)
 {
-    uint16_t duty = 0U;
+    uint16_t request = 0U;
     uint16_t index;
-    if (length == 4U && (line[0] == 'A' || line[0] == 'D'))
+    if (length == 4U && (line[0] == BUCK_START_COMMAND || line[0] == BUCK_UPDATE_COMMAND))
     {
         for (index = 1U; index < length; ++index)
         {
@@ -258,7 +258,7 @@ static void apply_buck_line(const char *line, uint16_t length)
             {
                 return;
             }
-            duty = duty * 10U + (uint16_t)(line[index] - '0');
+            request = request * 10U + (uint16_t)(line[index] - '0');
         }
     }
     else if (length != 1U || (line[0] != 'S' && line[0] != 'R' && line[0] != 'K'))
@@ -267,7 +267,7 @@ static void apply_buck_line(const char *line, uint16_t length)
     }
 
     DINT;
-    Buck_command(line[0], duty);
+    Buck_command(line[0], request);
     EINT;
 }
 
@@ -393,6 +393,10 @@ static void send_window(const Window *window, const BuckStatus *buck)
     send_number(buck->target_permille);
     send_number(buck->applied_permille);
     send_number(buck->faults);
+#if defined(BUCK_VOLTAGE_LOOP)
+    send_number(buck->target_decivolts);
+    send_number(buck->reference_mv);
+#endif
     send_text("\r\n");
 }
 

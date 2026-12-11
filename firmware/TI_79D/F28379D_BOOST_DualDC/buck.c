@@ -48,6 +48,33 @@ static uint16_t vin_max_code;
 static uint16_t vout_max_code;
 static uint16_t vout_start_max_code;
 
+#if defined(BUCK_VOLTAGE_LOOP)
+#define FAULT_HEADROOM 64U
+#define FAULT_TRACKING 128U
+#define REF_STEP_MV 50U
+#define FEEDBACK_ALPHA 0.10f
+#define VOLTAGE_KP 0.025f
+#define VOLTAGE_KI_STEP 0.003f  /* voltage-loop update interval is 1 ms */
+#define REQUEST_RATIO_MAX 0.52f
+#define RUN_RATIO_MAX 0.54f
+#define TRACKING_TIMEOUT_MS 200U
+
+static volatile uint16_t latest_vin_code;
+static volatile uint16_t latest_vout_code;
+static uint32_t vin_sum;
+static uint32_t vout_sum;
+static float vin_filtered;
+static float vout_filtered;
+static float voltage_integral;
+static uint16_t tracking_ms;
+
+static float code_to_volts(float code, const VoltageCalibration *calibration)
+{
+    return ((code - CALIBRATION_CODE_CENTER) * calibration->slope_uv_per_code +
+            calibration->offset_uv) * 0.000001f;
+}
+#endif
+
 static uint16_t voltage_to_code(float uv, const VoltageCalibration *calibration)
 {
     return (uint16_t)(CALIBRATION_CODE_CENTER + (uv - calibration->offset_uv) /
@@ -69,6 +96,10 @@ static void disable_with_fault(uint16_t faults)
     status.target_permille = 0U;
     status.applied_permille = 0U;
     status.faults |= faults;
+#if defined(BUCK_VOLTAGE_LOOP)
+    status.target_decivolts = 0U;
+    status.reference_mv = 0U;
+#endif
 }
 
 void Buck_init(void)
@@ -123,12 +154,97 @@ void Buck_setWindowReady(bool complete)
     window_ready = complete;
 }
 
+#if defined(BUCK_VOLTAGE_LOOP)
+static void update_voltage_loop(void)
+{
+    uint16_t target_mv = status.target_decivolts * 100U;
+    float vin = code_to_volts((float)vin_sum / (float)SLEW_DIVIDER, &CAL_03_J21);
+    float vout = code_to_volts((float)vout_sum / (float)SLEW_DIVIDER, &CAL_04_J3);
+    float reference;
+    float error;
+    float effort;
+    float min_effort;
+    float max_effort;
+
+    vin_sum = 0UL;
+    vout_sum = 0UL;
+    vin_filtered += FEEDBACK_ALPHA * (vin - vin_filtered);
+    vout_filtered += FEEDBACK_ALPHA * (vout - vout_filtered);
+    if ((float)target_mv * 0.001f > RUN_RATIO_MAX * vin_filtered)
+    {
+        disable_with_fault(FAULT_HEADROOM);
+        return;
+    }
+
+    if (status.reference_mv < target_mv)
+    {
+        uint16_t remaining = target_mv - status.reference_mv;
+        status.reference_mv += remaining < REF_STEP_MV ? remaining : REF_STEP_MV;
+    }
+    else if (status.reference_mv > target_mv)
+    {
+        uint16_t remaining = status.reference_mv - target_mv;
+        status.reference_mv -= remaining < REF_STEP_MV ? remaining : REF_STEP_MV;
+    }
+
+    reference = (float)status.reference_mv * 0.001f;
+    if (reference >= 4.0f && vout_filtered < 0.25f * reference)
+    {
+        if (++tracking_ms >= TRACKING_TIMEOUT_MS)
+        {
+            disable_with_fault(FAULT_TRACKING);
+            return;
+        }
+    }
+    else
+    {
+        tracking_ms = 0U;
+    }
+
+    // Controller effort is in volts. Divide by measured VIN for duty feed-forward.
+    error = reference - vout_filtered;
+    effort = reference + VOLTAGE_KP * error + voltage_integral;
+    min_effort = vin_filtered * (BUCK_DUTY_MIN_PERMILLE * 0.001f);
+    max_effort = vin_filtered * (BUCK_DUTY_MAX_PERMILLE * 0.001f);
+    // Integrate only toward available actuator range, including the applied-duty slew limit.
+    if ((error > 0.0f && effort < max_effort && status.applied_permille >= status.target_permille) ||
+        (error < 0.0f && effort > min_effort && status.applied_permille <= status.target_permille))
+    {
+        float adjustment = VOLTAGE_KI_STEP * error;
+        voltage_integral += adjustment;
+        effort += adjustment;
+    }
+    if (effort <= min_effort)
+    {
+        status.target_permille = BUCK_DUTY_MIN_PERMILLE;
+    }
+    else if (effort >= max_effort)
+    {
+        status.target_permille = BUCK_DUTY_MAX_PERMILLE;
+    }
+    else
+    {
+        status.target_permille = (uint16_t)(1000.0f * effort / vin_filtered + 0.5f);
+    }
+}
+
+static bool has_input_headroom(uint16_t target)
+{
+    float vin = code_to_volts((float)latest_vin_code, &CAL_03_J21);
+    return (float)target * 0.1f <= REQUEST_RATIO_MAX * vin;
+}
+#endif
+
 void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code)
 {
     uint16_t faults = 0U;
     if (valid)
     {
         int32_t delta = (int32_t)iout_code - 32768L;
+#if defined(BUCK_VOLTAGE_LOOP)
+        latest_vin_code = vin_code;
+        latest_vout_code = vout_code;
+#endif
         iout_high = delta > IOUT_TRIP_CODE_DELTA || delta < -IOUT_TRIP_CODE_DELTA;
         vout_prebiased = vout_code > vout_start_max_code;
         if (vin_code < vin_min_code || vin_code > vin_max_code)
@@ -167,10 +283,22 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_
         return;
     }
 
+#if defined(BUCK_VOLTAGE_LOOP)
+    vin_sum += vin_code;
+    vout_sum += vout_code;
+#endif
     if (++slew_ticks == SLEW_DIVIDER)
     {
-        int16_t delta = (int16_t)status.target_permille - (int16_t)status.applied_permille;
+        int16_t delta;
         slew_ticks = 0U;
+#if defined(BUCK_VOLTAGE_LOOP)
+        update_voltage_loop();
+        if (!status.running)
+        {
+            return;
+        }
+#endif
+        delta = (int16_t)status.target_permille - (int16_t)status.applied_permille;
         if (delta > (int16_t)SLEW_STEP)
         {
             delta = (int16_t)SLEW_STEP;
@@ -201,6 +329,12 @@ static void start(uint16_t target)
     {
         faults |= FAULT_VOUT;
     }
+#if defined(BUCK_VOLTAGE_LOOP)
+    if (faults == 0U && !has_input_headroom(target))
+    {
+        faults |= FAULT_HEADROOM;
+    }
+#endif
     if (faults != 0U)
     {
         disable_with_fault(faults);
@@ -210,7 +344,19 @@ static void start(uint16_t target)
     heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
     slew_ticks = 0U;
     iout_ticks = 0U;
+#if defined(BUCK_VOLTAGE_LOOP)
+    status.target_decivolts = target;
+    status.reference_mv = 0U;
+    status.target_permille = BUCK_DUTY_MIN_PERMILLE;
+    vin_filtered = code_to_volts((float)latest_vin_code, &CAL_03_J21);
+    vout_filtered = code_to_volts((float)latest_vout_code, &CAL_04_J3);
+    vin_sum = 0UL;
+    vout_sum = 0UL;
+    voltage_integral = 0.0f;
+    tracking_ms = 0U;
+#else
     status.target_permille = target;
+#endif
     set_duty(BUCK_DUTY_MIN_PERMILLE);
     // Allow at least one PWM period for CMPA shadow load before enabling gates.
     DEVICE_DELAY_US(12U);
@@ -219,7 +365,7 @@ static void start(uint16_t target)
     GPIO_writePin(DIS_PIN, 0U);
 }
 
-void Buck_command(char command, uint16_t duty)
+void Buck_command(char command, uint16_t request)
 {
     if (command == 'S')
     {
@@ -233,15 +379,26 @@ void Buck_command(char command, uint16_t duty)
     {
         heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
     }
-    else if (duty >= BUCK_DUTY_MIN_PERMILLE && duty <= BUCK_DUTY_MAX_PERMILLE)
+    else if (request >= BUCK_REQUEST_MIN && request <= BUCK_REQUEST_MAX)
     {
-        if (command == 'A' && !status.running && status.faults == 0U)
+        if (command == BUCK_START_COMMAND && !status.running && status.faults == 0U)
         {
-            start(duty);
+            start(request);
         }
-        else if (command == 'D' && status.running)
+        else if (command == BUCK_UPDATE_COMMAND && status.running)
         {
-            status.target_permille = duty;
+#if defined(BUCK_VOLTAGE_LOOP)
+            if (has_input_headroom(request))
+            {
+                status.target_decivolts = request;
+            }
+            else
+            {
+                disable_with_fault(FAULT_HEADROOM);
+            }
+#else
+            status.target_permille = request;
+#endif
         }
     }
 }

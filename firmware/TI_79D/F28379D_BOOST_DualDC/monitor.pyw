@@ -23,7 +23,11 @@ BUCK_STALE_SECONDS = 0.45
 KEEPALIVE_SECONDS = 0.25
 DUTY_MIN = 50
 VIN_MIN = 5.0
-FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误")
+VOLTAGE_TARGET_MIN = 50   # decivolts
+VOLTAGE_TARGET_MAX = 300
+VOLTAGE_REQUEST_RATIO = 0.52
+FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误",
+               "输入电压不足以达到目标", "输出电压跟踪异常")
 
 
 @dataclass(frozen=True)
@@ -40,10 +44,12 @@ class Channel:
 class BuckLimits:
     vin_max: int
     duty_max: int
+    voltage_loop: bool = False
 
 
 BUCK_24V_LIMITS = BuckLimits(24, 800)
-BUCK_PROFILES = {b"BUCKDC1": BUCK_24V_LIMITS, b"BUCKHV1": BuckLimits(63, 550)}
+BUCK_PROFILES = {b"BUCKDC1": BUCK_24V_LIMITS, b"BUCKHV1": BuckLimits(63, 550),
+                 b"BUCKCL1": BuckLimits(63, 550, voltage_loop=True)}
 
 
 @dataclass(frozen=True)
@@ -53,6 +59,8 @@ class BuckReading:
     applied: int
     faults: int
     limits: BuckLimits = BUCK_24V_LIMITS
+    voltage_target_dv: int = 0
+    voltage_reference_mv: int = 0
 
 
 @dataclass(frozen=True)
@@ -67,7 +75,10 @@ class Frame:
     def from_line(cls, line: bytes) -> "Frame":
         tag, *fields = line.rstrip(b"\r").split(b",")
         limits = BUCK_PROFILES.get(tag)
-        expected_fields = 20 if limits is not None else {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
+        if limits is None:
+            expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
+        else:
+            expected_fields = 22 if limits.voltage_loop else 20
         if expected_fields != len(fields):
             raise ValueError("Unexpected frame prefix or field count")
         if not all(field.isdigit() for field in fields[:14]):
@@ -100,15 +111,21 @@ class Frame:
 
         if not all(field.isdigit() for field in fields[16:]):
             raise ValueError("Buck status fields must contain decimal digits")
-        running, target, applied, faults = map(int, fields[16:])
-        if running not in (0, 1) or faults >= (1 << len(FAULT_NAMES)):
+        running, target, applied, faults = map(int, fields[16:20])
+        voltage_target, voltage_reference = map(int, fields[20:22]) if limits.voltage_loop else (0, 0)
+        fault_limit = 1 << (len(FAULT_NAMES) if limits.voltage_loop else 6)
+        if running not in (0, 1) or faults >= fault_limit:
             raise ValueError("Buck run state or fault flags are out of range")
         if running:
             if faults or not DUTY_MIN <= target <= limits.duty_max or not DUTY_MIN <= applied <= limits.duty_max:
                 raise ValueError("Running Buck status is inconsistent")
-        elif target or applied:
-            raise ValueError("An idle Buck must carry zero duty")
-        return cls(sequence, samples, channels, voltages, BuckReading(bool(running), target, applied, faults, limits))
+            if limits.voltage_loop and (not VOLTAGE_TARGET_MIN <= voltage_target <= VOLTAGE_TARGET_MAX
+                                        or not 0 <= voltage_reference <= VOLTAGE_TARGET_MAX * 100):
+                raise ValueError("Voltage loop reference is out of range")
+        elif target or applied or voltage_target or voltage_reference:
+            raise ValueError("An idle Buck must carry zero duty and voltage reference")
+        buck = BuckReading(bool(running), target, applied, faults, limits, voltage_target, voltage_reference)
+        return cls(sequence, samples, channels, voltages, buck)
 
 
 class SerialFrames:
@@ -221,13 +238,16 @@ class Monitor:
         self.summary = tk.StringVar(root, "采样窗口 —")
         self.difference = tk.StringVar(root, "电压差（03 − 04） —")
         self.duty = tk.StringVar(root, "50.0")
+        self.voltage_request = tk.StringVar(root, "30.0")
+        self.request_label = tk.StringVar(root, "待设占空比 (%)")
         self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
         self.mcu_target = tk.StringVar(root, "—")
         self.mcu_applied = tk.StringVar(root, "—")
-        self.output_estimate = tk.StringVar(root, "—")
+        self.voltage_readback = tk.StringVar(root, "—")
+        self.voltage_label = tk.StringVar(root, "按待设值估算 Vout")
         self.buck_config = tk.StringVar(root)
 
-        root.title("79D · Buck 开环与双路采样")
+        root.title("79D · Buck 控制与双路采样")
         root.minsize(800, 425)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.option_add("*Font", ("Microsoft YaHei UI", 10))
@@ -259,16 +279,17 @@ class Monitor:
         self.board_04.grid(row=2, column=1, sticky="nsew", padx=(6, 0))
         ttk.Label(body, textvariable=self.summary).grid(row=3, column=0, sticky="w", pady=(12, 0))
         ttk.Label(body, textvariable=self.difference).grid(row=3, column=1, sticky="e", pady=(12, 0))
-        buck_controls = ttk.LabelFrame(body, text="Buck 开环", padding=(10, 8))
-        buck_controls.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        ttk.Label(buck_controls, text="待设占空比 (%)").grid(row=0, column=0, padx=(0, 6))
-        self.duty_entry = ttk.Entry(buck_controls, textvariable=self.duty, width=7)
-        self.duty_entry.grid(row=0, column=1, padx=(0, 10))
-        self.arm_button = ttk.Button(buck_controls, text="启用", command=lambda: self.send_duty("A"))
-        self.duty_button = ttk.Button(buck_controls, text="应用占空比", command=lambda: self.send_duty("D"))
+        self.buck_controls = ttk.LabelFrame(body, text="Buck 控制", padding=(10, 8))
+        self.buck_controls.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        buck_controls = self.buck_controls
+        ttk.Label(buck_controls, textvariable=self.request_label).grid(row=0, column=0, padx=(0, 6))
+        self.request_entry = ttk.Entry(buck_controls, textvariable=self.duty, width=7)
+        self.request_entry.grid(row=0, column=1, padx=(0, 10))
+        self.arm_button = ttk.Button(buck_controls, text="启用", command=lambda: self.send_request(start=True))
+        self.apply_button = ttk.Button(buck_controls, text="应用占空比", command=lambda: self.send_request(start=False))
         self.stop_button = ttk.Button(buck_controls, text="停止", command=self.stop_buck)
         self.reset_button = ttk.Button(buck_controls, text="复位故障", command=lambda: self.send_buck("R"))
-        for column, button in enumerate((self.arm_button, self.duty_button, self.stop_button, self.reset_button), 2):
+        for column, button in enumerate((self.arm_button, self.apply_button, self.stop_button, self.reset_button), 2):
             button.grid(row=0, column=column, padx=(0, 6))
         ttk.Label(buck_controls, textvariable=self.buck_status, wraplength=660).grid(
             row=1, column=0, columnspan=6, sticky="w", pady=(6, 0)
@@ -278,10 +299,11 @@ class Monitor:
         for column, (label, value) in enumerate((
             ("MCU 目标占空比", self.mcu_target),
             ("MCU 已施加占空比", self.mcu_applied),
-            ("按待设值估算 Vout", self.output_estimate),
+            (self.voltage_label, self.voltage_readback),
         )):
             readbacks.columnconfigure(column, weight=1)
-            ttk.Label(readbacks, text=label).grid(row=0, column=column, sticky="w", padx=(0, 24))
+            caption = {"text": label} if isinstance(label, str) else {"textvariable": label}
+            ttk.Label(readbacks, **caption).grid(row=0, column=column, sticky="w", padx=(0, 24))
             ttk.Label(readbacks, textvariable=value, style="Status.TLabel").grid(
                 row=1, column=column, sticky="w", padx=(0, 24)
             )
@@ -417,16 +439,29 @@ class Monitor:
     def update_buck_controls(self) -> None:
         buck = self.latest_buck if self.buck_is_fresh() else None
         limits = self.duty_limits()
+        voltage_loop = limits.voltage_loop
         vin = self.input_voltage
         vin_ready = vin is not None and VIN_MIN <= vin <= limits.vin_max
+        entry_value = self.voltage_request if voltage_loop else self.duty
+        if self.request_entry.cget("textvariable") != str(entry_value):
+            self.request_entry.configure(textvariable=entry_value)
+        self.request_label.set("目标电压 (V)" if voltage_loop else "待设占空比 (%)")
+        self.apply_button.configure(text="应用目标电压" if voltage_loop else "应用占空比")
+        self.buck_controls.configure(text="Buck 电压闭环" if voltage_loop else "Buck 开环")
         self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
         self.mcu_applied.set("—" if buck is None else f"{buck.applied / 10:.1f}%")
         self.buck_config.set(
             f"PWM 100 kHz · 死区 500 ns · 占空比 {DUTY_MIN / 10:.1f}–{limits.duty_max / 10:.1f}%"
             f" · 启用输入 {VIN_MIN:.0f}–{limits.vin_max} V" if buck is not None else ""
         )
-        permille = self.requested_duty() if buck is not None and vin_ready else None
-        self.output_estimate.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
+        if voltage_loop:
+            self.voltage_label.set("电压参考 / 目标")
+            self.voltage_readback.set("—" if buck is None or not buck.running else
+                                      f"{buck.voltage_reference_mv / 1000:.2f} / {buck.voltage_target_dv / 10:.1f} V")
+        else:
+            self.voltage_label.set("按待设值估算 Vout")
+            permille = self.requested_value(limits) if buck is not None and vin_ready else None
+            self.voltage_readback.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
         if buck is None:
             self.requested_run_at = None
             if self.latest_buck is not None:
@@ -439,7 +474,8 @@ class Monitor:
             faults = [label for bit, label in enumerate(FAULT_NAMES) if buck.faults & (1 << bit)]
             self.buck_status.set(f"Buck · 故障锁定 · {' / '.join(faults)}")
         elif buck.running:
-            self.buck_status.set("Buck · 运行中")
+            self.buck_status.set("Buck · 运行中 · 占空比已达上限"
+                                 if voltage_loop and buck.applied == limits.duty_max else "Buck · 运行中")
         elif self.requested_run_at is not None:
             self.buck_status.set("Buck · 等待启用确认")
         elif vin is not None and not vin_ready:
@@ -450,9 +486,9 @@ class Monitor:
         can_arm = buck is not None and not buck.running and not buck.faults and self.full_window
         can_arm = can_arm and self.requested_run_at is None
         can_adjust = buck is not None and buck.running and self.requested_run_at is not None
-        self.duty_entry.configure(state="normal" if can_arm or can_adjust else "disabled")
+        self.request_entry.configure(state="normal" if can_arm or can_adjust else "disabled")
         self.arm_button.configure(state="normal" if can_arm else "disabled")
-        self.duty_button.configure(state="normal" if can_adjust else "disabled")
+        self.apply_button.configure(state="normal" if can_adjust else "disabled")
         self.stop_button.configure(state="normal" if self.latest_buck is not None else "disabled")
         self.reset_button.configure(state="normal" if buck and buck.faults else "disabled")
 
@@ -469,22 +505,37 @@ class Monitor:
     def duty_limits(self) -> BuckLimits:
         return self.latest_buck.limits if self.latest_buck is not None else BUCK_24V_LIMITS
 
-    def requested_duty(self) -> Optional[int]:
+    def requested_value(self, limits: BuckLimits) -> Optional[int]:
+        text = self.voltage_request.get() if limits.voltage_loop else self.duty.get()
+        minimum = VOLTAGE_TARGET_MIN if limits.voltage_loop else DUTY_MIN
+        maximum = VOLTAGE_TARGET_MAX if limits.voltage_loop else limits.duty_max
         try:
-            permille = Decimal(self.duty.get()) * 10
-            if DUTY_MIN <= permille <= self.duty_limits().duty_max and permille == permille.to_integral_value():
-                return int(permille)
+            value = Decimal(text) * 10
+            if minimum <= value <= maximum and value == value.to_integral_value():
+                return int(value)
         except DecimalException:
             pass
         return None
 
-    def send_duty(self, command: str) -> None:
-        permille = self.requested_duty()
-        if permille is None:
-            duty_max = self.duty_limits().duty_max / 10
-            messagebox.showerror("占空比超出范围", f"请输入 5.0% 到 {duty_max:.1f}% 之间的数值，最多一位小数。")
+    def send_request(self, *, start: bool) -> None:
+        limits = self.duty_limits()
+        request = self.requested_value(limits)
+        if request is None:
+            if limits.voltage_loop:
+                messagebox.showerror("目标电压超出范围", "请输入 5.0–30.0 V，最多一位小数。")
+            else:
+                messagebox.showerror("占空比超出范围",
+                                     f"请输入 5.0–{limits.duty_max / 10:.1f}%，最多一位小数。")
             return
-        if self.send_buck(f"{command}{permille:03d}") and command == "A":
+        if limits.voltage_loop:
+            vin = self.input_voltage
+            if vin is None or request / 10 > vin * VOLTAGE_REQUEST_RATIO:
+                messagebox.showerror("输入电压不足", "降低目标，或核对当前输入电压。")
+                return
+            command = "V" if start else "T"
+        else:
+            command = "A" if start else "D"
+        if self.send_buck(f"{command}{request:03d}") and start:
             self.requested_run_at = monotonic()
             self.update_buck_controls()
 
