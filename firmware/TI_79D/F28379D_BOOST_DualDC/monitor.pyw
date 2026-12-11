@@ -25,9 +25,8 @@ DUTY_MIN = 50
 VIN_MIN = 5.0
 VOLTAGE_TARGET_MIN = 50   # decivolts
 VOLTAGE_TARGET_MAX = 300
-VOLTAGE_REQUEST_RATIO = 0.52
 FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误",
-               "输入电压不足以达到目标", "输出电压跟踪异常")
+               "输入电压不足以达到目标", "输出电压跟踪异常", "输出峰值过流", "所需占空比超过 80%")
 
 
 @dataclass(frozen=True)
@@ -44,12 +43,21 @@ class Channel:
 class BuckLimits:
     vin_max: int
     duty_max: int
-    voltage_loop: bool = False
+    voltage_request_ratio: float = 0.0
+    fault_count: int = 6
+
+    @property
+    def voltage_loop(self) -> bool:
+        return self.voltage_request_ratio > 0.0
 
 
 BUCK_24V_LIMITS = BuckLimits(24, 800)
-BUCK_PROFILES = {b"BUCKDC1": BUCK_24V_LIMITS, b"BUCKHV1": BuckLimits(63, 550),
-                 b"BUCKCL1": BuckLimits(63, 550, voltage_loop=True)}
+BUCK_PROFILES = {
+    b"BUCKDC1": BUCK_24V_LIMITS,
+    b"BUCKHV1": BuckLimits(63, 550),
+    b"BUCKCL1": BuckLimits(63, 550, voltage_request_ratio=0.52, fault_count=8),
+    b"BUCKCL2": BuckLimits(63, 800, voltage_request_ratio=0.75, fault_count=10),
+}
 
 
 @dataclass(frozen=True)
@@ -113,7 +121,7 @@ class Frame:
             raise ValueError("Buck status fields must contain decimal digits")
         running, target, applied, faults = map(int, fields[16:20])
         voltage_target, voltage_reference = map(int, fields[20:22]) if limits.voltage_loop else (0, 0)
-        fault_limit = 1 << (len(FAULT_NAMES) if limits.voltage_loop else 6)
+        fault_limit = 1 << limits.fault_count
         if running not in (0, 1) or faults >= fault_limit:
             raise ValueError("Buck run state or fault flags are out of range")
         if running:
@@ -462,7 +470,7 @@ class Monitor:
         vin = self.input_voltage
         if not self.buck_is_fresh() or vin is None or not VIN_MIN <= vin <= limits.vin_max:
             return None
-        maximum = min(VOLTAGE_TARGET_MAX, int(vin * (VOLTAGE_REQUEST_RATIO * 10)))
+        maximum = min(VOLTAGE_TARGET_MAX, int(vin * (limits.voltage_request_ratio * 10)))
         return maximum if maximum >= VOLTAGE_TARGET_MIN else None
 
     def update_buck_controls(self) -> None:

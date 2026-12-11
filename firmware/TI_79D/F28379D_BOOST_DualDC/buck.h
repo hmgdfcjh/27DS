@@ -7,22 +7,21 @@
 #define BUCK_SAMPLE_HZ 10000UL
 #define BUCK_DUTY_MIN_PERMILLE 50U
 
-#if defined(BUCK_60V_BENCH)
-#define BUCK_DUTY_MAX_PERMILLE 550U
 #if defined(BUCK_VOLTAGE_LOOP)
-#define BUCK_FRAME_TAG "BUCKCL1"
-#else
-#define BUCK_FRAME_TAG "BUCKHV1"
+#if !defined(BUCK_60V_BENCH)
+#error "Select BUCK_60V_BENCH with BUCK_VOLTAGE_LOOP."
 #endif
+#define BUCK_DUTY_MAX_PERMILLE 800U
+#define BUCK_FRAME_TAG "BUCKCL2"
+#elif defined(BUCK_60V_BENCH)
+#define BUCK_DUTY_MAX_PERMILLE 550U
+#define BUCK_FRAME_TAG "BUCKHV1"
 #else
 #define BUCK_DUTY_MAX_PERMILLE 800U
 #define BUCK_FRAME_TAG "BUCKDC1"
 #endif
 
 #if defined(BUCK_VOLTAGE_LOOP)
-#if !defined(BUCK_60V_BENCH)
-#error "Select BUCK_60V_BENCH with BUCK_VOLTAGE_LOOP."
-#endif
 #define BUCK_START_COMMAND 'V'
 #define BUCK_UPDATE_COMMAND 'T'
 #define BUCK_REQUEST_MIN 50U   /* 5.0 V in decivolts */

@@ -20,13 +20,20 @@
 #endif
 #define VIN_MAX_UV 63000000.0f
 #define VOUT_MAX_UV 34000000.0f
-#define IOUT_TRIP_CODE_DELTA 425L  /* about 190 mA from nominal midscale */
 #else
 #define VIN_MAX_UV 24000000.0f
 #define VOUT_MAX_UV 18000000.0f
-#define IOUT_TRIP_CODE_DELTA 336L  /* about 150 mA from nominal midscale */
 #endif
-/* Current thresholds assume a 3.0 V ADC reference, 25 mOhm shunt and AMC1301 gain of 8.2. */
+
+/* ADC delta = abs(amps) * 0.025 ohm * 8.2 * 65536 / 6.0 V. */
+#if defined(BUCK_VOLTAGE_LOOP)
+#define IOUT_TRIP_CODE_DELTA 6717L  /* 3 A, rounded down */
+#define IOUT_PEAK_CODE_DELTA 8956L  /* 4 A, rounded down */
+#elif defined(BUCK_60V_BENCH)
+#define IOUT_TRIP_CODE_DELTA 426L  /* about 190 mA */
+#else
+#define IOUT_TRIP_CODE_DELTA 337L  /* about 150 mA */
+#endif
 
 #define FAULT_ADC    1U
 #define FAULT_VIN    2U
@@ -51,12 +58,14 @@ static uint16_t vout_start_max_code;
 #if defined(BUCK_VOLTAGE_LOOP)
 #define FAULT_HEADROOM 64U
 #define FAULT_TRACKING 128U
+#define FAULT_IOUT_PEAK 256U
+#define FAULT_DUTY_LIMIT 512U
 #define REF_STEP_MV 50U
 #define FEEDBACK_ALPHA 0.10f
 #define VOLTAGE_KP 0.025f
 #define VOLTAGE_KI_STEP 0.003f  /* voltage-loop update interval is 1 ms */
-#define REQUEST_RATIO_MAX 0.52f
-#define RUN_RATIO_MAX 0.54f
+#define REQUEST_RATIO_MAX 0.75f
+#define RUN_RATIO_MAX 0.78f
 #define TRACKING_TIMEOUT_MS 200U
 
 static volatile uint16_t latest_vin_code;
@@ -214,13 +223,13 @@ static void update_voltage_loop(void)
         voltage_integral += adjustment;
         effort += adjustment;
     }
-    if (effort <= min_effort)
+    if (effort > max_effort)
+    {
+        disable_with_fault(FAULT_DUTY_LIMIT);
+    }
+    else if (effort <= min_effort)
     {
         status.target_permille = BUCK_DUTY_MIN_PERMILLE;
-    }
-    else if (effort >= max_effort)
-    {
-        status.target_permille = BUCK_DUTY_MAX_PERMILLE;
     }
     else
     {
@@ -241,11 +250,16 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_
     if (valid)
     {
         int32_t delta = (int32_t)iout_code - 32768L;
+        int32_t magnitude = delta < 0L ? -delta : delta;
 #if defined(BUCK_VOLTAGE_LOOP)
         latest_vin_code = vin_code;
         latest_vout_code = vout_code;
+        if (magnitude >= IOUT_PEAK_CODE_DELTA)
+        {
+            faults |= FAULT_IOUT_PEAK;
+        }
 #endif
-        iout_high = delta > IOUT_TRIP_CODE_DELTA || delta < -IOUT_TRIP_CODE_DELTA;
+        iout_high = magnitude >= IOUT_TRIP_CODE_DELTA;
         vout_prebiased = vout_code > vout_start_max_code;
         if (vin_code < vin_min_code || vin_code > vin_max_code)
         {
