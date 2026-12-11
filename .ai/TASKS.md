@@ -11,4 +11,4 @@
 | T-004 | 确认 Codex / DeepSeekHarness 本机 CLI 路径并建立调度脚本 | 基建 | Antigravity + User | 已完成 | T-002 | `scripts/dispatch-agent.ps1`：Codex CLI（26.7s）与 DeepSeek CLI（10.6s）双端自动归档闭环均实测通过 |
 | T-005 | 盘点并纳入已有固件工程与 4 个通用仪器控制包 | 软件 | Antigravity + DeepSeek | 已完成 | T-003 | 清理约 160 MB 冗余大文件，升级 `.gitignore`/`.gitattributes`，由 DeepSeek CLI 盘点并生成 `host/README.md` 与 `firmware/README.md`，分两笔提交建立完整软件基线 |
 | T-006 | 79D_BOOST 台架双路直流采样与上位机 | TI_79D | Codex + User | 已完成 | 当前台架接线已登记 | CPU1 Flash 标定、COM18 遥测及 7 点独立复测完成，04 通道的原始码值波动仍可单独排查 |
-| T-007 | 79D_BOOST 台架 Buck 开环联调 | TI_79D | Codex + User | 待验证 | T-006 | CPU1 烧录校验、COM18 遥测和默认关断状态已验证，串口命令、PWM/DIS 波形、供电与输出待实测 |
+| T-007 | 79D_BOOST 台架 Buck 开环联调 | TI_79D | Codex + User | 待验证 | T-006 | CPU1 烧录校验、COM18 上位机遥测和默认关断状态已验证。上位机控制通过模拟串口测试，实机命令、PWM/DIS 波形、供电与输出待实测 |

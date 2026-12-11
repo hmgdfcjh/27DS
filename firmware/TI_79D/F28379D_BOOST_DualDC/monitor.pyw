@@ -1,7 +1,8 @@
 """Dual DC sampling and manual Buck control over the F28379D serial port."""
 
+import argparse
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException
 from time import monotonic
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -22,6 +23,8 @@ BUCK_STALE_SECONDS = 0.45
 KEEPALIVE_SECONDS = 0.25
 DUTY_MIN = 50
 DUTY_MAX = 800
+VIN_ENABLE_RANGE = (5.0, 24.0)
+BUCKDC1_CONFIG = "固件固定配置 · PWM 100 kHz · 死区 500 ns · 占空比范围 5.0–80.0%"
 FAULT_NAMES = ("ADC 缺样", "输入电压越限", "输出电压越限", "输出过流", "串口保活超时", "串口接收错误")
 
 
@@ -203,6 +206,7 @@ class Monitor:
         self.decoder = SerialFrames()
         self.last_frame_time = None
         self.latest_buck = None
+        self.input_voltage = None
         self.full_window = False
         self.requested_run_at = None
         self.last_keepalive = 0.0
@@ -212,9 +216,13 @@ class Monitor:
         self.difference = tk.StringVar(root, "电压差（03 − 04） —")
         self.duty = tk.StringVar(root, "50.0")
         self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
+        self.mcu_target = tk.StringVar(root, "—")
+        self.mcu_applied = tk.StringVar(root, "—")
+        self.output_estimate = tk.StringVar(root, "—")
+        self.buck_config = tk.StringVar(root)
 
         root.title("79D · Buck 开环与双路采样")
-        root.minsize(760, 365)
+        root.minsize(800, 425)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.option_add("*Font", ("Microsoft YaHei UI", 10))
         style = ttk.Style(root)
@@ -247,7 +255,7 @@ class Monitor:
         ttk.Label(body, textvariable=self.difference).grid(row=3, column=1, sticky="e", pady=(12, 0))
         buck_controls = ttk.LabelFrame(body, text="Buck 开环", padding=(10, 8))
         buck_controls.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        ttk.Label(buck_controls, text="占空比 (%)").grid(row=0, column=0, padx=(0, 6))
+        ttk.Label(buck_controls, text="待设占空比 (%)").grid(row=0, column=0, padx=(0, 6))
         self.duty_entry = ttk.Entry(buck_controls, textvariable=self.duty, width=7)
         self.duty_entry.grid(row=0, column=1, padx=(0, 10))
         self.arm_button = ttk.Button(buck_controls, text="启用", command=lambda: self.send_duty("A"))
@@ -258,6 +266,21 @@ class Monitor:
             button.grid(row=0, column=column, padx=(0, 6))
         ttk.Label(buck_controls, textvariable=self.buck_status, wraplength=660).grid(
             row=1, column=0, columnspan=6, sticky="w", pady=(6, 0)
+        )
+        readbacks = ttk.Frame(buck_controls)
+        readbacks.grid(row=2, column=0, columnspan=6, sticky="ew", pady=(8, 0))
+        for column, (label, value) in enumerate((
+            ("MCU 目标占空比", self.mcu_target),
+            ("MCU 已施加占空比", self.mcu_applied),
+            ("按待设值估算 Vout", self.output_estimate),
+        )):
+            readbacks.columnconfigure(column, weight=1)
+            ttk.Label(readbacks, text=label).grid(row=0, column=column, sticky="w", padx=(0, 24))
+            ttk.Label(readbacks, textvariable=value, style="Status.TLabel").grid(
+                row=1, column=column, sticky="w", padx=(0, 24)
+            )
+        ttk.Label(buck_controls, textvariable=self.buck_config).grid(
+            row=3, column=0, columnspan=6, sticky="w", pady=(8, 0)
         )
 
         self.update_buck_controls()
@@ -283,8 +306,16 @@ class Monitor:
         if device is None:
             self.status.set("选择 LaunchPad 的 XDS100 串口")
             return
+        self.connect(device)
+
+    def connect(self, device: str) -> None:
+        label = next((label for label, port in self.ports.items() if port.upper() == device.upper()), None)
+        if label is None:
+            self.status.set(f"找不到串口 {device}")
+            return
+        self.port_choice.set(label)
         try:
-            self.port = serial.Serial(device, BAUD, timeout=0, write_timeout=0.1)
+            self.port = serial.Serial(self.ports[label], BAUD, timeout=0, write_timeout=0.1)
         except serial.SerialException as exc:
             self.status.set(f"打开 {device} 失败 · {exc}")
             return
@@ -346,6 +377,7 @@ class Monitor:
 
     def render_frame(self, frame: Frame) -> None:
         self.latest_buck = frame.buck
+        self.input_voltage = None
         self.full_window = frame.samples == WINDOW_SAMPLES
         if self.requested_run_at is not None and (
             frame.buck is None or frame.buck.faults
@@ -363,6 +395,8 @@ class Monitor:
         v03 = self.board_03.update_reading(voltage_03, current_03, frame.samples, uv03)
         v04 = self.board_04.update_reading(voltage_04, current_04, frame.samples, uv04,
                                           buck_mode=frame.buck is not None)
+        if self.full_window:
+            self.input_voltage = v03
         self.difference.set(f"电压差（03 − 04） {v03 - v04:+.3f} V")
         if frame.samples < WINDOW_SAMPLES:
             self.status.set(f"{self.port.port} · ADC 缺失 {WINDOW_SAMPLES - frame.samples} 个采样点")
@@ -375,9 +409,18 @@ class Monitor:
 
     def update_buck_controls(self) -> None:
         buck = self.latest_buck if self.buck_is_fresh() else None
+        vin = self.input_voltage
+        vin_ready = vin is not None and VIN_ENABLE_RANGE[0] <= vin <= VIN_ENABLE_RANGE[1]
+        self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
+        self.mcu_applied.set("—" if buck is None else f"{buck.applied / 10:.1f}%")
+        self.buck_config.set(BUCKDC1_CONFIG if buck is not None else "")
+        permille = self.requested_duty() if buck is not None and vin_ready else None
+        self.output_estimate.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
         if buck is None:
             self.requested_run_at = None
-            if self.last_frame_time is not None and self.latest_buck is None:
+            if self.latest_buck is not None:
+                self.buck_status.set("Buck · 遥测已超时")
+            elif self.last_frame_time is not None:
                 self.buck_status.set("Buck · 当前固件为只读采样")
             else:
                 self.buck_status.set("Buck · 等待固件状态")
@@ -385,9 +428,13 @@ class Monitor:
             faults = [label for bit, label in enumerate(FAULT_NAMES) if buck.faults & (1 << bit)]
             self.buck_status.set(f"Buck · 故障锁定 · {' / '.join(faults)}")
         elif buck.running:
-            self.buck_status.set(f"Buck · 运行中 · 目标 {buck.target / 10:.1f}% · 已施加 {buck.applied / 10:.1f}%")
+            self.buck_status.set("Buck · 运行中")
+        elif self.requested_run_at is not None:
+            self.buck_status.set("Buck · 等待启用确认")
+        elif vin is not None and not vin_ready:
+            self.buck_status.set("Buck · 已关断 · 启用要求输入 5–24 V")
         else:
-            self.buck_status.set("Buck · 等待启用确认" if self.requested_run_at is not None else "Buck · 已关断")
+            self.buck_status.set("Buck · 已关断")
 
         can_arm = buck is not None and not buck.running and not buck.faults and self.full_window
         can_arm = can_arm and self.requested_run_at is None
@@ -408,15 +455,21 @@ class Monitor:
             return False
         return True
 
-    def send_duty(self, command: str) -> None:
+    def requested_duty(self) -> Optional[int]:
         try:
             permille = Decimal(self.duty.get()) * 10
-            if not DUTY_MIN <= permille <= DUTY_MAX or permille != permille.to_integral_value():
-                raise ValueError
-        except (InvalidOperation, ValueError):
+            if DUTY_MIN <= permille <= DUTY_MAX and permille == permille.to_integral_value():
+                return int(permille)
+        except DecimalException:
+            pass
+        return None
+
+    def send_duty(self, command: str) -> None:
+        permille = self.requested_duty()
+        if permille is None:
             messagebox.showerror("占空比超出范围", "请输入 5.0% 到 80.0% 之间的数值，最多一位小数。")
             return
-        if self.send_buck(f"{command}{int(permille):03d}") and command == "A":
+        if self.send_buck(f"{command}{permille:03d}") and command == "A":
             self.requested_run_at = monotonic()
             self.update_buck_controls()
 
@@ -436,11 +489,16 @@ class Monitor:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", help="Connect to this serial port on startup, e.g. COM18")
+    args = parser.parse_args()
     root = tk.Tk()
     if serial is None:
         root.withdraw()
         messagebox.showerror("缺少 pyserial", "请运行 py -3 -m pip install pyserial 后重新打开上位机。")
         root.destroy()
     else:
-        Monitor(root)
+        monitor = Monitor(root)
+        if args.port:
+            monitor.connect(args.port)
         root.mainloop()
