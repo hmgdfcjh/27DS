@@ -173,27 +173,25 @@ SCALE_04 = VoltageScale(32768.0, 50.9 * 6.0 / 65536.0, 0.0, "按 50.9:1 分压�
 
 
 class BoardPanel(ttk.LabelFrame):
-    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale) -> None:
-        super().__init__(parent, text=title, padding=(16, 12))
+    def __init__(self, parent: ttk.Frame, title: str, scale: VoltageScale, voltage_style: str) -> None:
+        super().__init__(parent, text=title, padding=(18, 14))
         self.scale = scale
         self.voltage = tk.StringVar(self, "— V")
-        self.voltage_code = tk.StringVar(self, "—")
-        self.current = tk.StringVar(self, "—")
-        self.current_code = tk.StringVar(self, "—")
+        self.current = tk.StringVar(self, "— A")
+        self.power = tk.StringVar(self, "— W")
         self.calibration = tk.StringVar(self, "等待采样")
-        self.columnconfigure(1, weight=1)
+        self.columnconfigure(0, weight=1, uniform="metric")
+        self.columnconfigure(1, weight=1, uniform="metric")
 
-        ttk.Label(self, textvariable=self.voltage, style="Voltage.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w"
+        ttk.Label(self, text="电压").grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Label(self, textvariable=self.voltage, style=voltage_style).grid(
+            row=1, column=0, columnspan=2, sticky="w"
         )
-        ttk.Label(self, textvariable=self.calibration).grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 12))
-
-        ttk.Label(self, text="电压 ADC 均值 / 峰峰值").grid(row=2, column=0, sticky="w", padx=(0, 14))
-        ttk.Label(self, textvariable=self.voltage_code).grid(row=2, column=1, sticky="e")
-        ttk.Label(self, text="电流估算").grid(row=3, column=0, sticky="w", pady=(8, 0))
-        ttk.Label(self, textvariable=self.current).grid(row=3, column=1, sticky="e", pady=(8, 0))
-        ttk.Label(self, text="电流输出 ADC 均值").grid(row=4, column=0, sticky="w")
-        ttk.Label(self, textvariable=self.current_code).grid(row=4, column=1, sticky="e")
+        ttk.Label(self, textvariable=self.calibration).grid(row=2, column=0, columnspan=2, sticky="w")
+        ttk.Separator(self, orient="horizontal").grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 10))
+        for column, (title, reading) in enumerate((("电流估算", self.current), ("功率估算", self.power))):
+            ttk.Label(self, text=title).grid(row=4, column=column, sticky="w")
+            ttk.Label(self, textvariable=reading, style="Metric.TLabel").grid(row=5, column=column, sticky="w")
 
     def update_reading(self, voltage: Channel, current: Channel, samples: int,
                        microvolts: Optional[int] = None, *, buck_mode: bool = False) -> float:
@@ -205,19 +203,20 @@ class BoardPanel(ttk.LabelFrame):
             volts = microvolts / 1_000_000
             self.calibration.set("MCU 电压标定 · DM3068 参考")
         self.voltage.set(f"{volts:.3f} V")
-        self.voltage_code.set(f"{mean:.2f} / {voltage.maximum - voltage.minimum} LSB")
-        current_mean = current.mean(samples)
-        self.current_code.set(f"{current_mean:.2f} LSB")
-        # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
-        amps = (current_mean - 32768.0) * (6.0 / 65536.0) / 0.205
-        self.current.set(f"{amps:+.3f} A" if buck_mode else "—")
+        if buck_mode:
+            # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
+            amps = (current.mean(samples) - 32768.0) * (6.0 / 65536.0) / 0.205
+            self.current.set(f"{amps:+.3f} A")
+            self.power.set(f"{volts * amps:+.3f} W")
+        else:
+            self.current.set("— A")
+            self.power.set("— W")
         return volts
 
     def clear_reading(self) -> None:
         self.voltage.set("— V")
-        self.voltage_code.set("—")
-        self.current.set("—")
-        self.current_code.set("—")
+        self.current.set("— A")
+        self.power.set("— W")
         self.calibration.set("等待采样")
 
 
@@ -238,8 +237,10 @@ class Monitor:
         self.summary = tk.StringVar(root, "采样窗口 —")
         self.difference = tk.StringVar(root, "电压差（03 − 04） —")
         self.duty = tk.StringVar(root, "50.0")
-        self.voltage_request = tk.StringVar(root, "30.0")
-        self.request_label = tk.StringVar(root, "待设占空比 (%)")
+        self.voltage_request = tk.IntVar(root, VOLTAGE_TARGET_MAX)
+        self.voltage_setpoint = tk.StringVar(root, f"{VOLTAGE_TARGET_MAX / 10:.1f} V")
+        self.voltage_request.trace_add("write", self.update_voltage_setpoint)
+        self.voltage_range = tk.StringVar(root)
         self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
         self.mcu_target = tk.StringVar(root, "—")
         self.mcu_applied = tk.StringVar(root, "—")
@@ -248,17 +249,19 @@ class Monitor:
         self.buck_config = tk.StringVar(root)
 
         root.title("79D · Buck 控制与双路采样")
-        root.minsize(800, 425)
+        root.minsize(850, 640)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        root.option_add("*Font", ("Microsoft YaHei UI", 10))
         style = ttk.Style(root)
-        style.configure("Voltage.TLabel", font=("Consolas", 27, "bold"))
+        style.configure(".", font=("Microsoft YaHei UI", 10))
+        style.configure("InputVoltage.TLabel", font=("Consolas", 40, "bold"), foreground="#ad490c")
+        style.configure("OutputVoltage.TLabel", font=("Consolas", 40, "bold"), foreground="#1856b0")
+        style.configure("Metric.TLabel", font=("Consolas", 21, "bold"))
         style.configure("Status.TLabel", font=("Microsoft YaHei UI", 10, "bold"))
 
         body = ttk.Frame(root, padding=20)
         body.pack(fill="both", expand=True)
-        body.columnconfigure(0, weight=1)
-        body.columnconfigure(1, weight=1)
+        body.columnconfigure(0, weight=1, uniform="side")
+        body.columnconfigure(1, weight=1, uniform="side")
         controls = ttk.Frame(body)
         controls.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         ttk.Label(controls, text="XDS100 串口").pack(side="left", padx=(0, 8))
@@ -273,29 +276,45 @@ class Monitor:
             row=1, column=0, columnspan=2, sticky="w", pady=(0, 12)
         )
 
-        self.board_03 = BoardPanel(body, "SMP-27AD-03 · J21 · 输入", SCALE_03)
-        self.board_04 = BoardPanel(body, "SMP-27AD-04 · J3 · 输出", SCALE_04)
+        self.board_03 = BoardPanel(body, "输入侧 · SMP-27AD-03 · J21", SCALE_03, "InputVoltage.TLabel")
+        self.board_04 = BoardPanel(body, "输出侧 · SMP-27AD-04 · J3", SCALE_04, "OutputVoltage.TLabel")
         self.board_03.grid(row=2, column=0, sticky="nsew", padx=(0, 6))
         self.board_04.grid(row=2, column=1, sticky="nsew", padx=(6, 0))
         ttk.Label(body, textvariable=self.summary).grid(row=3, column=0, sticky="w", pady=(12, 0))
         ttk.Label(body, textvariable=self.difference).grid(row=3, column=1, sticky="e", pady=(12, 0))
-        self.buck_controls = ttk.LabelFrame(body, text="Buck 控制", padding=(10, 8))
+        self.buck_controls = ttk.LabelFrame(body, text="Buck 控制", padding=(12, 10))
         self.buck_controls.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         buck_controls = self.buck_controls
-        ttk.Label(buck_controls, textvariable=self.request_label).grid(row=0, column=0, padx=(0, 6))
-        self.request_entry = ttk.Entry(buck_controls, textvariable=self.duty, width=7)
-        self.request_entry.grid(row=0, column=1, padx=(0, 10))
+        buck_controls.columnconfigure(0, weight=1)
+        self.duty_controls = ttk.Frame(buck_controls)
+        ttk.Label(self.duty_controls, text="待设占空比 (%)").pack(side="left", padx=(0, 8))
+        self.duty_entry = ttk.Entry(self.duty_controls, textvariable=self.duty, width=7)
+        self.duty_entry.pack(side="left")
+        self.voltage_controls = ttk.Frame(buck_controls)
+        self.voltage_controls.columnconfigure(0, weight=1)
+        ttk.Label(self.voltage_controls, text="目标输出电压").grid(row=0, column=0, sticky="w")
+        ttk.Label(self.voltage_controls, textvariable=self.voltage_setpoint, style="Status.TLabel").grid(
+            row=0, column=1, sticky="e"
+        )
+        self.voltage_slider = tk.Scale(
+            self.voltage_controls, from_=VOLTAGE_TARGET_MIN, to=VOLTAGE_TARGET_MAX, resolution=1,
+            orient="horizontal", showvalue=False, variable=self.voltage_request, borderwidth=0, highlightthickness=1,
+        )
+        self.voltage_slider.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 0))
+        ttk.Label(self.voltage_controls, textvariable=self.voltage_range).grid(
+            row=2, column=0, columnspan=2, sticky="w"
+        )
         self.arm_button = ttk.Button(buck_controls, text="启用", command=lambda: self.send_request(start=True))
         self.apply_button = ttk.Button(buck_controls, text="应用占空比", command=lambda: self.send_request(start=False))
         self.stop_button = ttk.Button(buck_controls, text="停止", command=self.stop_buck)
         self.reset_button = ttk.Button(buck_controls, text="复位故障", command=lambda: self.send_buck("R"))
-        for column, button in enumerate((self.arm_button, self.apply_button, self.stop_button, self.reset_button), 2):
+        for column, button in enumerate((self.arm_button, self.apply_button, self.stop_button, self.reset_button), 1):
             button.grid(row=0, column=column, padx=(0, 6))
         ttk.Label(buck_controls, textvariable=self.buck_status, wraplength=660).grid(
-            row=1, column=0, columnspan=6, sticky="w", pady=(6, 0)
+            row=1, column=0, columnspan=5, sticky="w", pady=(8, 0)
         )
         readbacks = ttk.Frame(buck_controls)
-        readbacks.grid(row=2, column=0, columnspan=6, sticky="ew", pady=(8, 0))
+        readbacks.grid(row=2, column=0, columnspan=5, sticky="ew", pady=(8, 0))
         for column, (label, value) in enumerate((
             ("MCU 目标占空比", self.mcu_target),
             ("MCU 已施加占空比", self.mcu_applied),
@@ -308,7 +327,7 @@ class Monitor:
                 row=1, column=column, sticky="w", padx=(0, 24)
             )
         ttk.Label(buck_controls, textvariable=self.buck_config).grid(
-            row=3, column=0, columnspan=6, sticky="w", pady=(8, 0)
+            row=3, column=0, columnspan=5, sticky="w", pady=(8, 0)
         )
 
         self.update_buck_controls()
@@ -436,16 +455,28 @@ class Monitor:
         return (self.port is not None and self.latest_buck is not None and self.last_frame_time is not None
                 and monotonic() - self.last_frame_time <= BUCK_STALE_SECONDS)
 
+    def update_voltage_setpoint(self, *_trace_args: str) -> None:
+        self.voltage_setpoint.set(f"{self.voltage_request.get() / 10:.1f} V")
+
+    def voltage_target_max(self, limits: BuckLimits) -> Optional[int]:
+        vin = self.input_voltage
+        if not self.buck_is_fresh() or vin is None or not VIN_MIN <= vin <= limits.vin_max:
+            return None
+        maximum = min(VOLTAGE_TARGET_MAX, int(vin * (VOLTAGE_REQUEST_RATIO * 10)))
+        return maximum if maximum >= VOLTAGE_TARGET_MIN else None
+
     def update_buck_controls(self) -> None:
         buck = self.latest_buck if self.buck_is_fresh() else None
         limits = self.duty_limits()
         voltage_loop = limits.voltage_loop
         vin = self.input_voltage
         vin_ready = vin is not None and VIN_MIN <= vin <= limits.vin_max
-        entry_value = self.voltage_request if voltage_loop else self.duty
-        if self.request_entry.cget("textvariable") != str(entry_value):
-            self.request_entry.configure(textvariable=entry_value)
-        self.request_label.set("目标电压 (V)" if voltage_loop else "待设占空比 (%)")
+        max_voltage = self.voltage_target_max(limits) if voltage_loop else None
+        active_controls, inactive_controls = ((self.voltage_controls, self.duty_controls) if voltage_loop else
+                                              (self.duty_controls, self.voltage_controls))
+        if not active_controls.winfo_manager():
+            inactive_controls.grid_remove()
+            active_controls.grid(row=0, column=0, sticky="ew", padx=(0, 18))
         self.apply_button.configure(text="应用目标电压" if voltage_loop else "应用占空比")
         self.buck_controls.configure(text="Buck 电压闭环" if voltage_loop else "Buck 开环")
         self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
@@ -455,12 +486,22 @@ class Monitor:
             f" · 启用输入 {VIN_MIN:.0f}–{limits.vin_max} V" if buck is not None else ""
         )
         if voltage_loop:
+            if max_voltage is None:
+                self.voltage_range.set("当前输入电压不足" if buck is not None and vin_ready else "等待有效输入电压")
+            else:
+                if self.voltage_request.get() > max_voltage:
+                    self.voltage_request.set(max_voltage)
+                if int(self.voltage_slider.cget("to")) != max_voltage:
+                    self.voltage_slider.configure(to=max_voltage)
+                available = (f"当前可设 {max_voltage / 10:.1f} V" if max_voltage == VOLTAGE_TARGET_MIN else
+                             f"当前可调 {VOLTAGE_TARGET_MIN / 10:.1f}–{max_voltage / 10:.1f} V")
+                self.voltage_range.set(available)
             self.voltage_label.set("电压参考 / 目标")
             self.voltage_readback.set("—" if buck is None or not buck.running else
                                       f"{buck.voltage_reference_mv / 1000:.2f} / {buck.voltage_target_dv / 10:.1f} V")
         else:
             self.voltage_label.set("按待设值估算 Vout")
-            permille = self.requested_value(limits) if buck is not None and vin_ready else None
+            permille = self.requested_duty(limits) if buck is not None and vin_ready else None
             self.voltage_readback.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
         if buck is None:
             self.requested_run_at = None
@@ -486,7 +527,12 @@ class Monitor:
         can_arm = buck is not None and not buck.running and not buck.faults and self.full_window
         can_arm = can_arm and self.requested_run_at is None
         can_adjust = buck is not None and buck.running and self.requested_run_at is not None
-        self.request_entry.configure(state="normal" if can_arm or can_adjust else "disabled")
+        if voltage_loop:
+            can_arm = can_arm and max_voltage is not None
+            can_adjust = can_adjust and max_voltage is not None
+        can_slide = (can_arm or can_adjust) and max_voltage is not None and max_voltage > VOLTAGE_TARGET_MIN
+        self.voltage_slider.configure(state="normal" if can_slide else "disabled")
+        self.duty_entry.configure(state="normal" if (can_arm or can_adjust) and not voltage_loop else "disabled")
         self.arm_button.configure(state="normal" if can_arm else "disabled")
         self.apply_button.configure(state="normal" if can_adjust else "disabled")
         self.stop_button.configure(state="normal" if self.latest_buck is not None else "disabled")
@@ -505,13 +551,10 @@ class Monitor:
     def duty_limits(self) -> BuckLimits:
         return self.latest_buck.limits if self.latest_buck is not None else BUCK_24V_LIMITS
 
-    def requested_value(self, limits: BuckLimits) -> Optional[int]:
-        text = self.voltage_request.get() if limits.voltage_loop else self.duty.get()
-        minimum = VOLTAGE_TARGET_MIN if limits.voltage_loop else DUTY_MIN
-        maximum = VOLTAGE_TARGET_MAX if limits.voltage_loop else limits.duty_max
+    def requested_duty(self, limits: BuckLimits) -> Optional[int]:
         try:
-            value = Decimal(text) * 10
-            if minimum <= value <= maximum and value == value.to_integral_value():
+            value = Decimal(self.duty.get()) * 10
+            if DUTY_MIN <= value <= limits.duty_max and value == value.to_integral_value():
                 return int(value)
         except DecimalException:
             pass
@@ -519,21 +562,19 @@ class Monitor:
 
     def send_request(self, *, start: bool) -> None:
         limits = self.duty_limits()
-        request = self.requested_value(limits)
-        if request is None:
-            if limits.voltage_loop:
-                messagebox.showerror("目标电压超出范围", "请输入 5.0–30.0 V，最多一位小数。")
-            else:
-                messagebox.showerror("占空比超出范围",
-                                     f"请输入 5.0–{limits.duty_max / 10:.1f}%，最多一位小数。")
-            return
         if limits.voltage_loop:
-            vin = self.input_voltage
-            if vin is None or request / 10 > vin * VOLTAGE_REQUEST_RATIO:
-                messagebox.showerror("输入电压不足", "降低目标，或核对当前输入电压。")
+            request = self.voltage_request.get()
+            maximum = self.voltage_target_max(limits)
+            if maximum is None or not VOLTAGE_TARGET_MIN <= request <= maximum:
+                self.update_buck_controls()
                 return
             command = "V" if start else "T"
         else:
+            request = self.requested_duty(limits)
+            if request is None:
+                messagebox.showerror("占空比超出范围",
+                                     f"请输入 5.0–{limits.duty_max / 10:.1f}%，最多一位小数。")
+                return
             command = "A" if start else "D"
         if self.send_buck(f"{command}{request:03d}") and start:
             self.requested_run_at = monotonic()
