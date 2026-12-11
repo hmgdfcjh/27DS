@@ -83,6 +83,6 @@
         </cconfiguration>
     </storageModule>
     <storageModule moduleId="cdtBuildSystem" version="4.0.0">
-        <project id="F28379D_BOOST_DualDC.com.ti.ccstudio.buildDefinitions.C2000.ProjectType.1551789945" name="C2000" projectType="com.ti.ccstudio.buildDefinitions.C2000.ProjectType"/>
+        <project id="F28379D_BUCK_DualDC.com.ti.ccstudio.buildDefinitions.C2000.ProjectType.1551789945" name="C2000" projectType="com.ti.ccstudio.buildDefinitions.C2000.ProjectType"/>
     </storageModule>
 </cproject>

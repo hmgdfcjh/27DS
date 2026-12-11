@@ -16,4 +16,6 @@
 | T-009 | 79D_BOOST Buck 输出电压闭环 | TI_79D | Codex + User | 待验证 | T-008 高压采样 | `BUCKCL1` 已烧录校验，`COM18` 已核对默认关断与新版调压滑块。带电滑块量程、闭环带载和保护待测 |
 | T-010 | 79D_BOOST 闭环双档过流与占空比保护 | TI_79D | Codex + User | 待验证 | T-009 | `BUCKCL2` 已烧录校验，`COM18` 实机确认 `80%` 上限和默认关断。`3 A / 4 A` 及占空比越限的实际触发与大电流带载待测 |
 | T-011 | 79D_BOOST `60 V → 45 V` 闭环与过压保护 | TI_79D | Codex + User | 待验证 | T-010 | `BUCKCL3` 已烧录校验，`COM18` 核对识别和默认关断，离线回放验证 `45 V` 滑块。实机带载、`48 V` 过压与 `80%` 越限关断待测 |
-| T-012 | 79D_BOOST `5 A / 7 A` 输出过流保护 | TI_79D | Codex + User | 待验证 | T-011 | `BUCKCL4` 保护逻辑离线验证通过，已烧录校验并核对 `COM18` 默认关断。实际电流触发值待测 |
+| T-012 | 79D Buck `5 A / 7 A` 输出过流保护 | TI_79D | Codex + User | 待验证 | T-011 | `BUCKCL4` 保护逻辑离线验证通过，已烧录校验并核对 `COM18` 默认关断。实际电流触发值待测 |
+| T-013 | DM40A 蓝牙实时读数上位机与精密仪器 HMI 同步 | host/DM40A | Codex + Antigravity + User | 已完成 | 本机 BLE、DM40A 实测协议 | BAT 静默退出、自动扫描连接、直流电压实时曲线和电阻开路 `OL` 实机验证通过；已按全仓 HMI 规范重构并合入 `main` |
+| T-014 | 79D Buck 上位机精密仪器 HMI 重构与全仓 UI 规范固化 | 全仓上位机 | Antigravity | 已完成 | T-012 | 完成 `F28379D_BUCK_DualDC/monitor.pyw` 与 `host/DM40A/DM40A_Control.pyw` 重构，固化 `docs/HOST_GUI_STYLE_GUIDE.md`、`AGENTS.md` 红线与 `D-014` |

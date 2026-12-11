@@ -1,4 +1,4 @@
-# 79D_BOOST · Buck 联调
+# 79D · Buck 联调与双路直流采样（原 `79D_BOOST` 分支更名）
 
 本工程使用 `MCU-79D-01` 联调 `PWR-26BB-01` 的 Buck 开环和输出电压闭环。`SMP-27AD-03` 测输入侧，`SMP-27AD-04` 测输出侧。上位机显示双路 ADC、标定电压和电流估算，并按固件模式提供手动启停、调整占空比或目标电压及故障复位。供电和测点见[硬件接线档案](../../../docs/HARDWARE_PROFILES.md)。
 
@@ -9,8 +9,8 @@
 
 ## 编译和运行
 
-1. 在 CCS 原位导入 `F28379D_BOOST_DualDC`，取消勾选 **Copy projects into workspace**。工程通过相对路径引用旁边 `F28379D_DC_AC_DiffSample` 的启动代码、链接脚本与 DriverLib 静态库。本机使用 C2000 CGT `25.11.1.LTS`。若 C2000Ware 安装位置不同，在 CCS 的 Include Options 更新 DriverLib 头文件路径。
-2. 构建 `CPU1_LAUNCHXL_FLASH`，生成 `CPU1_LAUNCHXL_FLASH/F28379D_BOOST_DualDC.out`。使用本工程的 `TMS320F28379D.ccxml` 通过板载 XDS100v2 加载到 CPU1。实测前按硬件档案核对 MCU 供电回流和 ADC 参考地。若 LaunchPad 是 Rev 1.1，先核对 `ADCINA2` 的已知板级问题。 [TI LaunchPad 修订说明](https://www.ti.com/lit/ug/sprui77c/sprui77c.pdf#page=3)
+1. 在 CCS 原位导入 `F28379D_BUCK_DualDC`，取消勾选 **Copy projects into workspace**。工程通过相对路径引用旁边 `F28379D_DC_AC_DiffSample` 的启动代码、链接脚本与 DriverLib 静态库。本机使用 C2000 CGT `25.11.1.LTS`。若 C2000Ware 安装位置不同，在 CCS 的 Include Options 更新 DriverLib 头文件路径。
+2. 构建 `CPU1_LAUNCHXL_FLASH`，生成 `CPU1_LAUNCHXL_FLASH/F28379D_BUCK_DualDC.out`。使用本工程的 `TMS320F28379D.ccxml` 通过板载 XDS100v2 加载到 CPU1。实测前按硬件档案核对 MCU 供电回流和 ADC 参考地。若 LaunchPad 是 Rev 1.1，先核对 `ADCINA2` 的已知板级问题。 [TI LaunchPad 修订说明](https://www.ti.com/lit/ug/sprui77c/sprui77c.pdf#page=3)
 3. 双击 [start_monitor.bat](./start_monitor.bat) 启动上位机。BAT 启动图形窗口后退出。选择 `XDS100 Class USB Serial Port` 后单击 **连接**。本机枚举为 `COM18`，以刷新后的设备列表为准。串口为 `115200 8N1`。上位机需要 Python 3.9 或更新版本及 `pyserial`，可用 `py -3 -m pip install pyserial` 安装依赖。
 
 出现「等待采样帧」时，确认 MCU 已运行本工程固件，并核对板载 XDS100 串口通路。`KA6003P` 程控和主控遥测各走自己的串口。

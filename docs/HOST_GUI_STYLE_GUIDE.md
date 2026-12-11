@@ -1,7 +1,7 @@
 # 27电赛（27DS）上位机精密仪器 HMI 视觉与交互规范
 
 > **适用范围**：本仓库所有新增或重构的图形上位机（包含 `firmware/<工程>/` 下的工程专属上位机与 `host/` 下的通用仪器控制界面）。
-> **基准参考实现**：[F28379D_BOOST_DualDC/monitor.pyw](../firmware/TI_79D/F28379D_BOOST_DualDC/monitor.pyw)（新工程直接复用其色板、字体、自绘组件与 Win32 适配逻辑）。
+> **基准参考实现**：[F28379D_BUCK_DualDC/monitor.pyw](../firmware/TI_79D/F28379D_BUCK_DualDC/monitor.pyw)（新工程直接复用其色板、字体、自绘组件与 Win32 适配逻辑）。
 
 ---
 

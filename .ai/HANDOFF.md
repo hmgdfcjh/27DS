@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-11 21:26 | Antigravity
+
+- **本次主题**：将误命名的 `F28379D_BOOST_DualDC` 工程安全重命名为 `F28379D_BUCK_DualDC`，补齐 `codex/dm40a-host` 历史协作文档，收口合并至 `main`，清理旧分支并打里程碑标签 `v0.2-79d-buck-hmi-dm40a` 推送至 GitHub `origin`。
+- **关键改动**：
+  - `git mv firmware/TI_79D/F28379D_BOOST_DualDC firmware/TI_79D/F28379D_BUCK_DualDC`，同步更新 `.project`、`.cproject`、`README.md`、`AGENTS.md`、`docs/HOST_GUI_STYLE_GUIDE.md`、`docs/HARDWARE_PROFILES.md`、`docs/boards/SMP-27AD_27电赛交直流采样板/README.md`、`firmware/README.md`、`目录结构.md` 与 `.ai/DECISIONS.md`。
+  - 补全原 `codex/dm40a-host` 分支上的 `.ai/logs/2026-12-10_13_codex_DM40A蓝牙上位机.md`、`HANDOFF` 实机联调记录、`TASKS`（`T-013`）及 `DECISIONS`（`D-015`），无编号冲突。
+  - 合并至 `main`，删除历史分支 `79D_BOOST` 与 `codex/dm40a-host`，打标签 `v0.2-79d-buck-hmi-dm40a` 并推送 `main` 与标签到 `origin`。
+- **对话归档**：[重命名 BUCK 工程并合并 main 推送上云](./logs/2026-12-11_22_antigravity_重命名BUCK工程并合并main推送上云.md)
+
+---
+
 ## 2026-12-11 21:05 | Antigravity
 
 - **本次主题**：将 `host/DM40A/` 同步至 `79D_BOOST` 分支并按 [docs/HOST_GUI_STYLE_GUIDE.md](../docs/HOST_GUI_STYLE_GUIDE.md) 重写 [host/DM40A/DM40A_Control.pyw](../host/DM40A/DM40A_Control.pyw) 图形界面。
@@ -243,6 +254,14 @@
 - **本次主题**：在 `79D_BOOST` 的硬件档案登记 `PWR-26BB-01` 的四根控制线。驱动 `12V` 及主回路由用户确认为未上电。
 - **待补录**：功率板各路供电的物理接线、负载及采样测点，随后核对 `DIS` 复位状态、PWM 死区与 `12V` 回灌。
 - **对话归档**：[登记 PWR-26BB-01 控制线](./logs/2026-12-10_14_codex_PWR-26BB-01控制接线登记.md)
+
+---
+
+## 2026-12-10 18:32 | Codex（从 `codex/dm40a-host` 合入）
+
+- **本次主题**：新建 `host/DM40A` 蓝牙万用表上位机，沿用通用仪器包的 Tkinter 深色界面和独立图形进程启动规则。
+- **联调结果**：用户反馈万用表开机但窗口找不到设备。改为在 BLE 扫描期间逐条识别广播，新版从 BAT 自动连接，窗口显示直流电压 `0.0004 V` 并绘制趋势。终端实测还收到连续 8 帧电阻开路 `OL`。
+- **对话归档**：[DM40A 蓝牙上位机](./logs/2026-12-10_13_codex_DM40A蓝牙上位机.md)
 
 ---
 

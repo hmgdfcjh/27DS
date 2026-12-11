@@ -78,4 +78,4 @@
    - 里程碑验证通过后打标签（如 `git tag v1.0-xxx`）。
 4. **换板/改线流程**：每次实物更换开发板或更改接线，由用户通知主领 AI 更新 `docs/HARDWARE_PROFILES.md` 后再继续编码。
 5. **MCU-79D 板载指示灯**：此开发板的新固件及固件修改统一使用蓝灯 `D10/GPIO31` 作运行灯，正常运行时 `2 Hz` 闪烁。红灯 `D9/GPIO34` 作故障灯，故障时点亮，正常时熄灭。两灯均为低电平点亮，详见 [MCU-79D 板卡档案](docs/boards/MCU-79D_TI_F28379D/README.md)。
-6. **上位机界面统一审美规范**：仓库内所有新增或重构的图形上位机（含 `firmware/` 工程专属上位机与 `host/` 仪器控制界面）均须遵循 [上位机精密仪器 HMI 规范](docs/HOST_GUI_STYLE_GUIDE.md)，参考 [F28379D_BOOST_DualDC/monitor.pyw](firmware/TI_79D/F28379D_BOOST_DualDC/monitor.pyw) 实现默认暗色/浅色双主题、Win32 HiDPI 与标题栏融色、自绘矢量按钮/滑块/下拉框、实时趋势图、语义色急停与多故障徽章，禁止再输出默认灰底 `ttk.LabelFrame` + 原生 `tk.Scale` 风格；新增或大改界面后须完成协议联锁测试与实窗截图自检。
+6. **上位机界面统一审美规范**：仓库内所有新增或重构的图形上位机（含 `firmware/` 工程专属上位机与 `host/` 仪器控制界面）均须遵循 [上位机精密仪器 HMI 规范](docs/HOST_GUI_STYLE_GUIDE.md)，参考 [F28379D_BUCK_DualDC/monitor.pyw](firmware/TI_79D/F28379D_BUCK_DualDC/monitor.pyw) 实现默认暗色/浅色双主题、Win32 HiDPI 与标题栏融色、自绘矢量按钮/滑块/下拉框、实时趋势图、语义色急停与多故障徽章，禁止再输出默认灰底 `ttk.LabelFrame` + 原生 `tk.Scale` 风格；新增或大改界面后须完成协议联锁测试与实窗截图自检。

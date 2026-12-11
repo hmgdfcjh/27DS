@@ -45,7 +45,7 @@
 
 - **日期**：2026-12-10
 - **状态**：已实现，CPU1 烧录和 `COM18` 双路采样已验证，精度与标定待验证。
-- **工程**：[F28379D_BOOST_DualDC](../firmware/TI_79D/F28379D_BOOST_DualDC/README.md)，沿用原工程的板级启动文件、CPU1 Flash 链接脚本和 DriverLib。
+- **工程**：[F28379D_BUCK_DualDC](../firmware/TI_79D/F28379D_BUCK_DualDC/README.md)（原 `F28379D_BOOST_DualDC` 更名），沿用原工程的板级启动文件、CPU1 Flash 链接脚本和 DriverLib。
 - **采样**：`J21` 对应 `SMP-27AD-03`，`J3` 对应 `SMP-27AD-04`。CPU Timer1 以 `10 kHz` 调度 16 位差分采样，每 `100 ms` 汇总一次。
 - **遥测**：使用 SCIA `115200 8N1` 单向输出 `BOOSTDC1` 帧。固件发原始 ADC 统计和有效点数，上位机按两块板独立的直流系数换算电压。电流输入未接，电流输出码值只供诊断。
 
@@ -53,7 +53,7 @@
 
 - **日期**：2026-12-10
 - **状态**：CPU1 Flash 已写入并在台架 7 个独立设定点完成复测。
-- **标定**：KA6003P 提供 `0–24 V` 输入，DM3068 实测作为参考，`03/J21`、`04/J3` 独立拟合。系数按 `U = k × (ADC 均值 − 32768) + b` 保存在 [voltage_calibration.h](../firmware/TI_79D/F28379D_BOOST_DualDC/voltage_calibration.h)。
+- **标定**：KA6003P 提供 `0–24 V` 输入，DM3068 实测作为参考，`03/J21`、`04/J3` 独立拟合。系数按 `U = k × (ADC 均值 − 32768) + b` 保存在 [voltage_calibration.h](../firmware/TI_79D/F28379D_BUCK_DualDC/voltage_calibration.h)。
 - **遥测**：`BOOSTDC2` 保留原 ADC 统计，在帧尾增加两个带符号的 MCU 电压微伏值。上位机直接显示这两个字段，并保留对 `BOOSTDC1` 的读取支持。
 
 ## D-007：MCU-79D 板载运行灯与故障灯
@@ -61,14 +61,14 @@
 - **日期**：2026-12-10
 - **状态**：用户确认，适用于后续 `MCU-79D` 固件开发和修改。
 - **约定**：蓝灯 `D10/GPIO31` 用作 `2 Hz` 运行灯，亮灭各 `250 ms`。红灯 `D9/GPIO34` 用作故障灯，正常熄灭，检测到故障时点亮。两灯均为低电平点亮。
-- **本工程实现**：`F28379D_BOOST_DualDC` 以 CPU Timer1 每 `2500` 个采样节拍翻转蓝灯。红灯在一个采样窗口有效点数不足时点亮，下一完整窗口后熄灭。板级约定见 [MCU-79D 板卡档案](../docs/boards/MCU-79D_TI_F28379D/README.md)。
+- **本工程实现**：`F28379D_BUCK_DualDC`（原 `F28379D_BOOST_DualDC`）以 CPU Timer1 每 `2500` 个采样节拍翻转蓝灯。红灯在一个采样窗口有效点数不足时点亮，下一完整窗口后熄灭。板级约定见 [MCU-79D 板卡档案](../docs/boards/MCU-79D_TI_F28379D/README.md)。
 
 ## D-008：79D_BOOST 首次功率联调使用 Buck 开环
 
 - **日期**：2026-12-10
 - **状态**：用户确认采用 Buck 开环。`KA6003P` 接 `U3/VIN` 高压侧，`200 Ω` 负载接 `U5/VOUT` 低压侧，`04` 的负载回流从 `I IN` 进、`IOUT` 回 `VOUT−`。
 - **首次联调参数**：固件采用 `100 kHz` 互补 PWM、`500 ns` 死区、`5–80%` 占空比和手动启用。`20 V` 输入时按 `50%` 估算理想 `10 V`，`80%` 对应理想 `16 V`。实机波形与电压待验证。
-- **串口和故障**：`BUCKDC1` 复用双路校准电压并追加 Buck 状态，SCIA 接收启停、调占空比、保活及故障复位。红灯指示缺样或 Buck 锁定故障。完整约定见[工程说明](../firmware/TI_79D/F28379D_BOOST_DualDC/README.md)。
+- **串口和故障**：`BUCKDC1` 复用双路校准电压并追加 Buck 状态，SCIA 接收启停、调占空比、保活及故障复位。红灯指示缺样或 Buck 锁定故障。完整约定见[工程说明](../firmware/TI_79D/F28379D_BUCK_DualDC/README.md)。
 
 ## D-009：60 V 输入、30 V 输出的独立联调配置
 
@@ -81,7 +81,7 @@
 - **日期**：2026-12-11
 - **状态**：用户要求实现闭环并在返回前保持输出关闭。控制参数已离线验证，待实机验证。
 - **控制**：同时定义 `BUCK_60V_BENCH` 和 `BUCK_VOLTAGE_LOOP`。以 `03` 输入电压前馈、`04` 输出电压反馈做 `1 kHz` PI 控制，初始参数 `Kp=0.025`、`Ki=3 s⁻¹`，目标 `5.0–30.0 V`，参考斜坡 `50 V/s`。沿用高压保护配置及 `5.0–55.0%` 占空比范围。闭环增加输入不足和输出跟踪异常两项锁存故障。
-- **协议**：`BUCKCL1` 增加目标和参考电压字段，`Vxxx/Txxx` 使用 `0.1 V` 单位手动启用和调压。启动或故障复位后保持关断。详情见[工程说明](../firmware/TI_79D/F28379D_BOOST_DualDC/README.md)。
+- **协议**：`BUCKCL1` 增加目标和参考电压字段，`Vxxx/Txxx` 使用 `0.1 V` 单位手动启用和调压。启动或故障复位后保持关断。详情见[工程说明](../firmware/TI_79D/F28379D_BUCK_DualDC/README.md)。
 
 ## D-011：闭环两档输出过流和占空比上限
 
@@ -109,8 +109,15 @@
 - **日期**：2026-12-11
 - **状态**：用户确认并固化至 `AGENTS.md`
 - **决策内容**：
-  - 仓库内所有新建或重构的图形上位机（含 `firmware/` 各工程专属上位机与 `host/` 仪器控制界面）统一遵循 [上位机精密仪器 HMI 规范](../docs/HOST_GUI_STYLE_GUIDE.md)，以 [F28379D_BOOST_DualDC/monitor.pyw](../firmware/TI_79D/F28379D_BOOST_DualDC/monitor.pyw) 为基准组件参考实现。
+  - 仓库内所有新建或重构的图形上位机（含 `firmware/` 各工程专属上位机与 `host/` 仪器控制界面）统一遵循 [上位机精密仪器 HMI 规范](../docs/HOST_GUI_STYLE_GUIDE.md)，以 [F28379D_BUCK_DualDC/monitor.pyw](../firmware/TI_79D/F28379D_BUCK_DualDC/monitor.pyw) 为基准组件参考实现。
   - 核心要求：零额外 GUI 依赖（默认 `tkinter` + `pyserial` + `start_*.bat` 静默拉起）、Win32 HiDPI 感知与 DWM 标题栏融色、自定义矢量窗口图标、默认深色（Obsidian Lab Dark）+ 一键切换浅色（Swiss Lab Light）、自绘圆角语义按钮/下拉框/精度滑块与预设芯片、双路实时趋势图与占空比进度条、故障位独立红标徽章；禁止再使用原生灰底 `ttk.LabelFrame` 与 `tk.Scale`。
   - 验收要求：所有新增或重构上位机均须通过模拟串口联锁测试与实窗截图视觉自检（覆盖正常态、多故障展开态与浅色模式）。
+
+## D-015：DM40A 只读 BLE 通信（从 `codex/dm40a-host` 合入）
+
+- **日期**：2026-12-10（2026-12-11 合入主线）
+- **状态**：当前 DM40A 实机确认。
+- **约定**：BLE GATT 服务 `FFF0`，订阅 `FFF1`，向 `FFF3` 无响应写入。先用识别命令确认型号为 A，再通过 `0x09` 单请求轮询主读数，并检查回复长度及字节和。测量档位由表面板操作。
+- **资料**：[上位机联调接口](../host/DM40A/AI_README.md) 记录实测命令、帧布局和参考来源。
 
 

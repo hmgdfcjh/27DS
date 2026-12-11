@@ -30,7 +30,7 @@
 | 工程路径（相对 `firmware/`） | 目标芯片 | 工具链 | 核心功能与拓扑简述 | 工程自带上位机 / 辅助脚本 | 关联参考板卡 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `TI_79D/F28379D_DC_AC_DiffSample` | `TMS320F28379D` | TI CCS 7.1 (DriverLib) + XDS100v2 | 双采样板 16-bit 差分同步采样（10kHz 定时中断、ADCA/B 测 AC + ADCD 测 DC，100ms 窗口算 RMS/功率）+ 5 页 OLED + GPIO95 继电器 + SCIA 115200 遥测 | `F28379D_OLED_Monitor.pyw`、`启动上位机.bat`、`flash_xds100v2.ps1`、`sample_ac_point.ps1`、`sample_ac_dm3068.ps1` | `MCU-79D-01` + `SMP-27AD-01`(AC) + `SMP-27AD-03`(DC) + `PSU-26V14/15` |
-| [TI_79D/F28379D_BOOST_DualDC](./TI_79D/F28379D_BOOST_DualDC/README.md) | `TMS320F28379D` | CCS (C2000 CGT 25.11.1.LTS) + XDS100v2 | 双 DC 16 位差分采样，10 kHz 采样和 100 ms 遥测，上位机显示电压、码值和链路状态 | `start_monitor.bat`、`monitor.pyw` | `MCU-79D-01` + `SMP-27AD-03/04` + `PSU-26V14-01` |
+| [TI_79D/F28379D_BUCK_DualDC](./TI_79D/F28379D_BUCK_DualDC/README.md) | `TMS320F28379D` | CCS (C2000 CGT 25.11.1.LTS) + XDS100v2 | **Buck 开环 + `60 V → 45 V` 输出电压闭环（`BUCKCL4`）与双 DC 16 位差分采样**：`100 kHz` 互补 PWM（`500 ns` 死区）、输入前馈 + PI 闭环、`5 A / 7 A` 过流及 `48 V` 过压保护（原 `F28379D_BOOST_DualDC` 更名） | `start_monitor.bat`、`monitor.pyw`（精密仪器 HMI 基准实现） | `MCU-79D-01` + `PWR-26BB-01` + `SMP-27AD-03/04` |
 
 ### 3. STM32G4 平台（`ST_G4/`）
 - 目前为空目录，预留给后续 STM32G4 平台工程。

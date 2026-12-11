@@ -2,11 +2,12 @@
 
 > 所有 AI 开工前必读，收工或遇到阻塞时必须更新本文件。
 
-- **当前阶段**：`BUCKCL4` 已烧录并通过 CPU1 Flash 校验。`04` 输出电流保护的标称阈值为 `5 A` 连续三点及 `7 A` 单点。新版上位机保持连接 `COM18`，核验时 PWM 关断，KA6003P 输出关闭且实际回读 `0.000 V / 0.000 A`。
-- **当前分支**：`79D_BOOST`（基于 `main` 的 `aa2b4af`）
+- **当前阶段**：`F28379D_BUCK_DualDC`（原 `F28379D_BOOST_DualDC` 更名，固件 `BUCKCL4` 已烧录校验）与 `host/DM40A` 蓝牙上位机（精密仪器 HMI 同步重构）已全部合入 `main` 并打标签 `v0.2-79d-buck-hmi-dm40a` 推送至 GitHub `origin`；旧分支 `79D_BOOST` 与 `codex/dm40a-host` 已清理。
+- **当前分支**：`main`（里程碑标签 `v0.2-79d-buck-hmi-dm40a`）
 - **当前激活硬件平台**：`MCU-79D-01` + `SMP-27AD-03/04`（DC）+ KA6003P 和 DM3068 独立采样夹具。`PWR-26BB-01` 主回路断开。详见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)。
 - **当前目标**：实测 `BUCKCL4` 的两档输出电流保护，并验证 `60 V → 45 V`、`48 V` 软件过压和 `80%` 占空比越限保护。`200 Ω / 500 W` 为既有测试负载，大电流带载能力待核对。
 - **最近改动**：
+  - **[2026-12-11 21:26 | Antigravity]** 将 `firmware/TI_79D/F28379D_BOOST_DualDC` 重命名为 `F28379D_BUCK_DualDC`（同步 `.project`/`.cproject` 及全仓文档与板卡标定链接），补全 `codex/dm40a-host` 历史协作记录（`D-015`、`T-013`、日志 `_13_`），合入 `main`、删除旧分支 `79D_BOOST` 与 `codex/dm40a-host`、打里程碑标签 `v0.2-79d-buck-hmi-dm40a` 并推送至 `origin`。
   - **[2026-12-11 21:05 | Antigravity]** 将 `codex/dm40a-host` 分支的 `host/DM40A/` 同步至当前 `79D_BOOST` 分支并更新 `host/README.md` 与 `目录结构.md`，按 `docs/HOST_GUI_STYLE_GUIDE.md` 重写 `host/DM40A/DM40A_Control.pyw` 为统一精密仪器 HMI 风格（深/浅双主题、Win32 HiDPI 与 DWM 标题栏融色、自绘矢量按钮与蓝牙设备下拉框、按测量档位动态配色、独立状态徽章、4 槽统计卡含 `MIN/AVG/MAX/P-P` 及带阴影填充与均值浮标的 60 s 实时趋势图）；`dm40a.py` BLE 协议层保持原样未改动。
   - **[2026-12-11 20:58 | Antigravity]** 固化全仓上位机视觉与交互规范：新增 `docs/HOST_GUI_STYLE_GUIDE.md`（完整记录色板、字体、四段式布局、自绘控件、禁用原生丑控件清单与截图自检要求），并在根目录 `AGENTS.md` 第 2/4 节及 `.ai/DECISIONS.md`（`D-014`）写入硬性约束，确保后续所有 AI 生成的上位机保持统一精密仪器 HMI 风格。
   - **[2026-12-11 20:52 | Antigravity]** 重构 `firmware/TI_79D/F28379D_BOOST_DualDC/monitor.pyw` 图形界面为精密仪器 HMI 风格（零新增依赖，保留 `tkinter` + `pyserial`）：支持 Windows HiDPI 与 DWM 标题栏融色、深/浅双主题一键切换、自定义矢量圆角按钮/串口下拉框/精度滑块（支持 `±0.1V` 微调与快捷预设）、双路实时电压趋势波形图（带闭环目标参考线）、估算效率 `η` 桥接条、占空比进度条及高辨识度多故障徽章；协议解析与全部安全联锁逻辑 100% 保持不变。未触碰固件与实机串口运行会话。
@@ -99,4 +100,4 @@
 - **下一步**：
   1. 待用户安排带载测试，先核对接线、电源设置及控制信号的实际关断电平。
   2. 先核对电流标定与低压保护，再分级验证大电流带载和高压开关瞬态。
-- **更新人与时间**：Antigravity | 2026-12-11 21:05
+- **更新人与时间**：Antigravity | 2026-12-11 21:26
