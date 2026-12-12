@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-12 19:52 | Antigravity
+
+- **本次主题**：通过嘉立创EDA API 完成新版 `27boost-buck` 功率板原理图高压改版（`≤100 V / 5 A / fsw = 50 kHz / IRFB4227PBF` + `DIS` 防倒灌分压上拉 + 开尔文走线注释），并将 `PWR-26BB-01~03` 原“12V 漏电 / 0.22V 残压”更正为正常特性。
+- **关键改动**：
+  - **仓库文档**：查证 TI `UCC21520` 高侧静态电流 $I_{VDDA} \approx 1.0\text{ mA}$ 经自举二极管 `D1 → VDDA → VSSA(S) → 电感 → LV+ → 200Ω 负载` 产生约 `0.22 V` 残压属正常机制；同步更新 `docs/boards/PWR-26BB_26电赛BoostBuck/README.md`、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`docs/HARDWARE_PROFILES.md`、`.ai/DECISIONS.md` 与 `.ai/STATE.md`。
+  - **嘉立创EDA `27boost-buck` 原理图**：替换 19 颗升级器件（`Q1/Q2=C2652`、`D1=C486165`、`C2/C3/C6/C7=C702496`、`C4/C5=C109537`、`C9=C51205`、`C13=C13585`、`R1/R2=C17900`、`R7/R9=C17480`、`R6/R8=C17675`、`R5=C17521`、`R10=C98220` 上拉 `+5V`、`R12=C22809` 下拉 `GND`），`U4` 值改为 `330uH`，核实 `C1/C8` 不加入 BOM；修正死区注释为 `R11` 并添加 `VSSA/VSSB` 开尔文走线与设计参数注释。
+- **验证**：原理图全网表引脚逐一核对无误，DRC `0` 错误（仅保留 3 条非阻塞告警：螺丝孔悬空、`U4` 感量标称与原大磁环库编码差异、`DIS` 合并导线重名提示），已执行保存。
+- **踩坑记录**：Windows PowerShell 5.1 的 `Invoke-RestMethod -Body $str` 传中文 JSON 会按 Latin-1 发送导致乱码，已改用 `HttpWebRequest` + `UTF8.GetBytes` 修复并回读核验 UTF-8 正常；`bridge-server.mjs` 的 `POST /eda-windows/select` 存在 `ERR_HTTP_HEADERS_SENT` 崩溃 Bug，单窗口时禁止调用该接口。
+- **对话归档**：[27boost-buck 原理图升级与 PWR-26BB 状态修正](./logs/2026-12-12_01_antigravity_27boost-buck原理图升级与PWR-26BB状态修正.md)
+
+---
+
 ## 2026-12-11 21:26 | Antigravity
 
 - **本次主题**：将误命名的 `F28379D_BOOST_DualDC` 工程安全重命名为 `F28379D_BUCK_DualDC`，补齐 `codex/dm40a-host` 历史协作文档，收口合并至 `main`，清理旧分支并打里程碑标签 `v0.2-79d-buck-hmi-dm40a` 推送至 GitHub `origin`。

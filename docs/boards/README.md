@@ -41,7 +41,7 @@
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `PWR-26PFC` | `PWR-26PFC-01` | 1 | [PWR-26PFC_26电赛PFC](./PWR-26PFC_26电赛PFC/README.md) | 数字域 `+5V` / 功率域 `+12V`；三相逆变拆 W 相改 UV 两相 PFC | 正常可用 |
 | `PWR-25INV3` | `PWR-25INV3-01` | 1 | [PWR-25INV3_25电赛三相逆变](./PWR-25INV3_25电赛三相逆变/README.md) | 数字域 `+5V` / 功率域 `+12V`；配 `SMP-25AC-S01/S02` | **已验证三相逆变** |
-| `PWR-26BB` | `PWR-26BB-01` ~ `03` | 3 | [PWR-26BB_26电赛BoostBuck](./PWR-26BB_26电赛BoostBuck/README.md) | 数字域 `+5V` / 功率域 `+12V` | **⚠️ 警示：12V 可能漏电到功率回路，后续改版** |
+| `PWR-26BB` | `PWR-26BB-01` ~ `03` | 3 | [PWR-26BB_26电赛BoostBuck](./PWR-26BB_26电赛BoostBuck/README.md) | 数字域 `+5V` / 功率域 `+12V` | 正常可用（关断残压属 UCC21520 自举静态电流正常现象） |
 | `PWR-BSTEXT` | `PWR-BSTEXT-01` ~ `04` | 4 | [PWR-BSTEXT_外置大功率升压模块](./PWR-BSTEXT_外置大功率升压模块/README.md) | 无 MCU 控制，输入 10~60V，输出可调 12~80V | **⚠️ 注记：`01/02` 之一曾炸过电容，目前均可用** |
 | `PWR-BAK3P` | `PWR-BAK3P-01` | 1 | [PWR-BAK3P_备用三相逆变模块](./PWR-BAK3P_备用三相逆变模块/README.md) | 数字域 `+5V` / 功率域 `+12V`；无独立原理图（理论同 `PWR-25INV3`） | 备用可用 |
 
