@@ -20,3 +20,4 @@
 | T-013 | DM40A 蓝牙实时读数上位机与精密仪器 HMI 同步 | host/DM40A | Codex + Antigravity + User | 已完成 | 本机 BLE、DM40A 实测协议 | BAT 静默退出、自动扫描连接、直流电压实时曲线和电阻开路 `OL` 实机验证通过；已按全仓 HMI 规范重构并合入 `main` |
 | T-014 | 79D Buck 上位机精密仪器 HMI 重构与全仓 UI 规范固化 | 全仓上位机 | Antigravity | 已完成 | T-012 | 完成 `F28379D_BUCK_DualDC/monitor.pyw` 与 `host/DM40A/DM40A_Control.pyw` 重构，固化 `docs/HOST_GUI_STYLE_GUIDE.md`、`AGENTS.md` 红线与 `D-014` |
 | T-015 | 27全桥功率板 P1 原理图只读审查 | 嘉立创EDA | Codex | 已完成 | 当前 P1 | [审查记录](logs/2026-12-12_02_codex_27全桥功率板原理图审查.md)含两种网表比对、默认 BOM 与严格 DRC。改图、保护及自举实测尚未执行。 |
+| T-016 | 全桥审查报告修订与过流、泄放方案比较 | 27全桥功率板 | Codex | 已完成 | T-015 | [修订记录](logs/2026-12-12_03_codex_全桥改图要求与泄放选值.md)含 D-016 范围和算例。仅更新文档。 |
