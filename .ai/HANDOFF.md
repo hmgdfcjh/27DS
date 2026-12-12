@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-12 22:13 | Antigravity
+
+- **本次主题**：注册 27电赛四开关同步 Buck-Boost 全桥功率板 **`PWR-27FB`** 目录与实体台账，并从嘉立创EDA 导出 2 页原理图 PDF 归档。
+- **关键改动**：
+  - 经嘉立创EDA Bridge 定向连接 `27全桥功率板` 窗口，导出 2 页矢量 PDF（第 1 页 `PWR` + 第 2 页 `注意事项`）至 [SCH_27全桥功率板_2026-12-12.pdf](../docs/boards/PWR-27FB_27电赛全桥功率板/SCH_27全桥功率板_2026-12-12.pdf)，逐页目视校验排版清晰无重叠/无越界。
+  - 新增 [docs/boards/PWR-27FB_27电赛全桥功率板/README.md](../docs/boards/PWR-27FB_27电赛全桥功率板/README.md)（预留 `PWR-27FB-01`，状态「原理图已定版 / 待画 PCB 打板」），汇总核心架构、关键料号与 PCB/上电前安全红线。
+  - 同步更新 `docs/boards/README.md`、`docs/板卡编号数据库.txt`、`目录结构.md`、`.ai/STATE.md` 与 `.ai/TASKS.md`（`T-021`）。
+- **对话归档**：[PWR-27FB 全桥功率板建档与原理图 PDF 归档](logs/2026-12-12_09_antigravity_PWR-27FB全桥功率板建档与原理图PDF归档.md)
+
+---
+
 ## 2026-12-12 22:08 | Antigravity
 
 - **本次主题**：连接嘉立创EDA `27电赛主控_TI` 参考内嵌 `TI LaunchPad F28379D` 全量原理图，完成自研 176-pin TI F28379D 主控板 **`MCU-27TI`** 架构定案（`D-017`）、仓库板卡注册与完整核心外围设计报告归档。
