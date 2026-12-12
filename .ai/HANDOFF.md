@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-12 22:08 | Antigravity
+
+- **本次主题**：连接嘉立创EDA `27电赛主控_TI` 参考内嵌 `TI LaunchPad F28379D` 全量原理图，完成自研 176-pin TI F28379D 主控板 **`MCU-27TI`** 架构定案（`D-017`）、仓库板卡注册与完整核心外围设计报告归档。
+- **关键改动**：
+  - 新增板卡目录 [docs/boards/MCU-27TI_27电赛TI79D主控板/](../docs/boards/MCU-27TI_27电赛TI79D主控板/README.md)，归档板卡档案（状态「原理图设计中」，预留 `MCU-27TI-01`）与 [176-pin 核心外围电路设计报告](../docs/boards/MCU-27TI_27电赛TI79D主控板/设计报告_F28379D_176pin核心外围电路.md)。
+  - 核验立创官方库 `TMS320F28379DPTPT`（`C1339763`）精确 177 脚定义，标出头号红线：**`Pin 177 (EP)` 是 176-pin HLQFP 唯一数字地 `VSS`**；明确 10 颗 `VDD`、21 颗 `VDDIO`、`VDD3VFL (Pin 72)`、`VREGENZ (Pin 119)`、`VDDA/VSSA`、`VREFHI/VREFLO`、`VDDOSC/VSSOSC`、`X1/X2`、`XRS#`、`GPIO72/84`、`JTAG`、`SCIA (GPIO42/43)`、`LED (GPIO31/34)`、`FLT1/2` 与 `ERRORSTS (Pin 92)` 精确引脚号与选型编码。
+  - 同步更新 `docs/boards/README.md`、`docs/板卡编号数据库.txt`、`目录结构.md`、`.ai/DECISIONS.md`（`D-017`）、`.ai/TASKS.md`（`T-020`）与 `.ai/STATE.md`。
+- **踩坑与提醒**：
+  - 再次确认嘉立创EDA Bridge 禁止调用 `POST /eda-windows/select`（会导致 bridge 进程断开）；多窗口场景统一在 `POST /execute` 中直接传入 `windowId` 稳定可靠。
+  - 板载隔离 XDS100v2 回板后需通过 `FT_Prog` 刷写 `93LC56BT-I/OT` 模板，CCS 方可识别。
+- **对话归档**：[MCU-27TI 自研 79D 主控板建档与外围设计](logs/2026-12-12_08_antigravity_MCU-27TI自研79D主控板建档与外围设计.md)
+
+---
+
 ## 2026-12-12 21:13 | Codex
 
 第三轮原理图只读复查确认最低负载与输入去耦已补齐。严格 DRC 仅 U9/U10 属性警告，采购型号和编码一致。出图前整理说明越界和位号重叠。未改图、未上电。[复查记录](logs/2026-12-12_07_codex_全桥第三轮独立复查.md)
