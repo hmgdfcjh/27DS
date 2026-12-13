@@ -8,7 +8,7 @@
   - 时钟：`X1` 24 MHz 有源晶振接 `PF0`（**HSE Bypass 模式**，`PF1` 复用给 `ADC2_N`）
   - 调试与通信：SWD（`PA13/PA14/PG10-NRST`）；无线 DAPLink 接口 `H6`（SWD + `LPUART1: PB10 RX / PB11 TX` + 5V/GND）；无线串口 `U4` / 板载串口 `H4`（`USART3: PC10 TX / PC11 RX`）；`FDCAN1`（`PD0/PD1`）
   - 存储：`U5 W25Q128JVSIQ`（128 Mbit SPI1：`PA4 CS# / PA5 SCK / PB4 MISO / PB5 MOSI`）
-  - 人机交互：LED 状态灯低电平点亮（`LED_RUN=PE5`、`LED_ALM=PE4`、`LED_COM=PE3`）、蜂鸣器 `PE7`（高电平经 Q3 驱动）、独立按键 `KEY1~4`（`PE0/PE2/PE1/PE6`）、旋转编码器 `SW7`（`PB6/PB7/PD2`）、双 OLED `I2C1`（`PA15 SCL / PB9 SDA`）
+  - 人机交互：LED 状态灯低电平点亮（`LED_RUN=PE5`、`LED_ALM=PE4`、`LED_COM=PE3`）、有源蜂鸣器 `TMB12A05` 接 `PE7`（高电平经 `Q3` 驱动 `5V`）、方向按键（按 PCB 丝印：`UP=SW4/KEY2/PE2`、`DOWN=SW5/KEY3/PE1`、`LEFT=SW3/KEY1/PE0`、`RIGHT=SW6/KEY4/PE6`）、旋转编码器 `SW7`（`PB6/PB7/PD2`）、双 OLED `I2C1`（`PA15 SCL / PB9 SDA`）
   - 功率与采样接口：10 路互补 PWM（PWM1~5 HRTIM1、PWM6~8 TIM1、PWM9~10 TIM8）+ 10 路 `PWM_DIS`（高电平关断：`PD3/PD4/PD5/PD6/PD7/PD9/PD15/PF2/PF9/PF10`）+ 10 路差分 ADC（ADC1/2/4）
 - **总数量**：3 块（1 块已焊接，2 块未焊接）
 - **归档资料**：

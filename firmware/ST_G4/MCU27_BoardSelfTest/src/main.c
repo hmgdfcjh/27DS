@@ -31,24 +31,6 @@ static void delay_ms(uint32_t ms) {
     }
 }
 
-static void delay_us(uint32_t us) {
-    /* 基于 SysTick 倒计数，精度不受编译优化影响 */
-    uint32_t ticks_per_us = g_sysclk_hz / 1000000UL;
-    uint32_t load = SysTick->LOAD + 1UL;
-    uint32_t total = us * ticks_per_us;
-    uint32_t prev = SysTick->VAL;
-    uint32_t acc = 0;
-    while (acc < total) {
-        uint32_t cur = SysTick->VAL;
-        if (cur <= prev) {
-            acc += (prev - cur);
-        } else {
-            acc += (prev + (load - cur));
-        }
-        prev = cur;
-    }
-}
-
 static void busy_delay_cycles(uint32_t cycles) {
     while (cycles--) {
         __asm__ volatile ("nop");
@@ -88,30 +70,11 @@ static inline void led_alm(uint32_t on) { GPIOE->BSRR = on ? (1UL << (4 + 16)) :
 static inline void led_com(uint32_t on) { GPIOE->BSRR = on ? (1UL << (3 + 16)) : (1UL << 3); }
 static inline void buzz_set(uint32_t on) { GPIOE->BSRR = on ? (1UL << 7) : (1UL << (7 + 16)); }
 
-/* 双模蜂鸣：先直流高电平（驱动有源蜂鸣器），再 2.4 kHz 方波（驱动无源蜂鸣器），保证必响 */
-static void buzz_tone_2k4(uint32_t ms) {
-    uint32_t cycles = (ms * 2400UL) / 1000UL;
-    for (uint32_t i = 0; i < cycles; i++) {
-        buzz_set(1);
-        delay_us(208);
-        buzz_set(0);
-        delay_us(208);
-    }
+/* 有源蜂鸣器 TMB12A05 (5V 2.4kHz, PE7 高电平经 Q3 S8050 驱动) */
+static void buzz_beep_ms(uint32_t ms) {
+    buzz_set(1);
+    delay_ms(ms);
     buzz_set(0);
-}
-
-static void buzz_beep_dual(uint32_t dc_ms, uint32_t tone_ms) {
-    if (dc_ms > 0U) {
-        buzz_set(1);
-        delay_ms(dc_ms);
-        buzz_set(0);
-    }
-    if (dc_ms > 0U && tone_ms > 0U) {
-        delay_ms(20);
-    }
-    if (tone_ms > 0U) {
-        buzz_tone_2k4(tone_ms);
-    }
 }
 
 /* ---------- 轻量字符串格式化（用于 OLED 显示，零 libc 依赖） ---------- */
@@ -542,7 +505,17 @@ static void i2c1_selftest_and_oled_init(I2cResult *r) {
     }
 }
 
-/* ---------- 按键 KEY1~4 与编码器 SW7 (TIM4) ---------- */
+/* ---------- 按键 UP/DOWN/LEFT/RIGHT（对照 PCB 丝印）与编码器 SW7 (TIM4) ----------
+ * bit0 = UP    (SW4 / KEY2 / PE2)
+ * bit1 = DOWN  (SW5 / KEY3 / PE1)
+ * bit2 = LEFT  (SW3 / KEY1 / PE0)
+ * bit3 = RIGHT (SW6 / KEY4 / PE6)
+ */
+#define BTN_UP_BIT     (1U << 0)
+#define BTN_DOWN_BIT   (1U << 1)
+#define BTN_LEFT_BIT   (1U << 2)
+#define BTN_RIGHT_BIT  (1U << 3)
+
 typedef struct {
     uint8_t key_idle_mask;
     uint8_t enc_a_idle;
@@ -552,10 +525,10 @@ typedef struct {
 
 static uint8_t read_keys_raw(void) {
     uint8_t m = 0;
-    if (GPIOE->IDR & (1UL << 0)) m |= (1U << 0); /* KEY1: PE0 */
-    if (GPIOE->IDR & (1UL << 2)) m |= (1U << 1); /* KEY2: PE2 */
-    if (GPIOE->IDR & (1UL << 1)) m |= (1U << 2); /* KEY3: PE1 */
-    if (GPIOE->IDR & (1UL << 6)) m |= (1U << 3); /* KEY4: PE6 */
+    if (GPIOE->IDR & (1UL << 2)) m |= BTN_UP_BIT;    /* UP:    SW4 / PE2 */
+    if (GPIOE->IDR & (1UL << 1)) m |= BTN_DOWN_BIT;  /* DOWN:  SW5 / PE1 */
+    if (GPIOE->IDR & (1UL << 0)) m |= BTN_LEFT_BIT;  /* LEFT:  SW3 / PE0 */
+    if (GPIOE->IDR & (1UL << 6)) m |= BTN_RIGHT_BIT; /* RIGHT: SW6 / PE6 */
     return m;
 }
 
@@ -650,11 +623,11 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     } else {
         p = str_append(p, end, "--   ");
     }
-    p = str_append(p, end, " K:");
-    p = str_append(p, end, (keys_raw & (1U << 0)) ? "-" : "1");
-    p = str_append(p, end, (keys_raw & (1U << 1)) ? "-" : "2");
-    p = str_append(p, end, (keys_raw & (1U << 2)) ? "-" : "3");
-    p = str_append(p, end, (keys_raw & (1U << 3)) ? "-" : "4");
+    p = str_append(p, end, " B:");
+    p = str_append(p, end, (keys_raw & BTN_UP_BIT)    ? "-" : "U");
+    p = str_append(p, end, (keys_raw & BTN_DOWN_BIT)  ? "-" : "D");
+    p = str_append(p, end, (keys_raw & BTN_LEFT_BIT)  ? "-" : "L");
+    p = str_append(p, end, (keys_raw & BTN_RIGHT_BIT) ? "-" : "R");
     p = str_append(p, end, enc_key_raw ? " E:-" : " E:P");
     oled_draw_str(4, 0, line);
 
@@ -668,9 +641,9 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append(p, end, last_action);
     oled_draw_str(5, 0, line);
 
-    /* Row 6~7: 实体按键操作提示 */
-    oled_draw_str(6, 0, "K1:BEEP   K2:LED_SEQ");
-    oled_draw_str(7, 0, "K3:ZERO   K4:RETEST");
+    /* Row 6~7: 实体按键操作提示（与板面丝印 UP/DOWN/LEFT/RIGHT 一致） */
+    oled_draw_str(6, 0, "UP:BEEP   DOWN:ZERO");
+    oled_draw_str(7, 0, "LEFT:LED  RIGHT:TEST");
 
     for (uint8_t i = 0; i < i2c->oled_count; i++) {
         (void)oled_flush(i2c->oled_addrs[i]);
@@ -734,7 +707,7 @@ static void print_report(int hse_ok, uint32_t dis_mask, const AnalogResult *an,
     uart_puts(" OLED_ACTIVE="); uart_put_u32(i2c->oled_count);
     uart_puts("\n");
 
-    uart_puts("[INPUT] KEY1..4_IDLE=0x"); uart_put_hex(in->key_idle_mask, 1);
+    uart_puts("[INPUT] UDLR_IDLE=0x"); uart_put_hex(in->key_idle_mask, 1);
     uart_puts(in->key_idle_mask == 0xFU ? "(ALL_HIGH_PASS)" : "(LOW_DETECTED)");
     uart_puts(" ENC_A="); uart_put_u32(in->enc_a_idle);
     uart_puts(" ENC_B="); uart_put_u32(in->enc_b_idle);
@@ -742,7 +715,7 @@ static void print_report(int hse_ok, uint32_t dis_mask, const AnalogResult *an,
     uart_puts("\n");
 
     uart_puts("[SUM]   OVERALL="); uart_puts(all_pass ? "PASS" : "CHECK_WARN");
-    uart_puts(" | K1=BEEP K2=LED K3=ZERO K4=RETEST | CMD: r/b/l\n");
+    uart_puts(" | UP=BEEP DOWN=ZERO LEFT=LED RIGHT=TEST | CMD: r/b/l\n");
     uart_puts("=========================================================\n");
 }
 
@@ -837,10 +810,10 @@ int main(void) {
         if (ch == 'r' || ch == 'R') {
             print_report(hse_ok, dis_mask, &an, &fl, &i2c, &in, all_pass);
         } else if (ch == 'b' || ch == 'B') {
-            uart_puts("[CMD] Buzzer dual test (DC + 2.4kHz)\n");
+            uart_puts("[CMD] Buzzer test (80ms)\n");
             last_act = "BEEP";
             oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, prev_keys, prev_ekey, prev_cnt, last_act);
-            buzz_beep_dual(70, 70);
+            buzz_beep_ms(80);
         } else if (ch == 'l' || ch == 'L') {
             uart_puts("[CMD] LED sequence test\n");
             led_boot_sequence();
@@ -857,43 +830,42 @@ int main(void) {
 
         int need_refresh = (keys != prev_keys || ekey != prev_ekey || cnt != prev_cnt);
 
-        if (key_fall & (1U << 0)) {
-            /* KEY1: 双模蜂鸣测试（有源 DC + 无源 2.4kHz，按住时持续响） */
-            last_act = "K1:BZ";
-            uart_puts("[KEY1] Buzzer test (DC + 2.4kHz)\n");
+        if (key_fall & BTN_UP_BIT) {
+            /* UP (SW4/PE2): 蜂鸣器测试（按下响，按住持续响） */
+            last_act = "UP:BZ";
+            uart_puts("[UP] Buzzer ON\n");
             oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
-            buzz_beep_dual(80, 80);
-            while ((read_keys_raw() & (1U << 0)) == 0U) {
-                buzz_set(1);
-                delay_ms(40);
-                buzz_tone_2k4(40);
+            buzz_set(1);
+            delay_ms(80);
+            while ((read_keys_raw() & BTN_UP_BIT) == 0U) {
+                delay_ms(10);
             }
             buzz_set(0);
             keys = read_keys_raw();
             need_refresh = 1;
-        } else if (key_fall & (1U << 1)) {
-            /* KEY2: 三灯流水 + 短鸣 */
-            last_act = "K2:LD";
-            uart_puts("[KEY2] LED sequence + beep\n");
+        } else if (key_fall & BTN_DOWN_BIT) {
+            /* DOWN (SW5/PE1): 编码器计数清零 + 短鸣 */
+            TIM4->CNT = 0;
+            cnt = 0;
+            last_act = "DN:0";
+            uart_puts("[DOWN] Encoder zeroed\n");
             oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
-            buzz_beep_dual(40, 40);
+            buzz_beep_ms(50);
+            need_refresh = 1;
+        } else if (key_fall & BTN_LEFT_BIT) {
+            /* LEFT (SW3/PE0): 三灯流水 + 短鸣 */
+            last_act = "LT:LD";
+            uart_puts("[LEFT] LED sequence + beep\n");
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            buzz_beep_ms(50);
             led_boot_sequence();
             led_alm(all_pass ? 0U : 1U);
             need_refresh = 1;
-        } else if (key_fall & (1U << 2)) {
-            /* KEY3: 编码器计数清零 + 短鸣 */
-            TIM4->CNT = 0;
-            cnt = 0;
-            last_act = "K3:0";
-            uart_puts("[KEY3] Encoder zeroed\n");
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
-            buzz_beep_dual(40, 40);
-            need_refresh = 1;
-        } else if (key_fall & (1U << 3)) {
-            /* KEY4: 重新执行 ADC + W25Q128 + DIS + I2C1 自检并刷新 */
-            last_act = "K4:OK";
-            uart_puts("[KEY4] Re-running peripheral self-test...\n");
-            buzz_beep_dual(40, 40);
+        } else if (key_fall & BTN_RIGHT_BIT) {
+            /* RIGHT (SW6/PE6): 重新执行外设自检并刷新屏幕与串口 + 短鸣 */
+            last_act = "RT:OK";
+            uart_puts("[RIGHT] Re-running peripheral self-test...\n");
+            buzz_beep_ms(50);
             dis_mask = pwm_dis_init_and_check();
             adc1_selftest(&an);
             spi1_flash_selftest(&fl);
@@ -903,17 +875,17 @@ int main(void) {
             print_report(hse_ok, dis_mask, &an, &fl, &i2c, &in, all_pass);
             need_refresh = 1;
         } else if (ekey_fall) {
-            /* ENC_KEY: 编码器按键按下短鸣 */
+            /* ENC_KEY (SW7/PD2): 编码器按键按下短鸣 */
             last_act = "EC:BZ";
-            uart_puts("[ENC_KEY] Pressed\n");
+            uart_puts("[ENC] Pressed\n");
             oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
-            buzz_beep_dual(40, 40);
+            buzz_beep_ms(50);
             need_refresh = 1;
         }
 
         if (need_refresh) {
             if (cnt != prev_cnt && !key_fall && !ekey_fall) {
-                uart_puts("[EVT] KEY=0x"); uart_put_hex(keys, 1);
+                uart_puts("[EVT] UDLR=0x"); uart_put_hex(keys, 1);
                 uart_puts(" ENC_KEY="); uart_put_u32(ekey);
                 uart_puts(" ENC_CNT="); uart_put_i32((int32_t)cnt);
                 uart_puts("\n");

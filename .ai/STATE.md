@@ -7,6 +7,7 @@
 - **当前激活硬件平台**：`MCU-79D-01` + `SMP-27AD-03/04`（DC）+ KA6003P 和 DM3068 独立采样夹具。`PWR-26BB-01` 主回路断开。详见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)。
 - **当前目标**：实测 `BUCKCL4` 的两档输出电流保护，并验证 `60 V → 45 V`、`48 V` 软件过压和 `80%` 占空比越限保护。`200 Ω / 500 W` 为既有测试负载，大电流带载能力待核对。
 - **最近改动**：
+  - **[2026-12-13 23:57 | Antigravity]** 核对 [PCB_27main_V1.0_2026-12-08.pdf](../docs/boards/MCU-27_27电赛主控核心板/PCB_27main_V1.0_2026-12-08.pdf) 丝印与 BOM：将自检固件按键全部对齐板面丝印（`UP=SW4/PE2`、`DOWN=SW5/PE1`、`LEFT=SW3/PE0`、`RIGHT=SW6/PE6`），并确认 `BUZZER1` 为 `TMB12A05` 5 V 有源蜂鸣器（直接高电平驱动）；已重新编译烧录校验 `MCU-27-01`（`UDLR_IDLE=0xF`、`OLED_ACTIVE=1`、`OVERALL=PASS`）并同步板卡档案。
   - **[2026-12-13 23:52 | Antigravity]** 升级 [MCU27_BoardSelfTest](../firmware/ST_G4/MCU27_BoardSelfTest/README.md)（新增 `src/oled.c/.h` SSD1306/SH1106 通用 128×64 I2C1 驱动与双模蜂鸣）：已在 `MCU-27-01` 编译（Flash `11300 B`，0 错误 0 警告）并经无线 DAPLink 一键烧录校验，成功点亮 `0x3C` OLED 面板实时显示全部自检指标（`OLED_ACTIVE=1`），`KEY1` 支持有源/无源双模蜂鸣（按住持续响），`KEY2/3/4` 与编码器均已接入面板反馈，便于用户继续焊接并逐块验收 `MCU-27-02/03`。
   - **[2026-12-13 23:46 | Antigravity]** 定位并硬件根治 **`MCU-27-01`（V1.0）** 上电/复位必进 System ROM 的隐藏电路缺陷：P3 串口一键下载电路在 `U4` 空置时 `DTR` 上拉 `3.3 V`，复位拉低 `NRST` 会触发 `Q1 (S8050)` B-C 正偏反向放大拉低 `RTS` 并导通 `Q2 (S8550)` 经 `R13` 将 `BOOT0` 顶高。用户拆除 `R13` 后，保持出厂 `OPTR=0xFFEFF8AA` 实测冷启动 POR（`RCC_CSR=0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 稳定直启主 Flash，`COM4` 自动输出 `OVERALL=PASS` 且 `I2C1` 成功扫到外接 OLED **`0x3C`**。已更新 `MCU-27` 勘误文档（提醒 `02/03` 焊板时勿焊 `R13/Q2/Q1`）。
   - **[2026-12-13 23:28 | Antigravity]** 完成自画 G4 主控核心板 **`MCU-27-01`** 建档登记及首板外设自检：经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通并核验 `STM32G474VET6`（512 KiB Dual-bank、LQFP100、UID `00310030-55465008-2030334D`、`RDP=0xAA`、`VREFBUF=HIZ`）；新建并烧录校验零依赖裸机工程 [firmware/ST_G4/MCU27_BoardSelfTest](../firmware/ST_G4/MCU27_BoardSelfTest/README.md)（CMake/Ninja + `arm-none-eabi-gcc` + OpenOCD），经 `COM4 (LPUART1)` 实测全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3003 mV`（`REF2030`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`10 路 PWM_DIS` 全高（`0x3FF`）、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7113632`）、`I2C1` 上拉正常、`KEY1~4` 与编码器空闲全高及串口双向命令响应。已同步更新 `MCU-27` 板卡档案、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`firmware/README.md` 与 `目录结构.md`。未改动 `MCU-79D-01` 功率台架。详见[首板自检日志](logs/2026-12-13_08_antigravity_MCU-27-01建档与首板外设自检.md)。
@@ -125,4 +126,4 @@
 - **下一步**：
   1. **MCU-27TI** 已完成 T-022。PCB 阶段先核对连接器封装、板框孔位及跨域净空，再安排布局。
   2. 功率台架侧：待用户安排带载测试，先核对接线、电源设置及控制信号的实际关断电平，再分级验证电流保护与高压开关瞬态。
-- **更新人与时间**：Antigravity | 2026-12-13 23:52
+- **更新人与时间**：Antigravity | 2026-12-13 23:57
