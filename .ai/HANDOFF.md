@@ -8,9 +8,10 @@
 
 - 登记新焊接自画 G4 主控核心板为 **`MCU-27-01`**（`STM32G474VET6`，UID `00310030-55465008-2030334D`），经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通。
 - 新建裸机外设自检工程 `firmware/ST_G4/MCU27_BoardSelfTest/`（CMake + Ninja + ARM GCC 15.2.1 + OpenOCD）并实机烧录校验，经 `COM4 (LPUART1)` 实测全项 `PASS`：`24 MHz HSE Bypass → 170 MHz`、`VREF+ = 3003 mV`（`REF2030`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128 JEDEC = EF 40 18`、`I2C1` 上拉正常、`KEY1~4` / 编码器空闲全高及串口双向命令响应。
-- **两个实测踩坑记录**：
-  1. STM32G4 出厂空片首烧后，软复位及 `NRST` 仍停留在 System ROM（`0x1FFF5048`），需断电再上电（POR）清除空片锁存；调试期热跳转需先清 NVIC `ICER` 并切回 `HSI16` 再重配 PLL。
+- **三个实测踩坑与硬件勘误记录**：
+  1. **⚠️ `MCU-27` V1.0 P3 `Q1` 反向导通拉高 `BOOT0` 硬件 Bug（已根治）**：`U4` 空置时 `DTR` 经 `R7` 上拉 `3.3 V`，当 POR/按键/DAPLink/双向复位拉低 `NRST` 时，`Q1 (S8050)` B-C 正偏反向放大把 `RTS` 拉低并导通 `Q2 (S8550)` 经 `R13` 顶高 `BOOT0`，导致出厂 `OPTR=0xFFEFF8AA` 下每次复位必进 System ROM。用户拆除 `R13` 后，实测冷启动 POR（`0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 直启主 Flash，且 `I2C1` 成功扫到外接 OLED **`0x3C`**。后续焊 `MCU-27-02/03` 时请勿焊 `R13/Q2/Q1`（改版在 `NRST→R8` 串 `1N4148W` 防倒灌）。
   2. `KEY1~4` 并联 `100 nF` 滤波电容（`C25~C28`）且仅靠片内 `~40 kΩ` 上拉（$\tau \approx 4\text{ ms}$），初始化后须等待 `≥ 30 ms` 再采样空闲电平；GCC 15 在 `-O2 -nostdlib` 下需加 `-ffreestanding -fno-tree-loop-distribute-patterns` 防 `memset` 自递归优化。
+  3. 调试期若从 ROM 热跳转至主 Flash，须在入口清除 NVIC `ICER/ICPR` 并先切回 `HSI16` 再重配 PLL。
 - 同步更新 `MCU-27` 档案、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`firmware/README.md`、`目录结构.md` 与 `STATE.md`。详见[首板自检日志](logs/2026-12-13_08_antigravity_MCU-27-01建档与首板外设自检.md)。
 
 ---

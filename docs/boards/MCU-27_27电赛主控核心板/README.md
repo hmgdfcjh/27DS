@@ -15,17 +15,20 @@
   - 原理图：[SCH_Schematic1_2026-12-08.pdf](./SCH_Schematic1_2026-12-08.pdf)
   - PCB：[PCB_27main_V1.0_2026-12-08.pdf](./PCB_27main_V1.0_2026-12-08.pdf)
 
-## 首烧与安全红线（按原理图 P6）
+## 首烧与安全红线（按原理图 P6）与硬件勘误
 
-1. **空片/进 ROM 断功率**：空片自动进入 System ROM 时，ROM 会驱动或拉高 `PA9 (CN3-2)`、`PB14 (CN16-1)`、`PA6 (CN21-1)` 等引脚，首烧前务必断开所有功率驱动与有源采样输出。
-2. **外部 3.0 V 基准**：禁止开启内部 `VREFBUF`，保持 `ENVR=0, HIZ=1`。
-3. **USB-PD 下拉禁用**：上电初始化时先置位 `PWR_CR3.UCPD1_DBDIS = 1`，避免 PA9/PA10 影响 PB6（编码器）和 PB4（Flash MISO）。
-4. **SWO 关闭**：`PB3` 已分配给 `PWM9_PL`，仅使用 Serial Wire（`PA13/PA14`）。
+1. **⚠️ V1.0 硬件勘误（P3 串口复位 / ROM 烧录电路 `Q1` 反向导通陷阱）**：
+   - `U4` 空置时，`DTR` 经 `R7 (100 kΩ)` 上拉至 `3.3 V` 加在 `Q1 (S8050)` 基极；当上电 `C15` 充电、按键 `SW2`、DAPLink 拉 `NRST` 或 STM32G4 双向复位拉低 `NRST` 时，`Q1` 发生 B-C 正偏反向放大（Reverse-Active），反向拉低 `RTS` 并导通 `Q2 (S8550)` 经 `R13 (1 kΩ)` 把 `BOOT0 (PB8)` 瞬时顶高至 `~2.5–3.0 V`，导致**出厂 `OPTR=0xFFEFF8AA` 下所有上电/复位必进 System ROM**。
+   - **已验证根治方案**：拆掉 `R13 (1 kΩ)`（`MCU-27-01` 已实测拆除后 POR / `NRST` / `SYSRESETREQ` 均 100% 稳定直启主 Flash，且保留 `SW1` 按键进 ROM 与 `SW2` 复位功能）；后续焊接 `MCU-27-02/03` 时 `R13/Q2/Q1` 暂勿焊接（改版在 `NRST → R8` 间补串防倒灌二极管 `1N4148W`）。
+2. **空片/进 ROM 断功率**：空片或按键进入 System ROM 时，ROM 会驱动或拉高 `PA9 (CN3-2)`、`PB14 (CN16-1)`、`PA6 (CN21-1)` 等引脚，首烧前务必断开所有功率驱动与有源采样输出。
+3. **外部 3.0 V 基准**：禁止开启内部 `VREFBUF`，保持 `ENVR=0, HIZ=1`。
+4. **USB-PD 下拉禁用**：上电初始化时先置位 `PWR_CR3.UCPD1_DBDIS = 1`，避免 PA9/PA10 影响 PB6（编码器）和 PB4（Flash MISO）。
+5. **SWO 关闭**：`PB3` 已分配给 `PWM9_PL`，仅使用 Serial Wire（`PA13/PA14`）。
 
 ## 实体单板台账
 
 | 实体编号 | 状态 | 焊接/调试记录 |
 | :--- | :--- | :--- |
-| `MCU-27-01` | **已焊接（首板自检全项通过，可用）** | 2026-12-13 焊接完成并经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通；`DEV_ID=0x469`（Rev `0x2003`）、LQFP100、512 KiB Dual-bank Flash、UID `00310030-55465008-2030334D`、`RDP=0xAA`。已烧录校验 `firmware/ST_G4/MCU27_BoardSelfTest`，实测：`HSE 24MHz Bypass → 170MHz` PASS、`VREF+ = 3003 mV`（`VREFBUF=HIZ`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`10 路 PWM_DIS` 全高（`0x3FF`）、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7113632`）、`I2C1` 上拉正常、`KEY1~4` 与编码器空闲全高、`LPUART1 (COM4)` 双向收发正常。**首烧空片需重新断电上电一次以清除 G4 出厂空片锁存**。 |
+| `MCU-27-01` | **已焊接（首板自检全项通过，可用）** | 2026-12-13 焊接完成并经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通；`DEV_ID=0x469`（Rev `0x2003`）、LQFP100、512 KiB Dual-bank Flash、UID `00310030-55465008-2030334D`、`RDP=0xAA`、`OPTR=0xFFEFF8AA`。**已拆除 `R13 (1 kΩ)` 根治 P3 `Q1` 反向导通拉高 `BOOT0` 问题**，实测冷启动 POR（`RCC_CSR=0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 稳定直启主 Flash。自检固件 `firmware/ST_G4/MCU27_BoardSelfTest` 全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3003 mV`、`VDD_3V3 = 3302 mV`、片温 `25.3 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7113632`）、`I2C1` 扫到 OLED **`0x3C`**、`KEY1~4` 全高、`LPUART1 (COM4)` 双向正常。 |
 | `MCU-27-02` | 未焊接 | 预留编号 |
 | `MCU-27-03` | 未焊接 | 预留编号 |

@@ -7,6 +7,7 @@
 - **当前激活硬件平台**：`MCU-79D-01` + `SMP-27AD-03/04`（DC）+ KA6003P 和 DM3068 独立采样夹具。`PWR-26BB-01` 主回路断开。详见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)。
 - **当前目标**：实测 `BUCKCL4` 的两档输出电流保护，并验证 `60 V → 45 V`、`48 V` 软件过压和 `80%` 占空比越限保护。`200 Ω / 500 W` 为既有测试负载，大电流带载能力待核对。
 - **最近改动**：
+  - **[2026-12-13 23:46 | Antigravity]** 定位并硬件根治 **`MCU-27-01`（V1.0）** 上电/复位必进 System ROM 的隐藏电路缺陷：P3 串口一键下载电路在 `U4` 空置时 `DTR` 上拉 `3.3 V`，复位拉低 `NRST` 会触发 `Q1 (S8050)` B-C 正偏反向放大拉低 `RTS` 并导通 `Q2 (S8550)` 经 `R13` 将 `BOOT0` 顶高。用户拆除 `R13` 后，保持出厂 `OPTR=0xFFEFF8AA` 实测冷启动 POR（`RCC_CSR=0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 稳定直启主 Flash，`COM4` 自动输出 `OVERALL=PASS` 且 `I2C1` 成功扫到外接 OLED **`0x3C`**。已更新 `MCU-27` 勘误文档（提醒 `02/03` 焊板时勿焊 `R13/Q2/Q1`）。
   - **[2026-12-13 23:28 | Antigravity]** 完成自画 G4 主控核心板 **`MCU-27-01`** 建档登记及首板外设自检：经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通并核验 `STM32G474VET6`（512 KiB Dual-bank、LQFP100、UID `00310030-55465008-2030334D`、`RDP=0xAA`、`VREFBUF=HIZ`）；新建并烧录校验零依赖裸机工程 [firmware/ST_G4/MCU27_BoardSelfTest](../firmware/ST_G4/MCU27_BoardSelfTest/README.md)（CMake/Ninja + `arm-none-eabi-gcc` + OpenOCD），经 `COM4 (LPUART1)` 实测全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3003 mV`（`REF2030`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`10 路 PWM_DIS` 全高（`0x3FF`）、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7113632`）、`I2C1` 上拉正常、`KEY1~4` 与编码器空闲全高及串口双向命令响应。已同步更新 `MCU-27` 板卡档案、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`firmware/README.md` 与 `目录结构.md`。未改动 `MCU-79D-01` 功率台架。详见[首板自检日志](logs/2026-12-13_08_antigravity_MCU-27-01建档与首板外设自检.md)。
   - **[2026-12-13 20:41 | Codex]** 用户确认实物焊接 `C1/C8`，提交原理图、PCB 和波形。第三图下管关断约 `0.5 µs` 后出现尖峰。旧 BOM 的下管驱动去耦 `C13` 列为 `10 µF / 10 V`，相应驱动域名义约 `12 V`，需核对实装批次。已记录断电检查与低压复测顺序。[振铃排查](logs/2026-12-13_07_codex_79D_Buck下管振铃排查.md)
   - **[2026-12-13 17:36 | Codex]** 用户报告 79D Buck 下管约 `130 °C`。核对 `F28379D_BUCK_DualDC/buck.c` 和烧录档案，`BUCKCL4` 配置 `100 kHz`、每边沿 `500 ns` 死区。建议停机断开主回路，实测工况和温度测法待补。本轮未操作台架或修改固件。[热异常记录](logs/2026-12-13_06_codex_79D_Buck下管发热核对.md)
@@ -71,7 +72,7 @@
   - [2026-12-10 12:50 | Antigravity] 打通 DeepSeekHarness CLI 自动归档闭环并将目录树升级为 `目录结构.md`。
   - [2026-12-10 12:40 | Antigravity] 完成 T-003 全量硬件板卡编号、28 份 PDF 归档与 `docs/板卡编号数据库.txt`。
 - **已验证**：
-  - **【MCU-27-01 首板外设全项自检】**：ARM GCC `15.2.1` (`-Wall -Wextra -Werror`) 编译 0 错误 0 警告（Flash `6948 B`），OpenOCD 经无线 `Horco CMSIS-DAP v2` 烧录校验通过；`COM4 (LPUART1 115200 8N1)` 实测双向收发正常，回报 `OVERALL=PASS`：`HSE 24MHz Bypass → 170MHz`、`VREFBUF=0x02 (HIZ)`、`UCPD_DBDIS=1`、`VREF+ = 3003 mV`（`VREFINT_RAW=1660/CAL=1662`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`PWM1..10_DIS = 0x3FF`、`W25Q128 JEDEC = EF 40 18`（`SR1=0x00`, UID `E463D080E7113632`）、`I2C1 SCL/SDA = 1/1`、`KEY1..4 = 0xF`、`ENC_A/B/KEY = 1/1/1`。
+  - **【MCU-27-01 首板外设全项自检与冷启动验证】**：ARM GCC `15.2.1` (`-Wall -Wextra -Werror`) 编译 0 错误 0 警告（Flash `6948 B`），OpenOCD 经无线 `Horco CMSIS-DAP v2` 烧录校验通过；拆 `R13` 后保持出厂 `OPTR=0xFFEFF8AA`，实测冷启动 POR / `NRST` / `SYSRESETREQ` 均稳定自启主 Flash；`COM4 (LPUART1 115200 8N1)` 实测双向收发正常，回报 `OVERALL=PASS`：`HSE 24MHz Bypass → 170MHz`、`VREFBUF=0x02 (HIZ)`、`UCPD_DBDIS=1`、`VREF+ = 3003 mV`（`VREFINT_RAW=1660/CAL=1662`）、`VDD_3V3 = 3302 mV`、片温 `25.3 °C`、`PWM1..10_DIS = 0x3FF`、`W25Q128 JEDEC = EF 40 18`（`SR1=0x00`, UID `E463D080E7113632`）、`I2C1 SCL/SDA = 1/1` 且扫到外接 OLED **`0x3C`**、`KEY1..4 = 0xF`、`ENC_KEY = 1`。
   - **【DM40A 精密仪器 HMI 离线与视觉验收】**：`py_compile` 通过；模拟读数自动化测试覆盖单设备自动连接判定、DCV 180 点统计（`MIN/AVG/MAX/P-P`）、切档重置、电阻 `OL` 过载告警与趋势断口保持、DCI 琥珀色主题与清空统计；Win32 实窗截图验收深色电压态、深色过载 `OL` 态与浅色电流态排版与 `AVG` 浮标无遮挡。实机蓝牙连接待用户开启 DM40A 实测。
   - **【新版 HMI 上位机协议/联锁/视觉验收】**：`py_compile` 通过；模拟串口自动化测试覆盖 `BUCKCL4` 60V 输入 `45.0 V` 滑块上限、点击预设不误发串口指令、`V240`/`T300`/`R`/`S` 命令、多故障位锁存与复位、缺样禁用启用、开环 `BUCKDC1`、只读 `BOOSTDC1/2` 兼容及断开自动发送 `S`；Win32 实窗截图验收深色运行态、深色多故障锁存态及浅色开环态排版完整无裁切。实机 `COM18` 重连待用户关闭旧窗口后重启。
   - **【BUCKCL4 保护与实机识别】**：C2000 构建三种配置通过，模拟 ePWM/ADC 验证正负 `5 A` 连续三点和 `7 A` 单点关断，以及 `48 V` 过压与 `80%` 占空比保护。CPU1 Flash 校验通过，`COM18` 连续 8 帧 `BUCKCL4` 均为 `1000/1000`、已施加 `0.0%`、故障掩码 `0`。详见[电流保护和烧录记录](./logs/2026-12-11_18_codex_79D_BUCKCL4电流保护与烧录.md)。
@@ -104,7 +105,7 @@
   - **【协作基线】**：`T-001` ~ `T-005` 全部完成，双 CLI（Codex + DeepSeek）调度与自动日志归档均经实战验证。
   - **【源码防误杀核验】**：确认 `PFC_SinglePhaseACDC_F407VG/SYSTEM/DEBUG/serial_debug.c` 与 `.h` 已正确纳入 Git 跟踪，且 Keil/CubeIDE/CCS 编译产物均被有效过滤。
 - **待验证**：
-  - **【MCU-27-01 首板复核项】**：① 断电再上电（POR）一次以清除 STM32G4 出厂空片启动锁存，验证上电自启动 `LED_RUN` 2 Hz 闪烁与 `COM4` 自动输出；② 实操测试按键 `KEY1~4`、编码器 `SW7` 旋转/按下、串口发 `b` 测试蜂鸣器、`USART3 (H4/U4)` 与 `FDCAN1 (H5)` 通信、接 OLED 后核验 `I2C1` 扫描地址（`0x3C/0x3D`）及 10 路差分 ADC / 10 路互补 PWM 输出。
+  - **【MCU-27-01 后续外设复核项】**：实操测试按键 `KEY1~4`、编码器 `SW7` 旋转/按下、串口发 `b` 测试蜂鸣器、OLED 屏幕显示驱动、以及 `USART3 (H4/U4)`、`FDCAN1 (H5)` 与 10 路差分 ADC / 10 路互补 PWM 输出。
   - **【79D Buck 下管过热】**：用户报告约 `130 °C`，第三图下管关断约 `0.5 µs` 后振铃。待确认实际工况、探头参考点、第四图测点及实装 `C9/C13` 耐压。断电检查 `Q2`、`D3/R8/R9` 和供电去耦，确认后用合适探头在低压限流条件核对 `VGS`、驱动电源和实际死区。现有 `04` 电流保护只监测负载电流，不能覆盖桥臂直通电流。
   - **MCU-27TI / T-022**：跨页网络已核对。转 PCB 前核对两款 XH 的 2.50 mm 库脚距与实物。JP1/JP2 默认均开路，复核 USB 供电预算与隔离器掉电状态。S1 默认全 ON，检查 USB 断电时 TRSTn 实际电平。新板上电前核对 EP 接地、供电隔离、反灌和限流，先不接功率级验证 VDDOSC/VDD、VDDA/VREFHI 时序、独立启动及 12 路 DIS 默认关断。旧 Buck 固件使用 GPIO24，不能直接用于新板功率联调。
   - **【`MCU-27TI` 原理图绘制与首板前】**：嘉立创EDA `27电赛主控_TI / Board1` 已完成六页原理图；PCB 须严格保证 `Pin 177 (EP)` 阵列热过孔连地、隔离带净空与 `10×2.2 µF` 贴脚去耦；首板回板须先用 `FT_Prog` 刷写 `93LC56B` XDS100v2 模板并实测 `3.3 V → 1.2 V` 时序及 `3.000 V` VREFHI。
@@ -123,4 +124,4 @@
 - **下一步**：
   1. **MCU-27TI** 已完成 T-022。PCB 阶段先核对连接器封装、板框孔位及跨域净空，再安排布局。
   2. 功率台架侧：待用户安排带载测试，先核对接线、电源设置及控制信号的实际关断电平，再分级验证电流保护与高压开关瞬态。
-- **更新人与时间**：Antigravity | 2026-12-13 23:28
+- **更新人与时间**：Antigravity | 2026-12-13 23:46
