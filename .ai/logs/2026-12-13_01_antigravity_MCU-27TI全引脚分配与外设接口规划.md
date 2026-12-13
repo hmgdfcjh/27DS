@@ -9,6 +9,10 @@
 - **ADC 资源**：20 根模拟脚精确组成 **`9` 路 16-bit 硬件差分对**（ADC-A 3 路、ADC-B 2 路、ADC-C 1 路、ADC-D 2 路、共享 14/15 1 路，其中 7 路带 CMPSS 比较器），全部采用 `HX-XH2.54-2PZZ`（`P/N`）；余 `2` 根孤立单端脚（`ADCINC4/D4`，无 C5/D5 配对）引出为单端排针。
 - **人机交互**：完全对齐 `27主控板 P4` 电路（2×OLED 推荐 `I2CA GPIO32/33` + `I2CB GPIO40/41` 独立双总线免改地址并预留 `0 Ω` 兼容共用；EC11 接硬件 `eQEP2 GPIO24/25 + GPIO26`；4 按键 `GPIO48~51`；3 状态灯遵循 `D-007` 接 `GPIO31/34/35`；5V 蜂鸣器接 `GPIO27`）。
 
-## 3. 归档与下一步
-- 归档 [docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md](../../docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md)，同步更新 `MCU-27TI/README.md` 与 `.ai/STATE.md`。
-- 待用户确认 PWM 组数（全 12 组 vs 仅 8 组 HRPWM）及双 OLED 总线（独立双 I2C vs 共用单 I2C）后，立即在嘉立创EDA `27电赛主控_TI / Board1` 按 P1~P6 分页绘制原理图。
+## 3. 最终拍板与交接（2026-12-13 11:48）
+- 用户最终确认 3 项选型并指示交接 Codex（GPT）执行绘制：
+  1. **PWM 接口**：全 **12 组**（8 组 HRPWM + 4 组标准 ePWM，`HX-XH2.54-4PZZ`）。
+  2. **双 OLED 总线**：采用**独立双硬件 I2C**（`I2CA: GPIO32/33` + `I2CB: GPIO40/41`，两块 `0x78` 屏免改地址即插双显）。
+  3. **数字隔离器**：定案 **`ISO7240CDWR (C37709) + ISO7231CDWR (C124920)`**（沿用 LaunchPad 成熟方案控本）。
+- 已将全部定案写入 [设计报告_F28379D_176pin核心外围电路.md](../../docs/boards/MCU-27TI_27电赛TI79D主控板/设计报告_F28379D_176pin核心外围电路.md)、[引脚分配与接口规划.md](../../docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md)（含第 6 节 Codex 绘图交接清单）、`MCU-27TI/README.md`、`D-017`、`T-020/T-022`、`STATE.md` 与 `HANDOFF.md`。
+- 下一步由 **Codex（GPT）** 接手 `T-022` 在嘉立创EDA `27电赛主控_TI / Board1` 绘制 P1~P6 原理图并完成严格 DRC 与全网表验收。

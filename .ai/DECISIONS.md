@@ -142,9 +142,13 @@
   - **板卡注册**：型号编号 `MCU-27TI`（预留实体编号 `MCU-27TI-01`，目录 `docs/boards/MCU-27TI_27电赛TI79D主控板/`），核心芯片采用 **176-pin HLQFP PowerPAD `TMS320F28379DPTPT`（立创 `C1339763`）**。
   - **供电架构与时序**：板卡外部输入 `+5V`（`GND1` 域），采用 `+5V → +3V3 (Buck) → +1V2 (Buck)` 级联供电，天然保证 `VDDIO` 先于/同步于 `VDD` 上电；`VREGENZ (Pin 119)` 接 `VDDIO` 禁用内部稳压；`Pin 177 (EP)` 为 176-pin 封装唯一数字地 `VSS`，PCB 必须阵列热过孔并充分回流焊接。
   - **ADC 基准**：直接从板级 `+5V` 经磁珠 + π 型 RC/LC 抗串扰滤波得 `+5V_ANA`，驱动 `REF5030 (3.000 V) + 双 OPA350 + 0.1 Ω / 22 µF` 储能阻尼网络（驱动 `VREFHIA/C` 与 `VREFHIB/D`），取消 LaunchPad 的 `LMR62421` 升压电路。
-  - **时钟、复位、启动与仿真**：沿用 **`10 MHz` 无源晶振**（保证与 `MCU-79D` 及仓库既有固件 100% 时钟树兼容）、LaunchPad 复位（`2.2 kΩ + 100 nF + 按键`）、外接 3 位拨码开关（`GPIO72 / GPIO84 / TRST#`）、**板载隔离 `XDS100v2`**（`FT2232HQ + 93LC56B + ISO7240/ISO7231` 或 `ISO7740/ISO7731`，隔离 JTAG + 隔离 `SCIA GPIO42/43`）及跨隔离可选跳线（高压联调须拔掉）。
-  - **状态灯与特殊引脚**：沿用 `D-007` 约定（蓝灯 `GPIO31/Pin 66`、红灯 `GPIO34/Pin 70`，低电平点亮）；`FLT1 (Pin 73)` / `FLT2 (Pin 74)` 悬空，`ERRORSTS (Pin 92)` 排针引出。
-- **资料**：[MCU-27TI 板卡档案](../docs/boards/MCU-27TI_27电赛TI79D主控板/README.md) · [176-pin 核心外围设计报告](../docs/boards/MCU-27TI_27电赛TI79D主控板/设计报告_F28379D_176pin核心外围电路.md)
+  - **时钟、复位、启动与仿真**：沿用 **`10 MHz` 无源晶振**（保证与 `MCU-79D` 及仓库既有固件 100% 时钟树兼容）、LaunchPad 复位（`2.2 kΩ + 100 nF + 按键`）、外接 3 位拨码开关（`GPIO72 / GPIO84 / TRST#`）、**板载隔离 `XDS100v2`**（`FT2232HQ + 93LC56B + ISO7240CDWR (C37709) + ISO7231CDWR (C124920)`，沿用 LaunchPad 成熟方案控本；隔离 JTAG + 隔离 `SCIA GPIO42/43`）及跨隔离可选跳线（高压联调须拔掉）。
+  - **外设与全引脚接口（2026-12-13 用户最终拍板，对齐 `MCU-27` 线束规范）**：
+    - **全 12 组互补 PWM**：`ePWM1~8`（8 组 150 ps HRPWM，`GPIO0~15`）+ `ePWM9~12`（4 组 5 ns 标准 ePWM，`GPIO16~23`），独立 `DIS` 为 `GPIO73~83, GPIO86`，全部采用 `HX-XH2.54-4PZZ`（`1=PH, 2=PL, 3=GND, 4=DIS`，`33 Ω/10 kΩ` + `DIS` `10 kΩ` 上拉高关断）。
+    - **全 9 路 16-bit 差分 ADC + 2 路单端**：`HX-XH2.54-2PZZ` × 9（`1=P, 2=N`，`0 Ω + 1 nF DNP`）覆盖 ADC-A/B/C/D 四核，余留孤立 `ADCINC4/D4` 单独引出 1×3P 单端模拟排针。
+    - **人机交互**：2×OLED 采用**独立双硬件 I2C**（`I2CA: GPIO32/33` + `I2CB: GPIO40/41`，`2.54-1*4P 母座` `1=GND, 2=3V3, 3=SCL, 4=SDA`，两块 `0x78` 屏免改地址即插双显）；4×按键（`GPIO48~51`）；1×EC11 编码器（硬件 `eQEP2: GPIO24/25` + `GPIO26`）；3×状态灯（沿用 `D-007` 蓝 `GPIO31`、红 `GPIO34`、绿 `GPIO35`，低电平点亮，`680 Ω` 限流）；1×5V 蜂鸣器（`GPIO27` + `S8050`）；5V 电源输入/分电座对齐 `MCU-27 P1`（`2×PH2.0-4P + 2×2.54-4P`）。
+    - **全 GPIO 引出**：全部 97 个 GPIO（`GPIO0~94, 99, 133`）按物理四边引出至双排 `2.54 mm` 排针（已用 55 脚、尚余 42 路完全自由脚）；`FLT1 (Pin 73)` / `FLT2 (Pin 74)` 悬空，`ERRORSTS (Pin 92)` 排针引出。
+- **资料**：[MCU-27TI 板卡档案](../docs/boards/MCU-27TI_27电赛TI79D主控板/README.md) · [176-pin 核心外围设计报告](../docs/boards/MCU-27TI_27电赛TI79D主控板/设计报告_F28379D_176pin核心外围电路.md) · [全引脚分配与接口规划](../docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md)
 
 
 

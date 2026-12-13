@@ -4,12 +4,17 @@
 
 ---
 
-## 2026-12-13 11:42 | Antigravity
+## 2026-12-13 11:48 | Antigravity → 交接 Codex（GPT）
 
-- **本次主题**：对照 `MCU-27`（27主控板）6 页原理图接口标准，完成自研 TI 79D 主控板 **`MCU-27TI`** 全部 97 GPIO + 20 ADC 引脚零冲突分配与 6 页原理图规划。
-- **关键改动**：
-  - 新增 [docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md](../docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md)，同步更新 `MCU-27TI/README.md` 与 `.ai/STATE.md`。
-  - 核验确认 176-pin `TMS320F28379DPTPT` 可出 **12 组互补 ePWM**（8 组 HRPWM + 4 组标准 ePWM，配 `HX-XH2.54-4PZZ`）、**9 路 16-bit 硬件差分 ADC**（配 `HX-XH2.54-2PZZ`，另 2 路 `ADCINC4/D4` 引出单端排针）、2×OLED（推荐独立 `I2CA/I2CB` 预留 `0 Ω` 兼容共用）、4×按键、1×EC11（硬件 `eQEP2`）、3×状态灯（遵循 `D-007`）、1×蜂鸣器及全部 97 个 GPIO 引出（尚余 42 路自由脚）。
+- **本次主题**：完成自研 TI 79D 主控板 **`MCU-27TI`** 对齐 `MCU-27` 接口体系的全引脚零冲突分配、用户最终 3 项拍板定案，以及给 **Codex（GPT）** 的嘉立创EDA 绘图交接。
+- **最终定案要点（写入 `D-017` 与两份设计报告）**：
+  - **PWM**：全 **12 组** `HX-XH2.54-4PZZ`（`1=PH, 2=PL, 3=GND, 4=DIS`，8 组 150 ps HRPWM `GPIO0~15` + 4 组标准 ePWM `GPIO16~23`，独立 `DIS` 为 `GPIO73~83, GPIO86`）。
+  - **差分 ADC**：全 **9 路** 16-bit 硬件差分 `HX-XH2.54-2PZZ`（覆盖 ADC-A/B/C/D 4 核）+ 余留 `2` 路单端模拟脚（`ADCINC4/D4`）单独做 1×3P 排针。
+  - **人机交互**：2×OLED 采用**独立双硬件 I2C**（`I2CA: GPIO32/33` + `I2CB: GPIO40/41`，免改 `0x78` 地址即插双显）；4×按键（`GPIO48~51`）；1×EC11（硬件 `eQEP2: GPIO24/25` + `GPIO26`）；3×状态灯（`D-007`：`GPIO31/34/35`，低有效）；1×5V 蜂鸣器（`GPIO27` + `S8050`）；全 97 GPIO 双排排针引出（尚余 42 路自由脚）。
+  - **隔离芯片**：定案 **`ISO7240CDWR (C37709) + ISO7231CDWR (C124920)`**（控本且沿用 LaunchPad 成熟方案）。
+- **Codex（GPT）接手入口（`T-022`）**：
+  - 必读两份设计文档：[核心外围设计报告](../docs/boards/MCU-27TI_27电赛TI79D主控板/设计报告_F28379D_176pin核心外围电路.md) 与 [引脚分配与接口规划.md](../docs/boards/MCU-27TI_27电赛TI79D主控板/引脚分配与接口规划.md)（第 6 节含目标工程/Board UUID、Bridge API 避坑与验收标准）。
+  - **红线提醒**：勿动参考板 `TI LaunchPad F28379D`；Bridge 严禁调用 `POST /eda-windows/select`，统一在 `POST /execute` 传 `windowId`；`Pin 177 (EP)` 是 176-pin 唯一数字地 `VSS`。
 - **对话归档**：[MCU-27TI 全引脚分配与外设接口规划](logs/2026-12-13_01_antigravity_MCU-27TI全引脚分配与外设接口规划.md)
 
 ---
