@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-13 23:28 | Antigravity | MCU-27-01 建档登记与首板外设自检全项通过
+
+- 登记新焊接自画 G4 主控核心板为 **`MCU-27-01`**（`STM32G474VET6`，UID `00310030-55465008-2030334D`），经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通。
+- 新建裸机外设自检工程 `firmware/ST_G4/MCU27_BoardSelfTest/`（CMake + Ninja + ARM GCC 15.2.1 + OpenOCD）并实机烧录校验，经 `COM4 (LPUART1)` 实测全项 `PASS`：`24 MHz HSE Bypass → 170 MHz`、`VREF+ = 3003 mV`（`REF2030`）、`VDD_3V3 = 3304 mV`、片温 `25.3 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128 JEDEC = EF 40 18`、`I2C1` 上拉正常、`KEY1~4` / 编码器空闲全高及串口双向命令响应。
+- **两个实测踩坑记录**：
+  1. STM32G4 出厂空片首烧后，软复位及 `NRST` 仍停留在 System ROM（`0x1FFF5048`），需断电再上电（POR）清除空片锁存；调试期热跳转需先清 NVIC `ICER` 并切回 `HSI16` 再重配 PLL。
+  2. `KEY1~4` 并联 `100 nF` 滤波电容（`C25~C28`）且仅靠片内 `~40 kΩ` 上拉（$\tau \approx 4\text{ ms}$），初始化后须等待 `≥ 30 ms` 再采样空闲电平；GCC 15 在 `-O2 -nostdlib` 下需加 `-ffreestanding -fno-tree-loop-distribute-patterns` 防 `memset` 自递归优化。
+- 同步更新 `MCU-27` 档案、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`firmware/README.md`、`目录结构.md` 与 `STATE.md`。详见[首板自检日志](logs/2026-12-13_08_antigravity_MCU-27-01建档与首板外设自检.md)。
+
+---
+
 ## 2026-12-13 20:41 | Codex | 79D Buck 下管振铃排查
 
 - 第三图尖峰位于下管关断约 `0.5 µs` 后，优先区分换流耦合、源极回路电感和探头拾噪。旧 BOM 的 `C9/C13` 额定 `10 V`，`C13` 在约 `12 V` 驱动支路，实装需核对。用户确认 `C1/C8` 已焊。已记录静态器件检查和低压复测顺序，未操作台架。见[排查记录](logs/2026-12-13_07_codex_79D_Buck下管振铃排查.md)。

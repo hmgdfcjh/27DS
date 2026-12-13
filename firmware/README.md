@@ -6,7 +6,7 @@
 
 ---
 
-## 固件工程总表（共 12 个，10 个 `ST_F4` 和 2 个 `TI_79D`）
+## 固件工程总表（共 13 个，10 个 `ST_F4`、1 个 `ST_G4` 和 2 个 `TI_79D`）
 
 ### 1. STM32F4 平台（`ST_F4/`，共 10 个工程）
 
@@ -32,8 +32,11 @@
 | `TI_79D/F28379D_DC_AC_DiffSample` | `TMS320F28379D` | TI CCS 7.1 (DriverLib) + XDS100v2 | 双采样板 16-bit 差分同步采样（10kHz 定时中断、ADCA/B 测 AC + ADCD 测 DC，100ms 窗口算 RMS/功率）+ 5 页 OLED + GPIO95 继电器 + SCIA 115200 遥测 | `F28379D_OLED_Monitor.pyw`、`启动上位机.bat`、`flash_xds100v2.ps1`、`sample_ac_point.ps1`、`sample_ac_dm3068.ps1` | `MCU-79D-01` + `SMP-27AD-01`(AC) + `SMP-27AD-03`(DC) + `PSU-26V14/15` |
 | [TI_79D/F28379D_BUCK_DualDC](./TI_79D/F28379D_BUCK_DualDC/README.md) | `TMS320F28379D` | CCS (C2000 CGT 25.11.1.LTS) + XDS100v2 | **Buck 开环 + `60 V → 45 V` 输出电压闭环（`BUCKCL4`）与双 DC 16 位差分采样**：`100 kHz` 互补 PWM（`500 ns` 死区）、输入前馈 + PI 闭环、`5 A / 7 A` 过流及 `48 V` 过压保护（原 `F28379D_BOOST_DualDC` 更名） | `start_monitor.bat`、`monitor.pyw`（精密仪器 HMI 基准实现） | `MCU-79D-01` + `PWR-26BB-01` + `SMP-27AD-03/04` |
 
-### 3. STM32G4 平台（`ST_G4/`）
-- 目前为空目录，预留给后续 STM32G4 平台工程。
+### 3. STM32G4 平台（`ST_G4/`，共 1 个工程）
+
+| 工程路径（相对 `firmware/`） | 目标芯片 | 工具链 | 核心功能与拓扑简述 | 工程自带上位机 / 辅助脚本 | 关联参考板卡 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [ST_G4/MCU27_BoardSelfTest](./ST_G4/MCU27_BoardSelfTest/README.md) | `STM32G474VET6` | ARM GCC (`CMake + Ninja`) + OpenOCD (CMSIS-DAP) | **MCU-27 首板外设自检固件**：24 MHz HSE Bypass → 170 MHz PLL、外部 3.0 V `REF2030` 核验与 `3V3`/温度 ADC 采样、10 路 `PWM_DIS` 安全高电平回读、`SPI1` `W25Q128` JEDEC/UID、`I2C1` 上拉与扫描、`KEY1~4` + `TIM4` 编码器及 `LPUART1` 无线 DAPLink 串口双向诊断 | `build_and_flash.ps1` | `MCU-27-01` |
 
 ---
 
