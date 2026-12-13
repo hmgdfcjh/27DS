@@ -21,6 +21,7 @@ set(CPU_FLAGS
 add_executable(${PROJECT_NAME}.elf
     startup_stm32g474.s
     src/main.c
+    src/oled.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE src)

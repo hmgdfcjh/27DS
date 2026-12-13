@@ -12,6 +12,7 @@
   1. **⚠️ `MCU-27` V1.0 P3 `Q1` 反向导通拉高 `BOOT0` 硬件 Bug（已根治）**：`U4` 空置时 `DTR` 经 `R7` 上拉 `3.3 V`，当 POR/按键/DAPLink/双向复位拉低 `NRST` 时，`Q1 (S8050)` B-C 正偏反向放大把 `RTS` 拉低并导通 `Q2 (S8550)` 经 `R13` 顶高 `BOOT0`，导致出厂 `OPTR=0xFFEFF8AA` 下每次复位必进 System ROM。用户拆除 `R13` 后，实测冷启动 POR（`0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 直启主 Flash，且 `I2C1` 成功扫到外接 OLED **`0x3C`**。后续焊 `MCU-27-02/03` 时请勿焊 `R13/Q2/Q1`（改版在 `NRST→R8` 串 `1N4148W` 防倒灌）。
   2. `KEY1~4` 并联 `100 nF` 滤波电容（`C25~C28`）且仅靠片内 `~40 kΩ` 上拉（$\tau \approx 4\text{ ms}$），初始化后须等待 `≥ 30 ms` 再采样空闲电平；GCC 15 在 `-O2 -nostdlib` 下需加 `-ffreestanding -fno-tree-loop-distribute-patterns` 防 `memset` 自递归优化。
   3. 调试期若从 ROM 热跳转至主 Flash，须在入口清除 NVIC `ICER/ICPR` 并先切回 `HSI16` 再重配 PLL。
+- 新增 `src/oled.c/.h`（兼容 SSD1306/SH1106）与实体按键/双模蜂鸣器交互：`MCU-27-01` 实机点亮 `0x3C` OLED（`OLED_ACTIVE=1`），`KEY1` 触发直流 + `2.4 kHz` 双模蜂鸣，`KEY2~4` 及 `SW7` 编码器实时刷新屏幕，可直接复用验收后续焊好的 `MCU-27-02/03`。
 - 同步更新 `MCU-27` 档案、`docs/boards/README.md`、`docs/板卡编号数据库.txt`、`firmware/README.md`、`目录结构.md` 与 `STATE.md`。详见[首板自检日志](logs/2026-12-13_08_antigravity_MCU-27-01建档与首板外设自检.md)。
 
 ---
