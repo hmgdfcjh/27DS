@@ -10,7 +10,7 @@
   - 存储：`U5 W25Q128JVSIQ`（128 Mbit SPI1：`PA4 CS# / PA5 SCK / PB4 MISO / PB5 MOSI`）
   - 人机交互：LED 状态灯低电平点亮（`LED_RUN=PE5`、`LED_ALM=PE4`、`LED_COM=PE3`）、有源蜂鸣器 `TMB12A05` 接 `PE7`（高电平经 `Q3` 驱动 `5V`）、方向按键（按 PCB 丝印：`UP=SW4/KEY2/PE2`、`DOWN=SW5/KEY3/PE1`、`LEFT=SW3/KEY1/PE0`、`RIGHT=SW6/KEY4/PE6`）、旋转编码器 `SW7`（`PB6/PB7/PD2`）、双 OLED `I2C1`（`PA15 SCL / PB9 SDA`）
   - 功率与采样接口：10 路互补 PWM（PWM1~5 HRTIM1、PWM6~8 TIM1、PWM9~10 TIM8）+ 10 路 `PWM_DIS`（高电平关断：`PD3/PD4/PD5/PD6/PD7/PD9/PD15/PF2/PF9/PF10`）+ 10 路差分 ADC（ADC1/2/4）
-- **总数量**：3 块（2 块已焊接验收通过，1 块未焊接）
+- **总数量**：3 块（**全部 3 块已焊接并验收通过**）
 - **归档资料**：
   - 原理图：[SCH_Schematic1_2026-12-08.pdf](./SCH_Schematic1_2026-12-08.pdf)
   - PCB：[PCB_27main_V1.0_2026-12-08.pdf](./PCB_27main_V1.0_2026-12-08.pdf)
@@ -31,4 +31,4 @@
 | :--- | :--- | :--- |
 | `MCU-27-01` | **已焊接（首板自检全项通过，可用）** | 2026-12-13 焊接完成并经无线 DAPLink（`Horco CMSIS-DAP v2 / COM4`）SWD 一次连通；`DEV_ID=0x469`（Rev `0x2003`）、LQFP100、512 KiB Dual-bank Flash、UID `00310030-55465008-2030334D`、`RDP=0xAA`、`OPTR=0xFFEFF8AA`。**已拆除 `R13 (1 kΩ)` 根治 P3 `Q1` 反向导通拉高 `BOOT0` 问题**，实测冷启动 POR（`RCC_CSR=0x0C000000`）、硬复位 `NRST`（`0x04000000`）与软复位（`0x14000000`）均 100% 稳定直启主 Flash。自检固件 `firmware/ST_G4/MCU27_BoardSelfTest` 全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3003 mV`、`VDD_3V3 = 3302 mV`、片温 `25.3 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7113632`）、`I2C1` 扫到 OLED **`0x3C`**、`KEY1~4` 全高、`LPUART1 (COM4)` 双向正常。 |
 | `MCU-27-02` | **已焊接（首板自检全项通过，可用）** | 2026-12-13 焊接完成（未焊 `R13`，出厂空片首烧一次直启主 Flash，无需断电重上电），UID `00470031-55465008-2030334D`、`OPTR=0xFFEFF8AA`。`MCU27_BoardSelfTest` 全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3003 mV`、`VDD_3V3 = 3319 mV`、片温 `25.0 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E7495633`）、`I2C1` 点亮 OLED `0x3C`、`UDLR=0xF`、`COM4` 正常。 |
-| `MCU-27-03` | 未焊接 | 预留编号 |
+| `MCU-27-03` | **已焊接（首板自检全项通过，可用）** | 2026-12-14 焊接完成（未焊 `R13`，出厂空片首烧一次直启主 Flash），UID `00320031-55465008-2030334D`、`OPTR=0xFFEFF8AA`。`MCU27_BoardSelfTest` 全项 `PASS`：`HSE 24MHz Bypass → 170MHz`、`VREF+ = 3007 mV`、`VDD_3V3 = 3315 mV`、片温 `27.1 °C`、`10 路 PWM_DIS = 0x3FF`、`W25Q128` JEDEC=`EF 40 18`（UID `E463D080E70F3632`）、`I2C1` 点亮 OLED `0x3C`、`UDLR=0xF`、`COM4` 正常。 |

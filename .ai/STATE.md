@@ -7,6 +7,7 @@
 - **当前激活硬件平台**：`MCU-79D-01` + `SMP-27AD-03/04`（DC）+ KA6003P 和 DM3068 独立采样夹具。`PWR-26BB-01` 主回路断开。详见 [HARDWARE_PROFILES.md](../docs/HARDWARE_PROFILES.md)。
 - **当前目标**：实测 `BUCKCL4` 的两档输出电流保护，并验证 `60 V → 45 V`、`48 V` 软件过压和 `80%` 占空比越限保护。`200 Ω / 500 W` 为既有测试负载，大电流带载能力待核对。
 - **最近改动**：
+  - **[2026-12-14 00:04 | Antigravity]** 完成第三块 G4 核心板 **`MCU-27-03`** 首烧验收与登记（未焊 `R13`，空片一次直启主 Flash，UID `00320031-55465008-2030334D`）：`MCU27_BoardSelfTest` 实测全项 `PASS`（`170 MHz`、`VREF+ = 3007 mV`、`VDD_3V3 = 3315 mV`、`27.1 °C`、`PWM1..10_DIS = 0x3FF`、`W25Q128 EF 40 18` UID `E463D080E70F3632`、`OLED 0x3C` 点亮、`UDLR = 0xF`）。至此 **`MCU-27-01 ~ 03` 全部 3 块自画 G4 主控板一次性焊接并外设自检全通**！
   - **[2026-12-13 23:59 | Antigravity]** 完成第二块 G4 核心板 **`MCU-27-02`** 首烧验收与登记（未焊 `R13`，空片一次烧录直启主 Flash，UID `00470031-55465008-2030334D`）：`MCU27_BoardSelfTest` 实测全项 `PASS`（`170 MHz`、`VREF+ = 3003 mV`、`VDD_3V3 = 3319 mV`、`25.0 °C`、`PWM1..10_DIS = 0x3FF`、`W25Q128 EF 40 18` UID `E463D080E7495633`、`OLED 0x3C` 点亮、`UDLR = 0xF`），同步更新板卡档案与数据库。
   - **[2026-12-13 23:57 | Antigravity]** 核对 [PCB_27main_V1.0_2026-12-08.pdf](../docs/boards/MCU-27_27电赛主控核心板/PCB_27main_V1.0_2026-12-08.pdf) 丝印与 BOM：将自检固件按键全部对齐板面丝印（`UP=SW4/PE2`、`DOWN=SW5/PE1`、`LEFT=SW3/PE0`、`RIGHT=SW6/PE6`），并确认 `BUZZER1` 为 `TMB12A05` 5 V 有源蜂鸣器（直接高电平驱动）；已重新编译烧录校验 `MCU-27-01`（`UDLR_IDLE=0xF`、`OLED_ACTIVE=1`、`OVERALL=PASS`）并同步板卡档案。
   - **[2026-12-13 23:52 | Antigravity]** 升级 [MCU27_BoardSelfTest](../firmware/ST_G4/MCU27_BoardSelfTest/README.md)（新增 `src/oled.c/.h` SSD1306/SH1106 通用 128×64 I2C1 驱动与双模蜂鸣）：已在 `MCU-27-01` 编译（Flash `11300 B`，0 错误 0 警告）并经无线 DAPLink 一键烧录校验，成功点亮 `0x3C` OLED 面板实时显示全部自检指标（`OLED_ACTIVE=1`），`KEY1` 支持有源/无源双模蜂鸣（按住持续响），`KEY2/3/4` 与编码器均已接入面板反馈，便于用户继续焊接并逐块验收 `MCU-27-02/03`。
@@ -127,4 +128,4 @@
 - **下一步**：
   1. **MCU-27TI** 已完成 T-022。PCB 阶段先核对连接器封装、板框孔位及跨域净空，再安排布局。
   2. 功率台架侧：待用户安排带载测试，先核对接线、电源设置及控制信号的实际关断电平，再分级验证电流保护与高压开关瞬态。
-- **更新人与时间**：Antigravity | 2026-12-13 23:59
+- **更新人与时间**：Antigravity | 2026-12-14 00:04
