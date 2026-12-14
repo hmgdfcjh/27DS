@@ -563,26 +563,165 @@ static void inputs_and_encoder_init(InputResult *r) {
     TIM4->CR1 = 1UL;
 }
 
-/* ---------- 刷新 OLED 面板 ---------- */
-static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogResult *an,
-                                  const FlashResult *fl, const I2cResult *i2c, int all_pass,
-                                  uint8_t keys_raw, uint8_t enc_key_raw, int16_t enc_cnt,
-                                  const char *last_action) {
-    if (i2c->oled_count == 0U) {
-        return;
-    }
+/* ---------- 刷新 OLED 面板（双屏分屏 / 单屏自动回退） ---------- */
+static void oled_render_screen1_hw(uint8_t addr7, int hse_ok, uint32_t dis_mask,
+                                   const AnalogResult *an, const FlashResult *fl,
+                                   const I2cResult *i2c, int all_pass) {
+    char line[24];
+    char *p;
+    char *end = line + 21;
+    const uint32_t *uid = (const uint32_t *)UID_BASE_ADDR;
 
+    oled_clear();
+
+    /* Row 0: 屏 1 标题 + PASS/WARN 反白徽章 */
+    p = line;
+    p = str_append(p, end, "OLED1 0x");
+    p = str_append_hex(p, end, addr7, 2);
+    oled_draw_str(0, 0, line);
+    oled_draw_str_inv(0, 15, all_pass ? " PASS " : " WARN ");
+
+    /* Row 1: 分隔线 */
+    oled_draw_str(1, 0, "---------------------");
+
+    /* Row 2: 时钟 + 芯片温度 */
+    p = line;
+    p = str_append(p, end, "CLK:");
+    p = str_append_u32(p, end, g_sysclk_hz / 1000000UL);
+    p = str_append(p, end, hse_ok ? "MHz  T:" : "M*   T:");
+    p = str_append_i32(p, end, an->temp_c_x10 / 10);
+    p = str_append(p, end, ".");
+    p = str_append_u32(p, end, (uint32_t)((an->temp_c_x10 < 0 ? -an->temp_c_x10 : an->temp_c_x10) % 10));
+    p = str_append(p, end, "C");
+    oled_draw_str(2, 0, line);
+
+    /* Row 3: 外部基准 REF2030 + 3.3V 轨压 */
+    p = line;
+    p = str_append(p, end, "REF:");
+    p = str_append_u32(p, end, an->vref_plus_mv);
+    p = str_append(p, end, "mV 3V3:");
+    p = str_append_u32(p, end, an->vdd_3v3_mv);
+    oled_draw_str(3, 0, line);
+
+    /* Row 4: 10路 DIS 状态 */
+    p = line;
+    p = str_append(p, end, "DIS:0x");
+    p = str_append_hex(p, end, dis_mask, 3);
+    p = str_append(p, end, dis_mask == 0x3FFU ? " (10/10 HI)" : " (ERR!)");
+    oled_draw_str(4, 0, line);
+
+    /* Row 5: W25Q128 Flash JEDEC */
+    p = line;
+    p = str_append(p, end, "W25Q:");
+    p = str_append_hex(p, end, fl->jedec[0], 2);
+    p = str_append_hex(p, end, fl->jedec[1], 2);
+    p = str_append_hex(p, end, fl->jedec[2], 2);
+    p = str_append(p, end, fl->ok ? " [OK]" : " [ERR]");
+    oled_draw_str(5, 0, line);
+
+    /* Row 6: 芯片 UID 前 8 位（便于区分 01/02/03 板） */
+    p = line;
+    p = str_append(p, end, "UID:");
+    p = str_append_hex(p, end, uid[0], 8);
+    p = str_append(p, end, "  G474");
+    oled_draw_str(6, 0, line);
+
+    /* Row 7: 双 OLED 总线地址指示 */
+    p = line;
+    p = str_append(p, end, "I2C1:0x");
+    p = str_append_hex(p, end, i2c->oled_addrs[0], 2);
+    p = str_append(p, end, "+0x");
+    p = str_append_hex(p, end, i2c->oled_addrs[1], 2);
+    p = str_append(p, end, " DUAL");
+    oled_draw_str(7, 0, line);
+
+    (void)oled_flush(addr7);
+}
+
+static void oled_render_screen2_hmi(uint8_t addr7, uint8_t keys_raw, uint8_t enc_key_raw,
+                                    int16_t enc_cnt, const char *last_action) {
     char line[24];
     char *p;
     char *end = line + 21;
 
     oled_clear();
 
-    /* Row 0: 标题 + PASS/WARN 反白徽章 */
+    /* Row 0: 屏 2 标题 + HMI 反白徽章 */
+    p = line;
+    p = str_append(p, end, "OLED2 0x");
+    p = str_append_hex(p, end, addr7, 2);
+    oled_draw_str(0, 0, line);
+    oled_draw_str_inv(0, 15, " HMI  ");
+
+    /* Row 1: 分隔线 */
+    oled_draw_str(1, 0, "---------------------");
+
+    /* Row 2: 方向键实时状态 */
+    p = line;
+    p = str_append(p, end, "U:");
+    p = str_append(p, end, (keys_raw & BTN_UP_BIT)    ? "-" : "1");
+    p = str_append(p, end, "  D:");
+    p = str_append(p, end, (keys_raw & BTN_DOWN_BIT)  ? "-" : "1");
+    p = str_append(p, end, "  L:");
+    p = str_append(p, end, (keys_raw & BTN_LEFT_BIT)  ? "-" : "1");
+    p = str_append(p, end, "  R:");
+    p = str_append(p, end, (keys_raw & BTN_RIGHT_BIT) ? "-" : "1");
+    oled_draw_str(2, 0, line);
+
+    /* Row 3: 编码器按键 + 最近动作 */
+    p = line;
+    p = str_append(p, end, "ENC_K:");
+    p = str_append(p, end, enc_key_raw ? "-" : "1");
+    p = str_append(p, end, "  ACT:");
+    p = str_append(p, end, last_action);
+    oled_draw_str(3, 0, line);
+
+    /* Row 4: 编码器档位(CNT/2) 与原始计数 */
+    p = line;
+    p = str_append(p, end, "ENC:");
+    p = str_append_i32(p, end, (int32_t)(enc_cnt / 2));
+    p = str_append(p, end, "  (RAW:");
+    p = str_append_i32(p, end, (int32_t)enc_cnt);
+    p = str_append(p, end, ")");
+    oled_draw_str(4, 0, line);
+
+    /* Row 5: 分隔线 */
+    oled_draw_str(5, 0, "---------------------");
+
+    /* Row 6~7: 实体按键操作提示 */
+    oled_draw_str(6, 0, "UP:BEEP   DOWN:ZERO");
+    oled_draw_str(7, 0, "LEFT:LED  RIGHT:TEST");
+
+    (void)oled_flush(addr7);
+}
+
+static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogResult *an,
+                                  const FlashResult *fl, const I2cResult *i2c, int all_pass,
+                                  uint8_t keys_raw, uint8_t enc_key_raw, int16_t enc_cnt,
+                                  const char *last_action, int update_hw_screen) {
+    if (i2c->oled_count == 0U) {
+        return;
+    }
+
+    if (i2c->oled_count >= 2U) {
+        /* 双 OLED 独立分屏：屏 1 (0x3C) 显硬件体检，屏 2 (0x3D) 显按键/编码器交互 */
+        if (update_hw_screen) {
+            oled_render_screen1_hw(i2c->oled_addrs[0], hse_ok, dis_mask, an, fl, i2c, all_pass);
+        }
+        oled_render_screen2_hmi(i2c->oled_addrs[1], keys_raw, enc_key_raw, enc_cnt, last_action);
+        return;
+    }
+
+    /* 单 OLED 回退模式：浓缩显示全部信息 */
+    char line[24];
+    char *p;
+    char *end = line + 21;
+
+    oled_clear();
+
     oled_draw_str(0, 0, "MCU-27 TEST  ");
     oled_draw_str_inv(0, 14, all_pass ? " PASS " : " WARN ");
 
-    /* Row 1: 时钟 + 芯片温度 */
     p = line;
     p = str_append(p, end, "CLK:");
     p = str_append_u32(p, end, g_sysclk_hz / 1000000UL);
@@ -593,7 +732,6 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append(p, end, "C");
     oled_draw_str(1, 0, line);
 
-    /* Row 2: 外部基准 REF2030 + 3.3V 轨压 */
     p = line;
     p = str_append(p, end, "REF:");
     p = str_append_u32(p, end, an->vref_plus_mv);
@@ -601,7 +739,6 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append_u32(p, end, an->vdd_3v3_mv);
     oled_draw_str(2, 0, line);
 
-    /* Row 3: 10路 DIS + W25Q128 */
     p = line;
     p = str_append(p, end, "DIS:");
     p = str_append_hex(p, end, dis_mask, 3);
@@ -609,21 +746,10 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append(p, end, fl->ok ? "OK" : "FAIL");
     oled_draw_str(3, 0, line);
 
-    /* Row 4: I2C地址 + 实时按键状态 */
     p = line;
     p = str_append(p, end, "I2C:");
-    if (i2c->oled_count > 0U) {
-        p = str_append_hex(p, end, i2c->oled_addrs[0], 2);
-        if (i2c->oled_count > 1U) {
-            p = str_append(p, end, "/");
-            p = str_append_hex(p, end, i2c->oled_addrs[1], 2);
-        } else {
-            p = str_append(p, end, "   ");
-        }
-    } else {
-        p = str_append(p, end, "--   ");
-    }
-    p = str_append(p, end, " B:");
+    p = str_append_hex(p, end, i2c->oled_addrs[0], 2);
+    p = str_append(p, end, "    B:");
     p = str_append(p, end, (keys_raw & BTN_UP_BIT)    ? "-" : "U");
     p = str_append(p, end, (keys_raw & BTN_DOWN_BIT)  ? "-" : "D");
     p = str_append(p, end, (keys_raw & BTN_LEFT_BIT)  ? "-" : "L");
@@ -631,7 +757,6 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append(p, end, enc_key_raw ? " E:-" : " E:P");
     oled_draw_str(4, 0, line);
 
-    /* Row 5: 编码器档位(CNT/2) 与原始计数 + 最近动作 */
     p = line;
     p = str_append(p, end, "ENC:");
     p = str_append_i32(p, end, (int32_t)(enc_cnt / 2));
@@ -641,13 +766,10 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     p = str_append(p, end, last_action);
     oled_draw_str(5, 0, line);
 
-    /* Row 6~7: 实体按键操作提示（与板面丝印 UP/DOWN/LEFT/RIGHT 一致） */
     oled_draw_str(6, 0, "UP:BEEP   DOWN:ZERO");
     oled_draw_str(7, 0, "LEFT:LED  RIGHT:TEST");
 
-    for (uint8_t i = 0; i < i2c->oled_count; i++) {
-        (void)oled_flush(i2c->oled_addrs[i]);
-    }
+    (void)oled_flush(i2c->oled_addrs[0]);
 }
 
 /* ---------- 打印完整串口自检报告 ---------- */
@@ -785,7 +907,7 @@ int main(void) {
     int16_t prev_cnt  = (int16_t)TIM4->CNT;
     const char *last_act = "READY";
 
-    oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, prev_keys, prev_ekey, prev_cnt, last_act);
+    oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, prev_keys, prev_ekey, prev_cnt, last_act, 1);
     print_report(hse_ok, dis_mask, &an, &fl, &i2c, &in, all_pass);
 
     uint32_t last_blink = g_ms_ticks;
@@ -812,7 +934,7 @@ int main(void) {
         } else if (ch == 'b' || ch == 'B') {
             uart_puts("[CMD] Buzzer test (80ms)\n");
             last_act = "BEEP";
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, prev_keys, prev_ekey, prev_cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, prev_keys, prev_ekey, prev_cnt, last_act, 0);
             buzz_beep_ms(80);
         } else if (ch == 'l' || ch == 'L') {
             uart_puts("[CMD] LED sequence test\n");
@@ -829,12 +951,13 @@ int main(void) {
         uint8_t ekey_fall = (uint8_t)(prev_ekey & (uint8_t)(~ekey));
 
         int need_refresh = (keys != prev_keys || ekey != prev_ekey || cnt != prev_cnt);
+        int need_hw_refresh = 0;
 
         if (key_fall & BTN_UP_BIT) {
             /* UP (SW4/PE2): 蜂鸣器测试（按下响，按住持续响） */
             last_act = "UP:BZ";
             uart_puts("[UP] Buzzer ON\n");
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act, 0);
             buzz_set(1);
             delay_ms(80);
             while ((read_keys_raw() & BTN_UP_BIT) == 0U) {
@@ -849,20 +972,20 @@ int main(void) {
             cnt = 0;
             last_act = "DN:0";
             uart_puts("[DOWN] Encoder zeroed\n");
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act, 0);
             buzz_beep_ms(50);
             need_refresh = 1;
         } else if (key_fall & BTN_LEFT_BIT) {
             /* LEFT (SW3/PE0): 三灯流水 + 短鸣 */
             last_act = "LT:LD";
             uart_puts("[LEFT] LED sequence + beep\n");
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act, 0);
             buzz_beep_ms(50);
             led_boot_sequence();
             led_alm(all_pass ? 0U : 1U);
             need_refresh = 1;
         } else if (key_fall & BTN_RIGHT_BIT) {
-            /* RIGHT (SW6/PE6): 重新执行外设自检并刷新屏幕与串口 + 短鸣 */
+            /* RIGHT (SW6/PE6): 重新执行外设自检并刷新双屏与串口 + 短鸣 */
             last_act = "RT:OK";
             uart_puts("[RIGHT] Re-running peripheral self-test...\n");
             buzz_beep_ms(50);
@@ -874,11 +997,12 @@ int main(void) {
             led_alm(all_pass ? 0U : 1U);
             print_report(hse_ok, dis_mask, &an, &fl, &i2c, &in, all_pass);
             need_refresh = 1;
+            need_hw_refresh = 1;
         } else if (ekey_fall) {
             /* ENC_KEY (SW7/PD2): 编码器按键按下短鸣 */
             last_act = "EC:BZ";
             uart_puts("[ENC] Pressed\n");
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act, 0);
             buzz_beep_ms(50);
             need_refresh = 1;
         }
@@ -890,7 +1014,7 @@ int main(void) {
                 uart_puts(" ENC_CNT="); uart_put_i32((int32_t)cnt);
                 uart_puts("\n");
             }
-            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act);
+            oled_render_dashboard(hse_ok, dis_mask, &an, &fl, &i2c, all_pass, keys, ekey, cnt, last_act, need_hw_refresh);
             prev_keys = keys;
             prev_ekey = ekey;
             prev_cnt  = cnt;
