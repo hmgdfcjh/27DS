@@ -147,15 +147,15 @@ static int i2c1_write_buf(uint8_t addr7, uint8_t prefix, const uint8_t *data, ui
     return ok;
 }
 
-int oled_init(uint8_t addr7) {
-    static const uint8_t kInitCmds[] = {
+int oled_init(uint8_t addr7, uint8_t col_offset) {
+    static const uint8_t kInitSsd1306[] = {
         0xAE,       /* Display OFF */
         0xD5, 0x80, /* Display Clock Divide Ratio / Osc Freq */
         0xA8, 0x3F, /* Multiplex Ratio = 64 */
         0xD3, 0x00, /* Display Offset = 0 */
         0x40,       /* Start Line = 0 */
         0x8D, 0x14, /* Charge Pump ON (SSD1306) */
-        0x20, 0x02, /* Page Addressing Mode (兼容 SSD1306 & SH1106) */
+        0x20, 0x02, /* Page Addressing Mode */
         0xA1,       /* Segment Re-map */
         0xC8,       /* COM Output Scan Direction */
         0xDA, 0x12, /* COM Pins Hardware Config */
@@ -167,11 +167,45 @@ int oled_init(uint8_t addr7) {
         0xAF        /* Display ON */
     };
 
-    if (!i2c1_write_buf(addr7, 0x00, kInitCmds, (uint16_t)sizeof(kInitCmds))) {
-        return 0;
+    static const uint8_t kInitSh1106[] = {
+        0xAE,       /* Display OFF */
+        0xD5, 0x80, /* Clock Divide Ratio / Osc Freq */
+        0xA8, 0x3F, /* Multiplex Ratio = 64 */
+        0xD3, 0x00, /* Display Offset = 0 */
+        0x40,       /* Start Line = 0 */
+        0xAD, 0x8B, /* SH1106 Internal DC-DC ON */
+        0x32,       /* SH1106 Pump Voltage 8.0V */
+        0xA1,       /* Segment Re-map */
+        0xC8,       /* COM Output Scan Direction */
+        0xDA, 0x12, /* COM Pins Hardware Config */
+        0x81, 0xCF, /* Contrast */
+        0xD9, 0xF1, /* Pre-charge Period */
+        0xDB, 0x40, /* VCOMH Deselect Level */
+        0xA4,       /* Entire Display Resume */
+        0xA6,       /* Normal Display */
+        0xAF        /* Display ON */
+    };
+
+    if (col_offset == OLED_OFFSET_SH1106) {
+        if (!i2c1_write_buf(addr7, 0x00, kInitSh1106, (uint16_t)sizeof(kInitSh1106))) {
+            return 0;
+        }
+        /* SH1106 片内有 132 列 RAM (0..131)，先整片清 0 彻底清除边缘未用列残留随机像素 */
+        uint8_t zeros[132];
+        for (int i = 0; i < 132; i++) zeros[i] = 0x00;
+        for (uint8_t p = 0; p < 8U; p++) {
+            uint8_t cmds[3] = { (uint8_t)(0xB0U | p), 0x00U, 0x10U };
+            if (!i2c1_write_buf(addr7, 0x00, cmds, 3U)) return 0;
+            if (!i2c1_write_buf(addr7, 0x40, zeros, 132U)) return 0;
+        }
+    } else {
+        if (!i2c1_write_buf(addr7, 0x00, kInitSsd1306, (uint16_t)sizeof(kInitSsd1306))) {
+            return 0;
+        }
     }
+
     oled_clear();
-    return oled_flush(addr7);
+    return oled_flush(addr7, col_offset);
 }
 
 void oled_clear(void) {
@@ -209,9 +243,11 @@ void oled_draw_str_inv(uint8_t row, uint8_t col, const char *s) {
     oled_draw_str_impl(row, col, s, 1U);
 }
 
-int oled_flush(uint8_t addr7) {
+int oled_flush(uint8_t addr7, uint8_t col_offset) {
+    uint8_t col_lo = (uint8_t)(0x00U | (col_offset & 0x0FU));
+    uint8_t col_hi = (uint8_t)(0x10U | ((col_offset >> 4) & 0x0FU));
     for (uint8_t p = 0; p < 8U; p++) {
-        uint8_t cmds[3] = { (uint8_t)(0xB0U | p), 0x00U, 0x10U };
+        uint8_t cmds[3] = { (uint8_t)(0xB0U | p), col_lo, col_hi };
         if (!i2c1_write_buf(addr7, 0x00, cmds, 3U)) {
             return 0;
         }

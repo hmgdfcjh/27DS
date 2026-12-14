@@ -443,14 +443,23 @@ static void spi1_flash_selftest(FlashResult *f) {
     f->ok = (f->jedec[0] == 0xEFU && f->jedec[1] == 0x40U && f->jedec[2] == 0x18U) ? 1U : 0U;
 }
 
-/* ---------- I2C1 上拉检测、总线扫描与 OLED 自动点亮 ---------- */
+/* ---------- I2C1 上拉检测、总线扫描与 OLED 自动点亮 ----------
+ * 实物双屏驱动配置：
+ *   0x3C (8位 0x78) = 1.3寸 SH1106  -> 列偏移 col_offset = 2 (132列显存，可视区 2..129)
+ *   0x3D (8位 0x7A) = 0.96寸 SSD1306 -> 列偏移 col_offset = 0 (128列显存，可视区 0..127)
+ */
+static uint8_t oled_col_offset_for_addr(uint8_t addr7) {
+    return (addr7 == 0x3CU) ? OLED_OFFSET_SH1106 : OLED_OFFSET_SSD1306;
+}
+
 typedef struct {
     uint8_t idle_scl;
     uint8_t idle_sda;
     uint8_t found_count;
     uint8_t found_addrs[16];
     uint8_t oled_count;
-    uint8_t oled_addrs[2]; /* 最多同时支持 0x3C 和 0x3D 两块 OLED */
+    uint8_t oled_addrs[2];
+    uint8_t oled_offsets[2];
 } I2cResult;
 
 static void i2c1_selftest_and_oled_init(I2cResult *r) {
@@ -496,8 +505,11 @@ static void i2c1_selftest_and_oled_init(I2cResult *r) {
                 r->found_addrs[r->found_count++] = addr;
             }
             if ((addr == 0x3CU || addr == 0x3DU) && r->oled_count < 2U) {
-                if (oled_init(addr)) {
-                    r->oled_addrs[r->oled_count++] = addr;
+                uint8_t off = oled_col_offset_for_addr(addr);
+                if (oled_init(addr, off)) {
+                    r->oled_addrs[r->oled_count] = addr;
+                    r->oled_offsets[r->oled_count] = off;
+                    r->oled_count++;
                 }
             }
         }
@@ -564,7 +576,7 @@ static void inputs_and_encoder_init(InputResult *r) {
 }
 
 /* ---------- 刷新 OLED 面板（双屏分屏 / 单屏自动回退） ---------- */
-static void oled_render_screen1_hw(uint8_t addr7, int hse_ok, uint32_t dis_mask,
+static void oled_render_screen1_hw(uint8_t addr7, uint8_t col_offset, int hse_ok, uint32_t dis_mask,
                                    const AnalogResult *an, const FlashResult *fl,
                                    const I2cResult *i2c, int all_pass) {
     char line[24];
@@ -626,20 +638,19 @@ static void oled_render_screen1_hw(uint8_t addr7, int hse_ok, uint32_t dis_mask,
     p = str_append(p, end, "  G474");
     oled_draw_str(6, 0, line);
 
-    /* Row 7: 双 OLED 总线地址指示 */
+    /* Row 7: 双 OLED 总线地址与驱动指示 */
     p = line;
-    p = str_append(p, end, "I2C1:0x");
+    p = str_append(p, end, "SH1106:");
     p = str_append_hex(p, end, i2c->oled_addrs[0], 2);
-    p = str_append(p, end, "+0x");
+    p = str_append(p, end, " SSD:");
     p = str_append_hex(p, end, i2c->oled_addrs[1], 2);
-    p = str_append(p, end, " DUAL");
     oled_draw_str(7, 0, line);
 
-    (void)oled_flush(addr7);
+    (void)oled_flush(addr7, col_offset);
 }
 
-static void oled_render_screen2_hmi(uint8_t addr7, uint8_t keys_raw, uint8_t enc_key_raw,
-                                    int16_t enc_cnt, const char *last_action) {
+static void oled_render_screen2_hmi(uint8_t addr7, uint8_t col_offset, uint8_t keys_raw,
+                                    uint8_t enc_key_raw, int16_t enc_cnt, const char *last_action) {
     char line[24];
     char *p;
     char *end = line + 21;
@@ -692,7 +703,7 @@ static void oled_render_screen2_hmi(uint8_t addr7, uint8_t keys_raw, uint8_t enc
     oled_draw_str(6, 0, "UP:BEEP   DOWN:ZERO");
     oled_draw_str(7, 0, "LEFT:LED  RIGHT:TEST");
 
-    (void)oled_flush(addr7);
+    (void)oled_flush(addr7, col_offset);
 }
 
 static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogResult *an,
@@ -704,11 +715,11 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     }
 
     if (i2c->oled_count >= 2U) {
-        /* 双 OLED 独立分屏：屏 1 (0x3C) 显硬件体检，屏 2 (0x3D) 显按键/编码器交互 */
+        /* 双 OLED 独立分屏：屏 1 (0x3C SH1106) 显硬件体检，屏 2 (0x3D SSD1306) 显按键/编码器交互 */
         if (update_hw_screen) {
-            oled_render_screen1_hw(i2c->oled_addrs[0], hse_ok, dis_mask, an, fl, i2c, all_pass);
+            oled_render_screen1_hw(i2c->oled_addrs[0], i2c->oled_offsets[0], hse_ok, dis_mask, an, fl, i2c, all_pass);
         }
-        oled_render_screen2_hmi(i2c->oled_addrs[1], keys_raw, enc_key_raw, enc_cnt, last_action);
+        oled_render_screen2_hmi(i2c->oled_addrs[1], i2c->oled_offsets[1], keys_raw, enc_key_raw, enc_cnt, last_action);
         return;
     }
 
@@ -769,7 +780,7 @@ static void oled_render_dashboard(int hse_ok, uint32_t dis_mask, const AnalogRes
     oled_draw_str(6, 0, "UP:BEEP   DOWN:ZERO");
     oled_draw_str(7, 0, "LEFT:LED  RIGHT:TEST");
 
-    (void)oled_flush(i2c->oled_addrs[0]);
+    (void)oled_flush(i2c->oled_addrs[0], i2c->oled_offsets[0]);
 }
 
 /* ---------- 打印完整串口自检报告 ---------- */
