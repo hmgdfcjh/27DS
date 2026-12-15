@@ -28,21 +28,20 @@ typedef struct {
 } CurrentCalibration;
 
 /*
- * 2026-12-15 21:21 deterministic zero-point bench calibration on MCU-27-01
- * (locked ADC4->CALFACT_D = 0x3F to eliminate +/-1..2 LSB boot-to-boot ADCAL drift;
- *  15,000 samples @ 0 V / 0 A):
- *   ADC4  (Vin)  : mean = 32745.781 -> offset_uv = +103534.5 uV
- *   ADC10 (Iin)  : mean = 32733.435 -> offset_ua =  +15436.7 uA
- *   ADC8  (Vout) : mean = 32745.490 -> offset_uv = +104890.5 uV
- *   ADC9  (Iout) : mean = 32735.252 -> offset_ua =  +14625.2 uA
+ * 2026-12-15 21:35 DM3068 7-point (5..60 V) OLS bench calibration on MCU-27-01
+ * (locked ADC4->CALFACT_D = 0x3F to eliminate +/-1..2 LSB boot-to-boot ADCAL drift):
+ *   ADC4  (Vin,  CN17): slope = 4647.417768 uV/code, offset = +48563.01 uV (5-60V max |err| = 18.4 mV)
+ *   ADC8  (Vout, CN14): slope = 4641.518798 uV/code, offset = +79687.00 uV (5-60V max |err| = 14.6 mV)
+ *   ADC10 (Iin,  CN22): 0 A zero-cal mean = 32733.435 -> offset_ua = +15436.7 uA (nominal 0.205 V/A)
+ *   ADC9  (Iout, CN18): 0 A zero-cal mean = 32735.252 -> offset_ua = +14625.2 uA (nominal 0.205 V/A)
  */
 #define CAL_ADC4_CALFACT_D 0x3FUL
 
 /* ADC4 (CN17, PE14+ / PE15-, ADC4_IN1/IN2) -> Input voltage Vin */
-static const VoltageCalibration CAL_VIN_ADC4 = { 4659.729004f, 103534.5f };
+static const VoltageCalibration CAL_VIN_ADC4 = { 4647.417768f, 48563.01f };
 
 /* ADC8 (CN14, PD10+ / PD11-, ADC4_IN7/IN8) -> Output voltage Vout */
-static const VoltageCalibration CAL_VOUT_ADC8 = { 4659.729004f, 104890.5f };
+static const VoltageCalibration CAL_VOUT_ADC8 = { 4641.518798f, 79687.00f };
 
 /* ADC10 (CN22, PD14+ / PD8-, ADC4_IN11/IN12) -> Input current Iin */
 static const CurrentCalibration CAL_IIN_ADC10 = { 446.598709f, 15436.7f };

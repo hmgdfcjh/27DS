@@ -1511,7 +1511,7 @@ class BoardPanel(tk.Frame):
             self.calibration.set(self.scale.label)
         else:
             volts = microvolts / 1_000_000
-            self.calibration.set("MCU 零点已校")
+            self.calibration.set("DM3068 标定")
         self.last_volts = volts
         self.voltage_num.set(f"{volts:6.3f}".strip())
         self.voltage.set(f"{volts:.3f} V")
