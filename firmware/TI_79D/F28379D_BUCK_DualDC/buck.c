@@ -50,16 +50,20 @@
 
 static volatile BuckStatus status;
 static volatile bool window_ready;
+#if !defined(BUCK_PWM_ONLY)
 static volatile uint16_t latest_fault = FAULT_ADC;
 static volatile bool iout_high;
 static volatile bool vout_prebiased;
+#endif
 static volatile uint16_t heartbeat_ticks;
 static volatile uint16_t slew_ticks;
+#if !defined(BUCK_PWM_ONLY)
 static volatile uint16_t iout_ticks;
 static uint16_t vin_min_code;
 static uint16_t vin_max_code;
 static uint16_t vout_max_code;
 static uint16_t vout_start_max_code;
+#endif
 
 #if defined(BUCK_VOLTAGE_LOOP)
 #define FAULT_HEADROOM 64U
@@ -90,11 +94,13 @@ static float code_to_volts(float code, const VoltageCalibration *calibration)
 }
 #endif
 
+#if !defined(BUCK_PWM_ONLY)
 static uint16_t voltage_to_code(float uv, const VoltageCalibration *calibration)
 {
     return (uint16_t)(CALIBRATION_CODE_CENTER + (uv - calibration->offset_uv) /
                       calibration->slope_uv_per_code + 0.5f);
 }
+#endif
 
 static void set_duty(uint16_t duty)
 {
@@ -112,6 +118,7 @@ static void disable_with_fault(uint16_t faults)
     status.applied_permille = 0U;
     status.faults |= faults;
 #if defined(BUCK_VOLTAGE_LOOP)
+    status.closed_loop = false;
     status.target_decivolts = 0U;
     status.reference_mv = 0U;
 #endif
@@ -158,10 +165,12 @@ void Buck_init(void)
     GPIO_setPinConfig(GPIO_1_EPWM1B);
     SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC);
 
+#if !defined(BUCK_PWM_ONLY)
     vin_min_code = voltage_to_code(5000000.0f, &CAL_03_J21);
     vin_max_code = voltage_to_code(VIN_MAX_UV, &CAL_03_J21);
     vout_max_code = voltage_to_code(VOUT_MAX_V * 1000000.0f, &CAL_04_J3);
     vout_start_max_code = voltage_to_code(1000000.0f, &CAL_04_J3);
+#endif
 }
 
 void Buck_setWindowReady(bool complete)
@@ -250,9 +259,14 @@ static bool has_input_headroom(uint16_t target)
 }
 #endif
 
+#if defined(BUCK_PWM_ONLY)
+void Buck_tick(void)
+#else
 void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code)
+#endif
 {
     uint16_t faults = 0U;
+#if !defined(BUCK_PWM_ONLY)
     if (valid)
     {
         int32_t delta = (int32_t)iout_code - 32768L;
@@ -282,17 +296,20 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_
         faults |= FAULT_ADC;
     }
     latest_fault = faults;
+#endif
 
     if (!status.running)
     {
         return;
     }
 
+#if !defined(BUCK_PWM_ONLY)
     iout_ticks = iout_high ? iout_ticks + 1U : 0U;
     if (iout_ticks >= IOUT_TRIP_SAMPLES)
     {
         faults |= FAULT_IOUT;
     }
+#endif
     if (--heartbeat_ticks == 0U)
     {
         faults |= FAULT_LINK;
@@ -304,18 +321,24 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_
     }
 
 #if defined(BUCK_VOLTAGE_LOOP)
-    vin_sum += vin_code;
-    vout_sum += vout_code;
+    if (status.closed_loop)
+    {
+        vin_sum += vin_code;
+        vout_sum += vout_code;
+    }
 #endif
     if (++slew_ticks == SLEW_DIVIDER)
     {
         int16_t delta;
         slew_ticks = 0U;
 #if defined(BUCK_VOLTAGE_LOOP)
-        update_voltage_loop();
-        if (!status.running)
+        if (status.closed_loop)
         {
-            return;
+            update_voltage_loop();
+            if (!status.running)
+            {
+                return;
+            }
         }
 #endif
         delta = (int16_t)status.target_permille - (int16_t)status.applied_permille;
@@ -334,8 +357,19 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_
     }
 }
 
+#if defined(BUCK_VOLTAGE_LOOP)
+static void start(uint16_t target, bool closed_loop)
+#else
 static void start(uint16_t target)
+#endif
 {
+#if defined(BUCK_PWM_ONLY)
+    // Ignore commands until the timer has published its first status frame.
+    if (!window_ready)
+    {
+        return;
+    }
+#else
     uint16_t faults = latest_fault;
     if (!window_ready)
     {
@@ -350,7 +384,7 @@ static void start(uint16_t target)
         faults |= FAULT_VOUT;
     }
 #if defined(BUCK_VOLTAGE_LOOP)
-    if (faults == 0U && !has_input_headroom(target))
+    if (closed_loop && faults == 0U && !has_input_headroom(target))
     {
         faults |= FAULT_HEADROOM;
     }
@@ -361,19 +395,32 @@ static void start(uint16_t target)
         return;
     }
 
+#endif
     heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
     slew_ticks = 0U;
+#if !defined(BUCK_PWM_ONLY)
     iout_ticks = 0U;
+#endif
 #if defined(BUCK_VOLTAGE_LOOP)
-    status.target_decivolts = target;
-    status.reference_mv = 0U;
-    status.target_permille = BUCK_DUTY_MIN_PERMILLE;
-    vin_filtered = code_to_volts((float)latest_vin_code, &CAL_03_J21);
-    vout_filtered = code_to_volts((float)latest_vout_code, &CAL_04_J3);
-    vin_sum = 0UL;
-    vout_sum = 0UL;
-    voltage_integral = 0.0f;
-    tracking_ms = 0U;
+    status.closed_loop = closed_loop;
+    if (closed_loop)
+    {
+        status.target_decivolts = target;
+        status.reference_mv = 0U;
+        status.target_permille = BUCK_DUTY_MIN_PERMILLE;
+        vin_filtered = code_to_volts((float)latest_vin_code, &CAL_03_J21);
+        vout_filtered = code_to_volts((float)latest_vout_code, &CAL_04_J3);
+        vin_sum = 0UL;
+        vout_sum = 0UL;
+        voltage_integral = 0.0f;
+        tracking_ms = 0U;
+    }
+    else
+    {
+        status.target_decivolts = 0U;
+        status.reference_mv = 0U;
+        status.target_permille = target;
+    }
 #else
     status.target_permille = target;
 #endif
@@ -382,7 +429,9 @@ static void start(uint16_t target)
     DEVICE_DELAY_US(12U);
     EPWM_clearTripZoneFlag(EPWM1_BASE, EPWM_TZ_FLAG_OST);
     status.running = true;
+#if !defined(BUCK_PWM_ONLY)
     GPIO_writePin(DIS_PIN, 0U);
+#endif
 }
 
 void Buck_command(char command, uint16_t request)
@@ -399,6 +448,43 @@ void Buck_command(char command, uint16_t request)
     {
         heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
     }
+#if defined(BUCK_VOLTAGE_LOOP)
+    else if (command == BUCK_START_COMMAND || command == BUCK_UPDATE_COMMAND)
+    {
+        if (request >= BUCK_REQUEST_MIN && request <= BUCK_REQUEST_MAX)
+        {
+            if (command == BUCK_START_COMMAND && !status.running && status.faults == 0U)
+            {
+                start(request, true);
+            }
+            else if (command == BUCK_UPDATE_COMMAND && status.running && status.closed_loop)
+            {
+                if (has_input_headroom(request))
+                {
+                    status.target_decivolts = request;
+                }
+                else
+                {
+                    disable_with_fault(FAULT_HEADROOM);
+                }
+            }
+        }
+    }
+    else if (command == BUCK_OPEN_START_COMMAND || command == BUCK_OPEN_UPDATE_COMMAND)
+    {
+        if (request >= BUCK_DUTY_MIN_PERMILLE && request <= BUCK_DUTY_MAX_PERMILLE)
+        {
+            if (command == BUCK_OPEN_START_COMMAND && !status.running && status.faults == 0U)
+            {
+                start(request, false);
+            }
+            else if (command == BUCK_OPEN_UPDATE_COMMAND && status.running && !status.closed_loop)
+            {
+                status.target_permille = request;
+            }
+        }
+    }
+#else
     else if (request >= BUCK_REQUEST_MIN && request <= BUCK_REQUEST_MAX)
     {
         if (command == BUCK_START_COMMAND && !status.running && status.faults == 0U)
@@ -407,20 +493,10 @@ void Buck_command(char command, uint16_t request)
         }
         else if (command == BUCK_UPDATE_COMMAND && status.running)
         {
-#if defined(BUCK_VOLTAGE_LOOP)
-            if (has_input_headroom(request))
-            {
-                status.target_decivolts = request;
-            }
-            else
-            {
-                disable_with_fault(FAULT_HEADROOM);
-            }
-#else
             status.target_permille = request;
-#endif
         }
     }
+#endif
 }
 
 void Buck_serialError(void)

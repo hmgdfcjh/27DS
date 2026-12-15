@@ -50,7 +50,9 @@ typedef struct
 static Window active_window;
 static uint16_t window_ticks;
 static uint16_t run_led_ticks;
+#if !defined(BUCK_PWM_ONLY)
 static uint16_t warmup_ticks = WARMUP_TICKS;
+#endif
 static uint32_t sequence;
 static volatile Window published_window;
 static volatile bool window_ready;
@@ -83,6 +85,7 @@ static void reset_window(void)
     }
 }
 
+#if !defined(BUCK_PWM_ONLY)
 static inline void add_code(Channel channel, uint16_t code)
 {
     ChannelStats *stats = &active_window.channel[channel];
@@ -147,10 +150,10 @@ static inline void start_conversions(void)
     ADC_forceMultipleSOC(ADCD_BASE, ADC_FORCE_SOC0 | ADC_FORCE_SOC1 |
                          ADC_FORCE_SOC2 | ADC_FORCE_SOC3);
 }
+#endif
 
 __interrupt void sample_tick(void)
 {
-    bool complete;
     CPUTimer_clearOverflowFlag(CPUTIMER1_BASE);
     if (++run_led_ticks == RUN_LED_HALF_PERIOD_TICKS)
     {
@@ -158,9 +161,13 @@ __interrupt void sample_tick(void)
         GPIO_togglePin(RUN_LED_PIN);
     }
 
-    complete = ADC_getInterruptStatus(ADCA_BASE, ADC_INT_NUMBER1) &&
-               ADC_getInterruptStatus(ADCB_BASE, ADC_INT_NUMBER1) &&
-               ADC_getInterruptStatus(ADCD_BASE, ADC_INT_NUMBER1);
+#if defined(BUCK_PWM_ONLY)
+    // Run the same slew and link watchdog without reading floating ADC pins.
+    Buck_tick();
+#else
+    bool complete = ADC_getInterruptStatus(ADCA_BASE, ADC_INT_NUMBER1) &&
+                    ADC_getInterruptStatus(ADCB_BASE, ADC_INT_NUMBER1) &&
+                    ADC_getInterruptStatus(ADCD_BASE, ADC_INT_NUMBER1);
     if (complete)
     {
         // Take the second conversion of each pair and discard the precharge result.
@@ -194,13 +201,19 @@ __interrupt void sample_tick(void)
         --warmup_ticks;
         return;
     }
+#endif
 
     if (++window_ticks == WINDOW_TICKS)
     {
+#if defined(BUCK_PWM_ONLY)
+        // Only this profile publishes a healthy timer window with zero ADC samples.
+        bool complete_window = true;
+#else
         bool complete_window = active_window.samples == WINDOW_TICKS;
+#endif
         Buck_setWindowReady(complete_window);
         GPIO_writePin(FAULT_LED_PIN, complete_window && Buck_status().faults == 0U ? 1U : 0U);
-        // Publish even an empty window to report a stalled converter over serial.
+        // Publish even empty windows so faults and run state remain observable.
         active_window.sequence = ++sequence;
         published_window = active_window;
         window_ready = true;
@@ -246,11 +259,26 @@ static void serial_init(void)
     SCI_performSoftwareReset(SCIA_BASE);
 }
 
+static bool is_request_command(char command)
+{
+    if (command == BUCK_START_COMMAND || command == BUCK_UPDATE_COMMAND)
+    {
+        return true;
+    }
+#if defined(BUCK_VOLTAGE_LOOP)
+    if (command == BUCK_OPEN_START_COMMAND || command == BUCK_OPEN_UPDATE_COMMAND)
+    {
+        return true;
+    }
+#endif
+    return false;
+}
+
 static void apply_buck_line(const char *line, uint16_t length)
 {
     uint16_t request = 0U;
     uint16_t index;
-    if (length == 4U && (line[0] == BUCK_START_COMMAND || line[0] == BUCK_UPDATE_COMMAND))
+    if (length == 4U && is_request_command(line[0]))
     {
         for (index = 1U; index < length; ++index)
         {
@@ -410,9 +438,13 @@ int main(void)
 
     led_init();
     serial_init();
+#if !defined(BUCK_PWM_ONLY)
     adc_init();
+#endif
     reset_window();
+#if !defined(BUCK_PWM_ONLY)
     start_conversions();
+#endif
     timer_init();
     EINT;
     ERTM;

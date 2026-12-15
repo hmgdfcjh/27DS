@@ -68,6 +68,8 @@ class BuckLimits:
     voltage_target_max: int = 0  # decivolts
     voltage_request_ratio: float = 0.0
     fault_count: int = 6
+    pwm_only: bool = False
+    dual_mode: bool = False
 
     @property
     def voltage_loop(self) -> bool:
@@ -78,13 +80,18 @@ BUCK_24V_LIMITS = BuckLimits(24, 800)
 BUCK_45V_CLOSED_LIMITS = BuckLimits(
     63, 800, voltage_target_max=450, voltage_request_ratio=0.752, fault_count=10
 )
+BUCK_45V_DUAL_LIMITS = BuckLimits(
+    63, 800, voltage_target_max=450, voltage_request_ratio=0.752, fault_count=10, dual_mode=True
+)
 BUCK_PROFILES = {
+    b"BUCKPWM1": BuckLimits(0, 800, pwm_only=True),
     b"BUCKDC1": BUCK_24V_LIMITS,
     b"BUCKHV1": BuckLimits(63, 550),
     b"BUCKCL1": BuckLimits(63, 550, voltage_target_max=300, voltage_request_ratio=0.52, fault_count=8),
     b"BUCKCL2": BuckLimits(63, 800, voltage_target_max=300, voltage_request_ratio=0.75, fault_count=10),
     b"BUCKCL3": BUCK_45V_CLOSED_LIMITS,
     b"BUCKCL4": BUCK_45V_CLOSED_LIMITS,
+    b"BUCKCL5": BUCK_45V_DUAL_LIMITS,
 }
 
 
@@ -98,6 +105,14 @@ class BuckReading:
     voltage_target_dv: int = 0
     voltage_reference_mv: int = 0
     tag: str = ""
+
+    @property
+    def closed_loop_active(self) -> bool:
+        if not self.limits.voltage_loop:
+            return False
+        if self.limits.dual_mode:
+            return self.running and self.voltage_target_dv > 0
+        return True
 
 
 @dataclass(frozen=True)
@@ -125,6 +140,8 @@ class Frame:
         sequence, samples, *values = map(int, fields[:14])
         if sequence > 0xFFFFFFFF or samples > WINDOW_SAMPLES:
             raise ValueError("Frame counter is out of range")
+        if limits is not None and limits.pwm_only and samples:
+            raise ValueError("MCU-only firmware must not report ADC samples")
 
         channels = tuple(Channel(*values[i:i + 3]) for i in range(0, len(values), 3))
         for channel in channels:
@@ -164,11 +181,14 @@ class Frame:
                 or not DUTY_MIN <= applied <= limits.duty_max
             ):
                 raise ValueError("Running Buck status is inconsistent")
-            if limits.voltage_loop and (
-                not VOLTAGE_TARGET_MIN <= voltage_target <= limits.voltage_target_max
-                or not 0 <= voltage_reference <= limits.voltage_target_max * 100
-            ):
-                raise ValueError("Voltage loop reference is out of range")
+            if limits.voltage_loop:
+                if limits.dual_mode and voltage_target == 0 and voltage_reference == 0:
+                    pass  # Dual-mode firmware running in open-loop duty mode
+                elif (
+                    not VOLTAGE_TARGET_MIN <= voltage_target <= limits.voltage_target_max
+                    or not 0 <= voltage_reference <= limits.voltage_target_max * 100
+                ):
+                    raise ValueError("Voltage loop reference is out of range")
         elif target or applied or voltage_target or voltage_reference:
             raise ValueError("An idle Buck must carry zero duty and voltage reference")
         buck = BuckReading(
@@ -799,6 +819,159 @@ class PortSelector(tk.Canvas):
             self._redraw()
 
 
+class ModeSwitch(tk.Canvas):
+    """Crisp vector-drawn two-segment mode toggle (Open-Loop Duty | Closed-Loop Voltage)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        fonts: FontKit,
+        scale: float,
+        on_change: Callable[[str], None],
+        *,
+        width: int = 184,
+        height: int = 28,
+    ) -> None:
+        self._fonts = fonts
+        self._scale = scale
+        self._on_change = on_change
+        self._mode = "closed"  # "open" | "closed"
+        self._state = "normal"
+        self._hover_seg: Optional[str] = None
+        self._theme = DARK_THEME
+        self._radius = max(5, round(7 * scale))
+
+        super().__init__(
+            parent,
+            width=round(width * scale),
+            height=round(height * scale),
+            highlightthickness=0,
+            bd=0,
+            cursor="hand2",
+        )
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self.bind("<Motion>", self._on_motion)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonRelease-1>", self._on_click)
+
+    def set_theme(self, theme: dict, parent_bg: str) -> None:
+        self._theme = theme
+        super().configure(bg=parent_bg)
+        self._redraw()
+
+    def set_mode(self, mode: str) -> None:
+        if mode in ("open", "closed") and mode != self._mode:
+            self._mode = mode
+            self._redraw()
+
+    def get_mode(self) -> str:
+        return self._mode
+
+    def configure(self, cnf=None, **kw):
+        changed = False
+        if "state" in kw:
+            new_state = kw.pop("state")
+            if new_state != self._state:
+                self._state = new_state
+                if new_state == "disabled":
+                    self._hover_seg = None
+                super().configure(cursor="arrow" if new_state == "disabled" else "hand2")
+                changed = True
+        result = super().configure(cnf, **kw) if (cnf or kw) else None
+        if changed:
+            self._redraw()
+        return result
+
+    config = configure
+
+    def cget(self, key: str):
+        if key == "state":
+            return self._state
+        return super().cget(key)
+
+    def _segment_at(self, x: float) -> str:
+        w = max(self.winfo_width(), int(self["width"]))
+        return "open" if x < w / 2.0 else "closed"
+
+    def _redraw(self) -> None:
+        self.delete("all")
+        t = self._theme
+        w = max(self.winfo_width(), int(self["width"]))
+        h = max(self.winfo_height(), int(self["height"]))
+        disabled = self._state == "disabled"
+        pad = max(2, round(2.5 * self._scale))
+        mid = w / 2.0
+
+        # Outer recessed track
+        draw_rounded_rect(
+            self, 1, 1, w - 1, h - 1, self._radius,
+            fill=t["well"], outline=t["btn_disabled_border"] if disabled else t["border"], width=1,
+        )
+
+        # Active pill highlight
+        is_open = self._mode == "open"
+        ax1 = pad if is_open else mid + 1
+        ax2 = mid - 1 if is_open else w - pad
+        if disabled:
+            pill_fill = t["btn_disabled_bg"]
+            pill_border = t["border"]
+            active_fg = t["text_secondary"]
+            inactive_fg = t["btn_disabled_fg"]
+        else:
+            pill_fill = t["input_soft"] if is_open else t["output_soft"]
+            pill_border = t["input_border"] if is_open else t["output_border"]
+            active_fg = t["input_fg"] if is_open else t["output_fg"]
+            inactive_fg = t["text_secondary"]
+
+        draw_rounded_rect(
+            self, ax1, pad, ax2, h - pad, max(3, self._radius - 2),
+            fill=pill_fill, outline=pill_border, width=1,
+        )
+
+        # Hover tint on inactive segment
+        if not disabled and self._hover_seg is not None and self._hover_seg != self._mode:
+            hx1 = pad if self._hover_seg == "open" else mid + 1
+            hx2 = mid - 1 if self._hover_seg == "open" else w - pad
+            draw_rounded_rect(
+                self, hx1, pad, hx2, h - pad, max(3, self._radius - 2),
+                fill=t["btn_hover"], outline="",
+            )
+
+        self.create_text(
+            w * 0.25, h / 2.0, text="开环占空比",
+            fill=active_fg if is_open else inactive_fg,
+            font=self._fonts.ui_font(8, bold=is_open),
+        )
+        self.create_text(
+            w * 0.75, h / 2.0, text="闭环稳压",
+            fill=active_fg if not is_open else inactive_fg,
+            font=self._fonts.ui_font(8, bold=not is_open),
+        )
+
+    def _on_motion(self, event) -> None:
+        if self._state == "disabled":
+            return
+        seg = self._segment_at(event.x)
+        if seg != self._hover_seg:
+            self._hover_seg = seg
+            self._redraw()
+
+    def _on_leave(self, _e) -> None:
+        if self._hover_seg is not None:
+            self._hover_seg = None
+            self._redraw()
+
+    def _on_click(self, event) -> None:
+        if self._state == "disabled":
+            return
+        if 0 <= event.x <= self.winfo_width() and 0 <= event.y <= self.winfo_height():
+            target = self._segment_at(event.x)
+            if target != self._mode:
+                self._mode = target
+                self._redraw()
+                self._on_change(target)
+
+
 class PrecisionSlider(tk.Canvas):
     """Sleek modern horizontal slider with active fill, ticks, glow thumb, and wheel fine-tune."""
 
@@ -811,12 +984,16 @@ class PrecisionSlider(tk.Canvas):
         *,
         from_: int = VOLTAGE_TARGET_MIN,
         to: int = DEFAULT_VOLTAGE_TARGET,
+        accent_key: str = "accent",
+        soft_key: str = "accent_soft",
     ) -> None:
         self._var = variable
         self._fonts = fonts
         self._scale = scale
         self._from = from_
         self._to = to
+        self._accent_key = accent_key
+        self._soft_key = soft_key
         self._state = "normal"
         self._hovered = False
         self._dragging = False
@@ -908,7 +1085,8 @@ class PrecisionSlider(tk.Canvas):
         )
 
         # Active fill
-        fill_col = t["text_muted"] if disabled else t["accent"]
+        accent_col = t[self._accent_key]
+        fill_col = t["text_muted"] if disabled else accent_col
         if tx > x1 + r:
             draw_rounded_rect(
                 self, x1, cy - r, tx, cy + r, r, fill=fill_col, outline=""
@@ -931,11 +1109,11 @@ class PrecisionSlider(tk.Canvas):
             halo_r = thumb_r + round(4.5 * self._scale)
             self.create_oval(
                 tx - halo_r, cy - halo_r, tx + halo_r, cy + halo_r,
-                fill=t["accent_soft"], outline="",
+                fill=t[self._soft_key], outline="",
             )
 
         # Thumb knob
-        ring_col = t["btn_disabled_fg"] if disabled else (t["slider_ring"] if self._dragging else t["accent"])
+        ring_col = t["btn_disabled_fg"] if disabled else accent_col
         knob_fill = t["btn_disabled_bg"] if disabled else t["slider_thumb"]
         self.create_oval(
             tx - thumb_r, cy - thumb_r, tx + thumb_r, cy + thumb_r,
@@ -1382,6 +1560,8 @@ class Monitor:
         self.last_keepalive = 0.0
         self._rx_blink = False
         self._active_fault_key: Optional[int] = None
+        self.control_mode = "closed"  # "open" | "closed"
+        self._syncing_duty = False
 
         self._dpi = max(1.0, min(2.0, root.winfo_fpixels("1i") / 96.0))
         self._fonts = FontKit(root)
@@ -1395,6 +1575,10 @@ class Monitor:
         self.difference = tk.StringVar(root, "—")
         self.efficiency = tk.StringVar(root, "—")
         self.duty = tk.StringVar(root, "50.0")
+        self.duty_request = tk.IntVar(root, 500)
+        self.duty_range = tk.StringVar(root, "当前可调 5.0–80.0%")
+        self.duty.trace_add("write", self._on_duty_text_change)
+        self.duty_request.trace_add("write", self._on_duty_slider_change)
         self.voltage_request = tk.IntVar(root, DEFAULT_VOLTAGE_TARGET)
         self.voltage_setpoint = tk.StringVar(root, f"{DEFAULT_VOLTAGE_TARGET / 10:.1f} V")
         self.voltage_request.trace_add("write", self.update_voltage_setpoint)
@@ -1615,7 +1799,7 @@ class Monitor:
         )
         self._ctrl_inner.pack(fill="both", expand=True)
 
-        # Control Header Row: Mode Title + State Pill
+        # Control Header Row: Mode Title + Segmented Mode Switch + Config + State Pill
         self._ctrl_hdr = tk.Frame(self._ctrl_inner)
         self._ctrl_hdr.pack(fill="x")
 
@@ -1624,10 +1808,15 @@ class Monitor:
         )
         self._mode_lbl.pack(side="left")
 
+        self.mode_switch = ModeSwitch(
+            self._ctrl_hdr, self._fonts, self._dpi, self.set_control_mode, width=164, height=28
+        )
+        self.mode_switch.pack(side="left", padx=(self._px(12), 0))
+
         self._cfg_lbl = tk.Label(
             self._ctrl_hdr, textvariable=self.buck_config, font=self._fonts.mono_font(8)
         )
-        self._cfg_lbl.pack(side="left", padx=(self._px(14), 0))
+        self._cfg_lbl.pack(side="left", padx=(self._px(12), 0))
 
         self._state_pill = tk.Label(
             self._ctrl_hdr,
@@ -1727,7 +1916,7 @@ class Monitor:
             btn.pack(side="left", padx=(self._px(4), 0))
             self._v_preset_buttons.append((dv, btn))
 
-        # -- Open-loop duty setpoint controls
+        # -- Open-loop duty setpoint controls (mirrors closed-loop 3-row height for zero jump)
         self.duty_controls = tk.Frame(self._setpoint_slot)
         self.duty_controls.columnconfigure(0, weight=1)
 
@@ -1735,7 +1924,7 @@ class Monitor:
         self._d_top.grid(row=0, column=0, sticky="ew")
 
         self._d_cap = tk.Label(
-            self._d_top, text="待设开环占空比 (%)", font=self._fonts.ui_font(9, bold=True)
+            self._d_top, text="待设开环占空比", font=self._fonts.ui_font(9, bold=True)
         )
         self._d_cap.pack(side="left")
 
@@ -1744,32 +1933,43 @@ class Monitor:
 
         self._d_dec_btn = ModernButton(
             self._d_input_box, "−", lambda: self._nudge_duty(-5), self._fonts, self._dpi,
-            variant="neutral", width=28, height=28, radius=6, font_size=10,
+            variant="neutral", width=28, height=26, radius=6, font_size=10,
         )
         self._d_dec_btn.pack(side="left")
 
         self.duty_entry = tk.Entry(
             self._d_input_box,
             textvariable=self.duty,
-            width=7,
+            width=6,
             justify="center",
             font=self._fonts.mono_font(13, bold=True),
             relief="flat",
             highlightthickness=1,
             bd=0,
         )
-        self.duty_entry.pack(side="left", padx=self._px(6), ipady=self._px(2))
+        self.duty_entry.pack(side="left", padx=(self._px(6), self._px(2)), ipady=self._px(1))
+
+        self._d_unit_lbl = tk.Label(
+            self._d_input_box, text="%", font=self._fonts.mono_font(11, bold=True)
+        )
+        self._d_unit_lbl.pack(side="left", padx=(0, self._px(6)))
 
         self._d_inc_btn = ModernButton(
             self._d_input_box, "+", lambda: self._nudge_duty(5), self._fonts, self._dpi,
-            variant="neutral", width=28, height=28, radius=6, font_size=10,
+            variant="neutral", width=28, height=26, radius=6, font_size=10,
         )
         self._d_inc_btn.pack(side="left")
 
+        self.duty_slider = PrecisionSlider(
+            self.duty_controls, self.duty_request, self._fonts, self._dpi,
+            from_=DUTY_MIN, to=800, accent_key="input_fg", soft_key="input_soft",
+        )
+        self.duty_slider.grid(row=1, column=0, sticky="ew", pady=(self._px(6), self._px(2)))
+
         self._d_presets_row = tk.Frame(self.duty_controls)
-        self._d_presets_row.grid(row=1, column=0, sticky="ew", pady=(self._px(12), 0))
+        self._d_presets_row.grid(row=2, column=0, sticky="ew", pady=(self._px(2), 0))
         self._d_hint = tk.Label(
-            self._d_presets_row, text="快捷占空比", font=self._fonts.ui_font(8)
+            self._d_presets_row, textvariable=self.duty_range, font=self._fonts.ui_font(8)
         )
         self._d_hint.pack(side="left")
 
@@ -1784,7 +1984,7 @@ class Monitor:
                 self._fonts,
                 self._dpi,
                 variant="chip",
-                width=46,
+                width=44,
                 height=24,
                 radius=6,
                 font_size=8,
@@ -1915,6 +2115,7 @@ class Monitor:
         self._ctrl_inner.configure(bg=surf)
         self._ctrl_hdr.configure(bg=surf)
         self._mode_lbl.configure(bg=surf, fg=t["text"])
+        self.mode_switch.set_theme(t, surf)
         self._cfg_lbl.configure(bg=surf, fg=t["text_muted"])
         self._fault_bar.configure(bg=surf)
         self._ctrl_div.configure(bg=border)
@@ -1944,15 +2145,17 @@ class Monitor:
         self._d_input_box.configure(bg=surf)
         self._d_dec_btn.set_theme(t, surf)
         self._d_inc_btn.set_theme(t, surf)
+        self._d_unit_lbl.configure(bg=surf, fg=t["input_fg"])
         self.duty_entry.configure(
             bg=t["entry_bg"],
-            fg=t["text"],
-            insertbackground=t["accent"],
+            fg=t["input_fg"],
+            insertbackground=t["input_fg"],
             disabledbackground=t["btn_disabled_bg"],
             disabledforeground=t["btn_disabled_fg"],
             highlightbackground=t["border_strong"],
-            highlightcolor=t["accent"],
+            highlightcolor=t["input_fg"],
         )
+        self.duty_slider.set_theme(t, surf)
         self._d_presets_row.configure(bg=surf)
         self._d_hint.configure(bg=surf, fg=t["text_muted"])
         self._d_presets_box.configure(bg=surf)
@@ -1984,7 +2187,7 @@ class Monitor:
             col = t["text_muted"]
         elif self.last_frame_time is None:
             col = t["warn"]
-        elif self.full_window:
+        elif self.full_window or self.duty_limits().pwm_only:
             col = t["ok"] if not self._rx_blink else t["output_fg"]
         else:
             col = t["warn"]
@@ -1996,6 +2199,20 @@ class Monitor:
         if not tag:
             self.firmware_badge.set("OFFLINE" if self.port is None else "WAITING")
             self._fw_pill.configure(bg=t["surface"], fg=t["text_muted"])
+        elif self.latest_buck is not None and self.latest_buck.limits.pwm_only:
+            self.firmware_badge.set(f"{tag} · 仅 MCU")
+            self._fw_pill.configure(bg=t["warn_soft"], fg=t["warn"])
+        elif self.latest_buck is not None and self.latest_buck.limits.dual_mode:
+            if self.latest_buck.running:
+                if self.latest_buck.closed_loop_active:
+                    self.firmware_badge.set(f"{tag} · 闭环运行")
+                    self._fw_pill.configure(bg=t["output_soft"], fg=t["output_fg"])
+                else:
+                    self.firmware_badge.set(f"{tag} · 开环运行")
+                    self._fw_pill.configure(bg=t["input_soft"], fg=t["input_fg"])
+            else:
+                self.firmware_badge.set(f"{tag} · 开/闭环")
+                self._fw_pill.configure(bg=t["output_soft"], fg=t["output_fg"])
         elif self.latest_buck is not None and self.latest_buck.limits.voltage_loop:
             self.firmware_badge.set(f"{tag} · 闭环")
             self._fw_pill.configure(bg=t["output_soft"], fg=t["output_fg"])
@@ -2050,6 +2267,60 @@ class Monitor:
         high = int(self.voltage_slider.cget("to"))
         if VOLTAGE_TARGET_MIN <= dv <= high:
             self.voltage_request.set(dv)
+
+    def _on_duty_slider_change(self, *_trace_args: str) -> None:
+        if self._syncing_duty:
+            return
+        self._syncing_duty = True
+        try:
+            pm = self.duty_request.get()
+            self.duty.set(f"{pm / 10:.1f}")
+        finally:
+            self._syncing_duty = False
+        self._refresh_duty_preset_highlights()
+
+    def _on_duty_text_change(self, *_trace_args: str) -> None:
+        if self._syncing_duty:
+            return
+        limits = self.duty_limits()
+        pm = self.requested_duty(limits)
+        if pm is not None:
+            self._syncing_duty = True
+            try:
+                if self.duty_request.get() != pm:
+                    self.duty_request.set(pm)
+            finally:
+                self._syncing_duty = False
+        self._refresh_duty_preset_highlights()
+
+    def _refresh_duty_preset_highlights(self) -> None:
+        limits = self.duty_limits()
+        cur_pm = self.requested_duty(limits)
+        for pm, btn in self._d_preset_buttons:
+            if btn.cget("state") != "disabled":
+                btn.set_variant("chip_active" if cur_pm == pm else "chip")
+
+    def set_control_mode(self, mode: str) -> None:
+        if mode not in ("open", "closed"):
+            return
+        buck = self.latest_buck if self.buck_is_fresh() else None
+        limits = self.duty_limits()
+        if buck is not None and (not limits.dual_mode or buck.running or self.requested_run_at is not None):
+            return
+        self.control_mode = mode
+        self.mode_switch.set_mode(mode)
+        self.update_buck_controls()
+
+    def effective_voltage_loop(self, buck: Optional[BuckReading], limits: BuckLimits) -> bool:
+        if limits.pwm_only:
+            return False
+        if limits.dual_mode:
+            if buck is not None and buck.running:
+                return buck.closed_loop_active
+            return self.control_mode == "closed"
+        if buck is not None:
+            return limits.voltage_loop
+        return self.control_mode == "closed"
 
     def _nudge_duty(self, delta_pm: int) -> None:
         if self.duty_entry.cget("state") == "disabled":
@@ -2177,6 +2448,7 @@ class Monitor:
     def render_frame(self, frame: Frame) -> None:
         t = self._theme
         if frame.tag and self.latest_tag and frame.tag != self.latest_tag:
+            self.requested_run_at = None
             self.board_03.sparkline.clear()
             self.board_04.sparkline.clear()
         self.latest_buck = frame.buck
@@ -2192,6 +2464,15 @@ class Monitor:
             self.requested_run_at = None
 
         self.summary.set(f"窗口 #{frame.sequence}")
+        port_name = self.port.port if self.port is not None else "SIM"
+        if frame.buck is not None and frame.buck.limits.pwm_only:
+            self.clear_readings()
+            self.samples_badge.set("ADC 停用")
+            self._samples_lbl.configure(bg=t["surface_alt"], fg=t["text_secondary"])
+            self.status.set(f"{port_name} · 仅测 MCU 波形 · DIS 保持高 · 请断开功率板")
+            self._render_link_dot()
+            self._update_firmware_pill()
+            return
         self.samples_badge.set(f"{frame.samples}/{WINDOW_SAMPLES} 点")
         if frame.samples == WINDOW_SAMPLES:
             self._samples_lbl.configure(bg=t["ok_soft"], fg=t["ok"])
@@ -2200,7 +2481,6 @@ class Monitor:
         else:
             self._samples_lbl.configure(bg=t["danger_soft"], fg=t["danger"])
 
-        port_name = self.port.port if self.port is not None else "SIM"
         if frame.samples == 0:
             self.clear_readings()
             self.status.set(f"{port_name} · ADC 窗口无有效采样")
@@ -2212,7 +2492,7 @@ class Monitor:
         uv03, uv04 = frame.microvolts if frame.microvolts is not None else (None, None)
         target_v = (
             frame.buck.voltage_target_dv / 10.0
-            if frame.buck is not None and frame.buck.running and frame.buck.limits.voltage_loop
+            if frame.buck is not None and frame.buck.running and frame.buck.closed_loop_active
             else None
         )
         v03 = self.board_03.update_reading(
@@ -2275,10 +2555,15 @@ class Monitor:
         t = self._theme
         buck = self.latest_buck if self.buck_is_fresh() else None
         limits = self.duty_limits()
-        voltage_loop = limits.voltage_loop
+        voltage_loop = self.effective_voltage_loop(buck, limits)
+        can_switch_mode = (buck is None) or (
+            limits.dual_mode and not buck.running and self.requested_run_at is None
+        )
+        self.mode_switch.set_mode("closed" if voltage_loop else "open")
+        self.mode_switch.configure(state="normal" if can_switch_mode else "disabled")
         vin = self.input_voltage
         vin_ready = vin is not None and VIN_MIN <= vin <= limits.vin_max
-        max_voltage = self.voltage_target_max(limits) if voltage_loop else None
+        max_voltage = self.voltage_target_max(limits) if (voltage_loop and limits.voltage_loop) else None
 
         active_controls, inactive_controls = (
             (self.voltage_controls, self.duty_controls)
@@ -2290,7 +2575,8 @@ class Monitor:
             active_controls.grid(row=0, column=0, sticky="ew")
 
         self.apply_button.configure(text="✓  应用目标" if voltage_loop else "✓  应用占空比")
-        self.mode_title.set("Buck 电压闭环" if voltage_loop else "Buck 开环控制")
+        mode = "Buck 电压闭环" if voltage_loop else "Buck 开环控制"
+        self.mode_title.set("MCU 开环测波" if limits.pwm_only else mode)
         self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
         self.mcu_applied.set("—" if buck is None else f"{buck.applied / 10:.1f}%")
 
@@ -2301,14 +2587,22 @@ class Monitor:
             ratio = (buck.applied / limits.duty_max) if buck is not None and limits.duty_max else 0.0
             self._applied_duty_bar.set_ratio(ratio, warn=ratio >= 0.92)
 
-        self.buck_config.set(
-            f"PWM 100 kHz · 死区 500 ns · 占空比 {DUTY_MIN / 10:.1f}–{limits.duty_max / 10:.1f}%"
-            f" · 输入 {VIN_MIN:.0f}–{limits.vin_max} V"
-            if buck is not None
-            else "PWM 100 kHz · 死区 500 ns"
-        )
+        config = "100 kHz · 500 ns"
+        if buck is not None:
+            config += f" · D {DUTY_MIN / 10:.0f}–{limits.duty_max / 10:.0f}%"
+            config += " · DIS 高" if limits.pwm_only else f" · Vin {VIN_MIN:.0f}–{limits.vin_max} V"
+        self.buck_config.set(config)
 
-        if voltage_loop:
+        if limits.pwm_only:
+            self.duty_range.set(f"当前可调 {DUTY_MIN / 10:.1f}–{limits.duty_max / 10:.1f}%")
+            self.voltage_label.set("PH / PL 预计高电平")
+            widths = "—"
+            if buck is not None and buck.running:
+                # TBPRD = 500. Round CMPA like the firmware, subtract 500 ns per pulse.
+                ticks = (buck.applied + 1) // 2
+                widths = f"{ticks / 50 - 0.5:.2f} / {9.5 - ticks / 50:.2f} µs"
+            self.voltage_readback.set(widths)
+        elif voltage_loop:
             if max_voltage is None:
                 self.voltage_range.set(
                     "当前输入电压不足" if buck is not None and vin_ready else "等待有效输入电压"
@@ -2327,10 +2621,13 @@ class Monitor:
             self.voltage_label.set("电压参考 / 目标")
             self.voltage_readback.set(
                 "—"
-                if buck is None or not buck.running
+                if buck is None or not buck.running or not buck.closed_loop_active
                 else f"{buck.voltage_reference_mv / 1000:.2f} / {buck.voltage_target_dv / 10:.1f} V"
             )
         else:
+            if int(self.duty_slider.cget("to")) != limits.duty_max:
+                self.duty_slider.configure(to=limits.duty_max)
+            self.duty_range.set(f"当前可调 {DUTY_MIN / 10:.1f}–{limits.duty_max / 10:.1f}%")
             self.voltage_label.set("按待设值估算 Vout")
             permille = self.requested_duty(limits) if buck is not None and vin_ready else None
             self.voltage_readback.set("—" if permille is None else f"{vin * permille / 1000:.2f} V")
@@ -2357,7 +2654,8 @@ class Monitor:
                 self.buck_status.set("● 运行中 · 占空比达上限")
                 self._state_pill.configure(bg=t["warn_soft"], fg=t["warn"])
             else:
-                self.buck_status.set("● 运行中")
+                mode_tag = "闭环" if voltage_loop else ("测波" if limits.pwm_only else "开环")
+                self.buck_status.set(f"● {mode_tag}运行中")
                 self._state_pill.configure(bg=t["ok_soft"], fg=t["ok"])
         elif self.requested_run_at is not None:
             self.buck_status.set("● 等待启用确认")
@@ -2370,10 +2668,8 @@ class Monitor:
             self._state_pill.configure(bg=t["well"], fg=t["text_secondary"])
         self._render_fault_pills(fault_mask)
 
-        # Interlock states (100% preserved)
-        can_arm = buck is not None and not buck.running and not buck.faults and self.full_window
-        can_arm = can_arm and self.requested_run_at is None
-        can_adjust = buck is not None and buck.running and self.requested_run_at is not None
+        can_arm = self.can_request(start=True)
+        can_adjust = self.can_request(start=False)
         if voltage_loop:
             can_arm = can_arm and max_voltage is not None
             can_adjust = can_adjust and max_voltage is not None
@@ -2392,11 +2688,16 @@ class Monitor:
 
         duty_editable = (can_arm or can_adjust) and not voltage_loop
         self.duty_entry.configure(state="normal" if duty_editable else "disabled")
+        self.duty_slider.configure(state="normal" if duty_editable else "disabled")
         self._d_dec_btn.configure(state="normal" if duty_editable else "disabled")
         self._d_inc_btn.configure(state="normal" if duty_editable else "disabled")
+        cur_pm = self.requested_duty(limits)
         for pm, btn in self._d_preset_buttons:
             enabled = duty_editable and pm <= limits.duty_max
-            btn.configure(state="normal" if enabled else "disabled")
+            btn.configure(
+                state="normal" if enabled else "disabled",
+                variant="chip_active" if (enabled and cur_pm == pm) else "chip",
+            )
 
         self.arm_button.configure(state="normal" if can_arm else "disabled")
         self.apply_button.configure(state="normal" if can_adjust else "disabled")
@@ -2425,9 +2726,21 @@ class Monitor:
             pass
         return None
 
+    def can_request(self, *, start: bool) -> bool:
+        buck = self.latest_buck
+        if not self.buck_is_fresh() or buck is None or buck.faults:
+            return False
+        if start:
+            return (not buck.running and self.requested_run_at is None
+                    and (buck.limits.pwm_only or self.full_window))
+        return buck.running and self.requested_run_at is not None
+
     def send_request(self, *, start: bool) -> None:
+        if not self.can_request(start=start):
+            return
         limits = self.duty_limits()
-        if limits.voltage_loop:
+        voltage_loop = self.effective_voltage_loop(self.latest_buck, limits)
+        if voltage_loop:
             request = self.voltage_request.get()
             maximum = self.voltage_target_max(limits)
             if maximum is None or not VOLTAGE_TARGET_MIN <= request <= maximum:
@@ -2442,7 +2755,10 @@ class Monitor:
                     f"请输入 5.0–{limits.duty_max / 10:.1f}%，最多一位小数。",
                 )
                 return
-            command = "A" if start else "D"
+            if limits.pwm_only:
+                command = "P" if start else "U"
+            else:
+                command = "A" if start else "D"
         if self.send_buck(f"{command}{request:03d}") and start:
             self.requested_run_at = monotonic()
             self.update_buck_controls()
