@@ -634,38 +634,16 @@ static void i2c1_oled_init(OledBus *bus) {
     bus->scr2_addr = 0x3DU;
     bus->scr2_off  = OLED_OFFSET_SSD1306;
 
-    I2C1->CR1 = 0;
-    gpio_set_pupd(GPIOA, 15, 0);
-    gpio_set_pupd(GPIOB,  9, 0);
-    gpio_set_mode(GPIOA, 15, 0);
-    gpio_set_mode(GPIOB,  9, 0);
-    busy_delay_cycles(2000);
-    if ((GPIOA->IDR & (1UL << 15)) == 0U || (GPIOB->IDR & (1UL << 9)) == 0U) {
-        return; /* I2C 总线异常拉低时跳过，避免阻塞控制 */
-    }
+    /* 始终先执行 9-脉冲总线解锁 + 100 kHz DNF 初始化，防止复位卡在半字节导致 SDA 锁死 */
+    oled_i2c1_init();
 
-    RCC->CCIPR = (RCC->CCIPR & ~(3UL << 12)) | (2UL << 12); /* I2C1SEL = HSI16 */
-    RCC->APB1ENR1 |= (1UL << 21); /* I2C1EN */
-
-    gpio_set_af(GPIOA, 15, 4);
-    gpio_set_af(GPIOB,  9, 4);
-    gpio_set_otype(GPIOA, 15, 1);
-    gpio_set_otype(GPIOB,  9, 1);
-    gpio_set_speed(GPIOA, 15, 1);
-    gpio_set_speed(GPIOB,  9, 1);
-    gpio_set_mode(GPIOA, 15, 2);
-    gpio_set_mode(GPIOB,  9, 2);
-
-    /* 200 kHz @ 16 MHz HSI16 */
-    I2C1->CR1 = 0;
-    I2C1->TIMINGR = 0x10310E15UL;
-    I2C1->CR1 = (1UL << 0);
-
-    if (oled_init(0x3CU, OLED_OFFSET_SH1106)) {
+    if (oled_init(bus->scr1_addr, bus->scr1_off)) {
         bus->has_scr1 = true;
+        oled_invalidate_slot(0U);
     }
-    if (oled_init(0x3DU, OLED_OFFSET_SSD1306)) {
+    if (oled_init(bus->scr2_addr, bus->scr2_off)) {
         bus->has_scr2 = true;
+        oled_invalidate_slot(1U);
     }
 }
 
@@ -850,10 +828,11 @@ static uint16_t ui_closed_max_dv(int32_t vin_uv) {
 }
 
 /* ---------- 屏 1 (0x3C SH1106)：极简仪表——大字输入/输出电压 + 小字电流 ---------- */
-static void oled_render_screen1_monitor(uint8_t addr7, uint8_t col_offset,
-                                        int32_t vin_uv, int32_t iin_ua,
-                                        int32_t vout_uv, int32_t iout_ua,
-                                        const BuckStatus *st, const UiState *ui) {
+static int oled_render_screen1_monitor(uint8_t addr7, uint8_t col_offset,
+                                       int32_t vin_uv, int32_t iin_ua,
+                                       int32_t vout_uv, int32_t iout_ua,
+                                       const BuckStatus *st, const UiState *ui,
+                                       uint8_t force_full) {
     char buf[24];
     char *end = buf + 23;
     int w;
@@ -899,13 +878,13 @@ static void oled_render_screen1_monitor(uint8_t addr7, uint8_t col_offset,
     w = oled_measure_scaled(buf, 1U);
     oled_draw_scaled_px(126 - w, 53, buf, 1U, 0U);
 
-    (void)oled_flush(addr7, col_offset);
+    return oled_flush_slot(0U, addr7, col_offset, force_full);
 }
 
 /* ---------- 屏 2 (0x3D SSD1306)：大字占空比 / 目标电压 + 极简菜单 ---------- */
-static void oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
-                                     int32_t vin_uv, const BuckStatus *st,
-                                     const UiState *ui) {
+static int oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
+                                    int32_t vin_uv, const BuckStatus *st,
+                                    const UiState *ui, uint8_t force_full) {
     char buf[24];
     char *p;
     char *end = buf + 23;
@@ -999,7 +978,7 @@ static void oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
     w = oled_measure_scaled(hint, 1U);
     oled_draw_scaled_px((128 - w) / 2, 56, hint, 1U, 0U);
 
-    (void)oled_flush(addr7, col_offset);
+    return oled_flush_slot(1U, addr7, col_offset, force_full);
 }
 
 /* ---------- 按键与旋钮编码器处理 ---------- */
@@ -1249,6 +1228,8 @@ int main(void) {
 
     uint32_t next_input_ms = g_ms_ticks + 10U;
     uint32_t next_oled_ms  = g_ms_ticks;
+    uint32_t next_full_ms  = g_ms_ticks + 2000U;
+    uint32_t next_heal_ms  = g_ms_ticks + 1000U;
     bool     oled_dirty    = true;
 
     while (1) {
@@ -1304,23 +1285,48 @@ int main(void) {
             }
         }
 
-        /* 5. 每 150 ms 或按键/旋钮变更时刷新双 OLED */
+        /* 5. 每 150 ms 或按键/旋钮变更时差分刷新双 OLED；故障/掉线自动 9 脉冲解锁并重初始化自愈 */
         now = g_ms_ticks;
+        if ((!oled_bus.has_scr1 || !oled_bus.has_scr2) && (int32_t)(now - next_heal_ms) >= 0) {
+            next_heal_ms = now + 1000U;
+            if (!oled_bus.has_scr1 && oled_init(oled_bus.scr1_addr, oled_bus.scr1_off)) {
+                oled_bus.has_scr1 = true;
+                oled_invalidate_slot(0U);
+                oled_dirty = true;
+            }
+            if (!oled_bus.has_scr2 && oled_init(oled_bus.scr2_addr, oled_bus.scr2_off)) {
+                oled_bus.has_scr2 = true;
+                oled_invalidate_slot(1U);
+                oled_dirty = true;
+            }
+        }
+
         if (oled_dirty || (int32_t)(now - next_oled_ms) >= 0) {
             next_oled_ms = now + 150U;
             oled_dirty = false;
 
+            uint8_t force_full = 0U;
+            if ((int32_t)(now - next_full_ms) >= 0) {
+                next_full_ms = now + 2000U;
+                force_full = 1U;
+            }
+
             BuckStatus st = Buck_status();
             if (oled_bus.has_scr1) {
-                oled_render_screen1_monitor(oled_bus.scr1_addr, oled_bus.scr1_off,
-                                            latest_vin_uv, latest_iin_ua,
-                                            latest_vout_uv, latest_iout_ua, &st, &ui);
+                if (!oled_render_screen1_monitor(oled_bus.scr1_addr, oled_bus.scr1_off,
+                                                 latest_vin_uv, latest_iin_ua,
+                                                 latest_vout_uv, latest_iout_ua,
+                                                 &st, &ui, force_full)) {
+                    oled_bus.has_scr1 = false;
+                    next_heal_ms = now + 300U;
+                }
             }
             if (oled_bus.has_scr2) {
-                oled_render_screen2_menu(oled_bus.scr2_addr, oled_bus.scr2_off,
-                                         latest_vin_uv, &st, &ui);
-            } else if (oled_bus.has_scr1) {
-                /* 单屏兜底：已由屏 1 显示电压与运行状态 */
+                if (!oled_render_screen2_menu(oled_bus.scr2_addr, oled_bus.scr2_off,
+                                              latest_vin_uv, &st, &ui, force_full)) {
+                    oled_bus.has_scr2 = false;
+                    next_heal_ms = now + 300U;
+                }
             }
         }
     }

@@ -2,6 +2,92 @@
 #include "stm32g474_regs.h"
 
 static uint8_t g_fb[8][128];
+static uint8_t g_fb_shadow[2][8][128];
+static uint8_t g_shadow_valid[2] = { 0U, 0U };
+
+/* ---------- I2C1 GPIO / 9-脉冲总线解锁 / 100 kHz + DNF 硬件初始化 ---------- */
+static void i2c1_delay_us(uint32_t us) {
+    /* 170 MHz 下约 42 次循环 = 1 us（16 MHz 下略长但对 I2C 安全） */
+    volatile uint32_t n = us * 42UL;
+    while (n--) {
+        __asm__ volatile ("nop");
+    }
+}
+
+static void i2c1_gpio_set_od_out(GPIO_TypeDef *port, uint32_t pin) {
+    port->OTYPER |= (1UL << pin);
+    port->OSPEEDR = (port->OSPEEDR & ~(3UL << (pin * 2UL))) | (1UL << (pin * 2UL));
+    port->PUPDR   &= ~(3UL << (pin * 2UL));
+    port->MODER   = (port->MODER & ~(3UL << (pin * 2UL))) | (1UL << (pin * 2UL));
+}
+
+static void i2c1_gpio_set_af4(GPIO_TypeDef *port, uint32_t pin) {
+    uint32_t idx = pin >> 3;
+    uint32_t shift = (pin & 7UL) * 4UL;
+    port->AFR[idx] = (port->AFR[idx] & ~(0xFUL << shift)) | (4UL << shift);
+    port->OTYPER  |= (1UL << pin);
+    port->OSPEEDR  = (port->OSPEEDR & ~(3UL << (pin * 2UL))) | (1UL << (pin * 2UL));
+    port->PUPDR   &= ~(3UL << (pin * 2UL));
+    port->MODER    = (port->MODER & ~(3UL << (pin * 2UL))) | (2UL << (pin * 2UL));
+}
+
+static void i2c1_hw_enable(void) {
+    /* 100 kHz Standard Mode @ 16 MHz HSI16 (PRESC=3, SCLDEL=4, SDADEL=2, SCLH=15, SCLL=19)
+     * 配合 4.7 kΩ 上拉 + 双 OLED 线电容裕量充足，且开启模拟滤波 + 1-tick 数字毛刺滤波 (DNF=1) */
+    I2C1->CR1 = 0;
+    i2c1_delay_us(5);
+    I2C1->TIMINGR = 0x30420F13UL;
+    I2C1->CR1 = (1UL << 8) | (1UL << 0); /* DNF=1, ANFOFF=0, PE=1 */
+}
+
+void oled_i2c1_recover(void) {
+    /* 1. 强制关闭 I2C1 外设（PE=0 清除所有卡死的 BUSY/状态机） */
+    I2C1->CR1 = 0;
+    i2c1_delay_us(5);
+
+    /* 2. PA15 (SCL) / PB9 (SDA) 切为开漏输出，先释放高电平 */
+    GPIOA->BSRR = (1UL << 15);
+    GPIOB->BSRR = (1UL << 9);
+    i2c1_gpio_set_od_out(GPIOA, 15);
+    i2c1_gpio_set_od_out(GPIOB, 9);
+    i2c1_delay_us(10);
+
+    /* 3. 发送最多 9 个 SCL 恢复脉冲（约 50 kHz），迫使卡在半字节中的 OLED 释放 SDA */
+    for (int i = 0; i < 9; i++) {
+        if ((GPIOB->IDR & (1UL << 9)) != 0U && i > 0) {
+            break;
+        }
+        GPIOA->BSRR = (1UL << (15 + 16)); /* SCL LOW */
+        i2c1_delay_us(10);
+        GPIOA->BSRR = (1UL << 15);        /* SCL HIGH */
+        i2c1_delay_us(10);
+    }
+
+    /* 4. 发送标准 STOP 条件（SDA=0 -> SCL=1 -> SDA=1） */
+    GPIOB->BSRR = (1UL << (9 + 16));      /* SDA LOW */
+    i2c1_delay_us(10);
+    GPIOA->BSRR = (1UL << 15);            /* SCL HIGH */
+    i2c1_delay_us(10);
+    GPIOB->BSRR = (1UL << 9);             /* SDA HIGH */
+    i2c1_delay_us(10);
+
+    /* 5. 切回 AF4 开漏并重新使能 I2C1 */
+    i2c1_gpio_set_af4(GPIOA, 15);
+    i2c1_gpio_set_af4(GPIOB, 9);
+    i2c1_hw_enable();
+}
+
+void oled_i2c1_init(void) {
+    RCC->CCIPR = (RCC->CCIPR & ~(3UL << 12)) | (2UL << 12); /* I2C1SEL = HSI16 */
+    RCC->APB1ENR1 |= (1UL << 21);                           /* I2C1EN */
+    oled_i2c1_recover();
+}
+
+void oled_invalidate_slot(uint8_t slot) {
+    if (slot < 2U) {
+        g_shadow_valid[slot] = 0U;
+    }
+}
 
 /* 精简 5x7 ASCII 字库 (0x20 ' ' .. 0x7E '~') */
 static const uint8_t kFont5x7[][5] = {
@@ -108,11 +194,13 @@ static int i2c1_write_buf(uint8_t addr7, uint8_t prefix, const uint8_t *data, ui
         return 0;
     }
 
-    uint32_t to = 200000UL;
+    /* 100 kHz 下每字节约 90 us；25000 循环 @170 MHz 约 0.8 ms，足够等待又不阻塞主循环 */
+    uint32_t to = 25000UL;
     while ((I2C1->ISR & (1UL << 15)) && to > 0U) { /* BUSY */
         to--;
     }
     if (to == 0U) {
+        oled_i2c1_recover();
         return 0;
     }
 
@@ -123,28 +211,35 @@ static int i2c1_write_buf(uint8_t addr7, uint8_t prefix, const uint8_t *data, ui
               | (1UL << 13); /* START */
 
     for (uint32_t i = 0; i < total; i++) {
-        to = 200000UL;
+        to = 25000UL;
         while (((I2C1->ISR & (1UL << 1)) == 0U) && to > 0U) { /* TXIS */
             if (I2C1->ISR & ((1UL << 4) | (1UL << 8) | (1UL << 9))) { /* NACK/BERR/ARLO */
-                I2C1->ICR = 0x3F38UL;
+                oled_i2c1_recover();
                 return 0;
             }
             to--;
         }
         if (to == 0U) {
-            I2C1->ICR = 0x3F38UL;
+            oled_i2c1_recover();
             return 0;
         }
         I2C1->TXDR = (i == 0U) ? prefix : data[i - 1U];
     }
 
-    to = 200000UL;
+    to = 25000UL;
     while (((I2C1->ISR & (1UL << 5)) == 0U) && to > 0U) { /* STOPF */
+        if (I2C1->ISR & ((1UL << 4) | (1UL << 8) | (1UL << 9))) {
+            oled_i2c1_recover();
+            return 0;
+        }
         to--;
     }
-    int ok = (to > 0U && ((I2C1->ISR & (1UL << 4)) == 0U)) ? 1 : 0;
+    if (to == 0U || (I2C1->ISR & (1UL << 4)) != 0U) {
+        oled_i2c1_recover();
+        return 0;
+    }
     I2C1->ICR = 0x3F38UL;
-    return ok;
+    return 1;
 }
 
 int oled_init(uint8_t addr7, uint8_t col_offset) {
@@ -357,5 +452,43 @@ int oled_flush(uint8_t addr7, uint8_t col_offset) {
             return 0;
         }
     }
+    return 1;
+}
+
+int oled_flush_slot(uint8_t slot, uint8_t addr7, uint8_t col_offset, uint8_t force_full) {
+    if (slot >= 2U) {
+        return oled_flush(addr7, col_offset);
+    }
+    uint8_t col_lo = (uint8_t)(0x00U | (col_offset & 0x0FU));
+    uint8_t col_hi = (uint8_t)(0x10U | ((col_offset >> 4) & 0x0FU));
+    uint8_t full = (force_full || !g_shadow_valid[slot]) ? 1U : 0U;
+
+    for (uint8_t p = 0; p < 8U; p++) {
+        if (!full) {
+            uint8_t diff = 0U;
+            for (int x = 0; x < 128; x++) {
+                if (g_fb[p][x] != g_fb_shadow[slot][p][x]) {
+                    diff = 1U;
+                    break;
+                }
+            }
+            if (!diff) {
+                continue;
+            }
+        }
+        uint8_t cmds[3] = { (uint8_t)(0xB0U | p), col_lo, col_hi };
+        if (!i2c1_write_buf(addr7, 0x00, cmds, 3U)) {
+            g_shadow_valid[slot] = 0U;
+            return 0;
+        }
+        if (!i2c1_write_buf(addr7, 0x40, g_fb[p], 128U)) {
+            g_shadow_valid[slot] = 0U;
+            return 0;
+        }
+        for (int x = 0; x < 128; x++) {
+            g_fb_shadow[slot][p][x] = g_fb[p][x];
+        }
+    }
+    g_shadow_valid[slot] = 1U;
     return 1;
 }
