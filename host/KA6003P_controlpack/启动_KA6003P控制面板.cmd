@@ -1,31 +1,25 @@
 @echo off
-rem Launch the KORAD KA6003P power-supply control panel.
-rem Tries: py launcher -> pythonw on PATH -> bundled DeepSeek Harness runtime.
+rem Silently launch the KORAD KA6003P Precision HMI without leaving a console window.
 setlocal
 set "APP=%~dp0KA6003P_Control.py"
-if not exist "%APP%" goto noapp
-where py >nul 2>nul
-if not errorlevel 1 goto usepy
-where pythonw >nul 2>nul
-if not errorlevel 1 goto usecopy
+if not exist "%APP%" exit /b 1
+
+where pyw.exe >nul 2>nul
+if not errorlevel 1 (
+    start "" pyw.exe -3 "%APP%" %*
+    exit /b 0
+)
+
+where pythonw.exe >nul 2>nul
+if not errorlevel 1 (
+    start "" pythonw.exe "%APP%" %*
+    exit /b 0
+)
+
 set "DSH=%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\primary-runtime\dependencies\python\pythonw.exe"
-if exist "%DSH%" goto usedsh
-goto nopython
-:usepy
-start "" py -3 "%APP%"
-exit /b 0
-:usecopy
-start "" pythonw "%APP%"
-exit /b 0
-:usedsh
-start "" "%DSH%" "%APP%"
-exit /b 0
-:nopython
-echo [ERROR] Python 3 not found.
-echo Install Python 3 and tick "Add python.exe to PATH", then try again.
-pause
-exit /b 1
-:noapp
-echo [ERROR] KA6003P_Control.py not found next to this script.
-pause
+if exist "%DSH%" (
+    start "" "%DSH%" "%APP%" %*
+    exit /b 0
+)
+
 exit /b 1

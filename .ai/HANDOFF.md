@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-15 22:07 | Antigravity | KA6003P 电源上位机精密仪器 HMI 重制与零卡顿/静默启动修复
+
+- **本次主题**：按 `docs/HOST_GUI_STYLE_GUIDE.md` 重制 `host/KA6003P_controlpack/KA6003P_Control.py` 并修复启动瞬间卡顿及黑色 CMD 窗口残留问题。
+- **关键改动**：
+  - 根因定位：旧版在 Tk 主线程同步遍历全部 COM 口（含蓝牙端口阻塞与误触无线 DAPLink `COM4`）且每 300 ms 同步阻塞轮询；旧版 `.cmd` 用 `py -3` 而非 `pyw.exe` 导致黑框常驻。
+  - 架构重构：新增后台串口线程 `PowerWorker`，优先按 `VID:PID=0416:5011` 识别 `KA6003P` 并跳过蓝牙/DAPLink/XDS100（`COM7` 识别降至 `62 ms`）；更新 `启动_KA6003P控制面板.cmd` 优先用 `pyw.exe -3` / `pythonw.exe` 异步静默启动后立刻退出；界面升级为石板暗色/浅色双主题精密仪器 HMI（含电压/电流双大字卡片与趋势曲线、功率/负载桥接条、防误触预设与独立开启/急停按钮），100% 兼容旧版 `KA6003P` Python API 与 CLI 参数。
+- **验证**：`py_compile`、离线 `OUT0→VSET1→OUT1` 协议测试、`COM7` `62 ms` 实机识别及深/浅两套 Win32 实窗截图验收通过；测试 `.cmd` 启动退出码 `0` 且无残留黑框。
+
 ## 2026-12-15 20:25 | Antigravity | MCU-27-01 (STM32G474) Buck 双模固件与双屏 OLED 控制台
 
 - **本次主题**：将 79D 的双模 `BUCKCL5` Buck 控制固件完整移植至自画 STM32G474VET6 主控板 **`MCU-27-01`**，配套双 OLED + 4 按键 + 旋钮编码器控制台与精密仪器上位机 `monitor.pyw`。
