@@ -236,7 +236,7 @@ static void update_voltage_loop(void) {
 void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code) {
     uint16_t faults = 0U;
     if (valid) {
-        int32_t i_delta = (int32_t)iout_code - 32768L;
+        int32_t i_delta = (int32_t)iout_code - CAL_IOUT_ZERO_CODE;
         int32_t i_mag = (i_delta < 0L) ? -i_delta : i_delta;
         latest_vin_code = vin_code;
         latest_vout_code = vout_code;

@@ -24,6 +24,8 @@
 3. **外部 3.0 V 基准**：禁止开启内部 `VREFBUF`，保持 `ENVR=0, HIZ=1`。
 4. **USB-PD 下拉禁用**：上电初始化时先置位 `PWR_CR3.UCPD1_DBDIS = 1`，避免 PA9/PA10 影响 PB6（编码器）和 PB4（Flash MISO）。
 5. **SWO 关闭**：`PB3` 已分配给 `PWM9_PL`，仅使用 Serial Wire（`PA13/PA14`）。
+6. **⚠️ 无线 DAPLink（`Horco V208` / `H6`）串口 `RTS → NRST` 复位死机踩坑**：`Horco` 无线 DAPLink 接收端 `COM` 口的 **`RTS` 信号直接映射到目标板 `H6-5 (NRST)`**。实测只要上位机/串口助手/PySerial 默认以 `RTS=True` 打开 `COM4`，无线 DAPLink 就会持续拉低 `NRST`，使主控板停在硬复位态（表现如同“死机”）；**所有连接 `MCU-27` 无线 DAPLink 串口的上位机与脚本必须先设 `rts=False, dtr=False` 再 `open()`**。
+7. **STM32G4 差分 ADC `CALFACT_D` 重启漂移**：`ADC4` 每次上电执行 `ADCALDIF` 会产生 `±1~2 LSB`（折算 `1:50.9` 分压约 `±75~150 mV`）的随机零点偏移；对需高精度直流采样的工程，应在 `ADEN=1, ADSTART=0` 后显式写入实测锁定的 `ADC4->CALFACT`（`MCU-27-01` 实测 `CALFACT_D = 0x3F`）。
 
 ## 实体单板台账
 

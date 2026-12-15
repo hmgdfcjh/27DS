@@ -1350,9 +1350,11 @@ class BoardPanel(tk.Frame):
         border_key: str,
         fonts: FontKit,
         dpi_scale: float,
+        current_zero: float = 32768.0,
     ) -> None:
         super().__init__(parent, highlightthickness=1, bd=0)
         self.scale = scale
+        self.current_zero = current_zero
         self._accent_key = accent_key
         self._soft_key = soft_key
         self._fill_key = fill_key
@@ -1509,14 +1511,14 @@ class BoardPanel(tk.Frame):
             self.calibration.set(self.scale.label)
         else:
             volts = microvolts / 1_000_000
-            self.calibration.set("DM3068 标定")
+            self.calibration.set("MCU 零点已校")
         self.last_volts = volts
         self.voltage_num.set(f"{volts:6.3f}".strip())
         self.voltage.set(f"{volts:.3f} V")
         self.sparkline.push(volts, target=target_voltage)
         if buck_mode:
             # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
-            amps = (current.mean(samples) - 32768.0) * (6.0 / 65536.0) / 0.205
+            amps = (current.mean(samples) - self.current_zero) * (6.0 / 65536.0) / 0.205
             watts = volts * amps
             self.last_amps = amps
             self.last_watts = watts
@@ -1752,6 +1754,7 @@ class Monitor:
             "input_border",
             self._fonts,
             self._dpi,
+            current_zero=32733.435,
         )
         self.board_04 = BoardPanel(
             self._body,
@@ -1765,6 +1768,7 @@ class Monitor:
             "output_border",
             self._fonts,
             self._dpi,
+            current_zero=32735.252,
         )
         self.board_03.grid(row=2, column=0, sticky="nsew", padx=(0, self._px(7)))
         self.board_04.grid(row=2, column=1, sticky="nsew", padx=(self._px(7), 0))
@@ -2377,7 +2381,16 @@ class Monitor:
             return
         self.port_choice.set(label)
         try:
-            self.port = serial.Serial(self.ports[label], BAUD, timeout=0, write_timeout=0.1)
+            # Wireless DAPLink (Horco V208) maps RTS -> NRST; keep RTS/DTR low before open()!
+            port = serial.Serial()
+            port.port = self.ports[label]
+            port.baudrate = BAUD
+            port.timeout = 0
+            port.write_timeout = 0.1
+            port.rts = False
+            port.dtr = False
+            port.open()
+            self.port = port
         except serial.SerialException as exc:
             self.status.set(f"打开 {device} 失败 · {exc}")
             return

@@ -486,6 +486,9 @@ static bool adc4_init(void) {
     if (to == 0U) {
         return false;
     }
+
+    /* 11. 写入锁定差分校准因子 CALFACT_D（RM0440 要求 ADEN=1 且 ADSTART=0），消除每次重启 ±1~2 LSB 零点漂移 */
+    ADC4->CALFACT = (CAL_ADC4_CALFACT_D << 16);
     return true;
 }
 

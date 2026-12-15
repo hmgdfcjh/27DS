@@ -31,7 +31,7 @@ if (-not $SkipFlash) {
         "-c", "transport select swd",
         "-c", "adapter speed 2000",
         "-f", "target/stm32g4x.cfg",
-        "-c", "program $ElfFwd verify reset exit"
+        "-c", "init; reset halt; program $ElfFwd verify; reset run; shutdown"
     )
     & openocd @ocdArgs
     if ($LASTEXITCODE -ne 0) { throw "OpenOCD flash/verify failed" }
@@ -41,6 +41,8 @@ if ($ReadFrames -gt 0) {
     Write-Host "=== [3/3] Verify $ReadFrames BUCKCL5 Frames on $ComPort (115200 8N1, Read-Only) ===" -ForegroundColor Cyan
     $port = New-Object System.IO.Ports.SerialPort $ComPort, 115200, None, 8, One
     $port.ReadTimeout = 1000
+    $port.RtsEnable = $false
+    $port.DtrEnable = $false
     $port.Open()
     $count = 0
     try {

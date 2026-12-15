@@ -41,3 +41,13 @@
   - `ADC10`（`CN22`：`PD14+ / PD8−`，`ADC4_IN11/12`）→ `Iin`
   - `ADC9`（`CN18`：`PD12+ / PD13−`，`ADC4_IN9/10`）→ `Iout`（`buck.c` 启用 `5 A` 连续 3 点 / `7 A` 单点两档软件过流保护）
 - 重编 0 错误 0 警告（`FLASH = 15688 B`, `RAM = 1292 B`），无线 CMSIS-DAP 烧录校验通过，`COM4` 连续 `BUCKCL5` 帧已输出全部 4 路实时通道数据且默认停机无故障。
+
+## 7. 21:22 四路 0 V / 0 A 零点校准与无线 DAPLink “死机”根因排查
+- **无线 DAPLink 死机根因（已实测坐实）**：
+  - `DTR=0, RTS=0` → 8 帧 / 0.8 s（正常）；`DTR=1, RTS=0` → 9 帧 / 0.8 s（正常）；**`DTR=0, RTS=1` → 0 帧**；**`DTR=1, RTS=1` → 0 帧**。
+  - 原因：`Horco V208` 无线 DAPLink 将 USB-CDC `RTS` 直接映射到目标板 `H6-5 (NRST)`；PySerial/串口工具默认 `RTS=True` 打开 `COM4` 时持续拉低 `NRST`，使主控停在硬复位态。
+  - 修复：`monitor.pyw` 与 `build_and_flash.ps1` 打开串口前强制 `rts=False, dtr=False`，OpenOCD 改用显式 `init; reset halt; program ... verify; reset run; shutdown`；已写入 `docs/boards/MCU-27_27电赛主控核心板/README.md` 警示。
+- **ADC4 重启零点漂移根治与四路零点校准**：
+  - 发现每次重启执行 `ADCALDIF` 时 `ADC4->CALFACT_D` 会在 `0x3D..0x3F` 间随机跳动 `±1~2 LSB`（折算 `1:50.9` 分压为 `±75~150 mV`）。
+  - 在 `adc4_init()` 使能 `ADEN=1` 并等 `ADRDY` 后固定写入 `ADC4->CALFACT = (0x3FUL << 16)`，配合 15,000 点零点均值写入 `src/voltage_calibration.h`（`Vin=+103534.5 uV`, `Iin=+15436.7 uA`, `Vout=+104890.5 uV`, `Iout=+14625.2 uA`, `CAL_IOUT_ZERO_CODE=32735`），同步更新 `buck.c` 与 `monitor.pyw`。
+  - 烧录后连续 10 窗（`seq 5..14`）实测：`Vin = -0.0015 V`、`Iin = -0.0004 A`、`Vout = -0.0009 V`、`Iout = -0.0004 A`，`run=0, flt=0`。
