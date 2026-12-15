@@ -15,7 +15,7 @@
  *   - ADC10 (CN22, PD14+/PD8-,  ADC4_IN11/12  差分) : 输入电流 Iin
  *   - ADC8  (CN14, PD10+/PD11-, ADC4_IN7/IN8  差分) : 输出电压 Vout
  *   - ADC9  (CN18, PD12+/PD13-, ADC4_IN9/IN10 差分) : 输出电流 Iout（含 5A/7A 两档软件过流保护）
- *   - PWM1 (CN3)  : PA8 = HRTIM1_CHA1 (PH), PA9 = HRTIM1_CHA2 (PL), PD3 = PWM1_DIS (高有效关断)
+ *   - PWM1 (CN3)  : PA8 = HRTIM1_CHA1 (PH), PA9 = HRTIM1_CHA2 (PL), PD7 = PWM1_DIS (高有效关断)
  *   - LPUART1 (H6 无线 DAPLink) : PB10 RX / PB11 TX, 115200 8N1, BUCKCL5 协议兼容上位机
  *   - I2C1 双 OLED : PA15 SCL / PB9 SDA
  *       屏 1 (0x3C, 1.3" SH1106, col_offset=2) : 输入/输出电压电流实时监测

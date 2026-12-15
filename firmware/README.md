@@ -37,7 +37,7 @@
 | 工程路径（相对 `firmware/`） | 目标芯片 | 工具链 | 核心功能与拓扑简述 | 工程自带上位机 / 辅助脚本 | 关联参考板卡 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [ST_G4/MCU27_BoardSelfTest](./ST_G4/MCU27_BoardSelfTest/README.md) | `STM32G474VET6` | ARM GCC (`CMake + Ninja`) + OpenOCD (CMSIS-DAP) | **MCU-27 首板外设自检固件**：24 MHz HSE Bypass → 170 MHz PLL、外部 3.0 V `REF2030` 核验与 `3V3`/温度 ADC 采样、10 路 `PWM_DIS` 安全高电平回读、`SPI1` `W25Q128` JEDEC/UID、`I2C1` 上拉与扫描、`KEY1~4` + `TIM4` 编码器及 `LPUART1` 无线 DAPLink 串口双向诊断 | `build_and_flash.ps1` | `MCU-27-01` |
-| [ST_G4/MCU27_BUCK_DualDC](./ST_G4/MCU27_BUCK_DualDC/README.md) | `STM32G474VET6` | ARM GCC (`CMake + Ninja`) + OpenOCD (CMSIS-DAP) | **MCU-27 Buck 双模（开/闭环 `BUCKCL5`）控制与双屏 OLED 控制台**：`HRTIM1_TIMA` `100 kHz / 500 ns` 互补输出（`PWM1: PA8/PA9/PD3`）、四路差分 4× 过采样（`ADC4=Vin`、`ADC10=Iin`、`ADC8=Vout`、`ADC9=Iout`）+ `5 A / 7 A` 软件过流保护、大字双 OLED 分屏（`0x3C` SH1106 + `0x3D` SSD1306）+ 4 按键 + `TIM4` 编码器 + `LPUART1` `BUCKCL5` 协议 | `start_monitor.bat`、`monitor.pyw`、`build_and_flash.ps1` | `MCU-27-01` + `SMP-27AD`（4 路 V/I）+ `PWR-26BB` |
+| [ST_G4/MCU27_BUCK_DualDC](./ST_G4/MCU27_BUCK_DualDC/README.md) | `STM32G474VET6` | ARM GCC (`CMake + Ninja`) + OpenOCD (CMSIS-DAP) | **MCU-27 Buck 双模（开/闭环 `BUCKCL5`）控制与双屏 OLED 控制台**：`HRTIM1_TIMA` `100 kHz / 500 ns` 互补输出（`PWM1: PA8/PA9/PD7`）、四路差分 4× 过采样（`ADC4=Vin`、`ADC10=Iin`、`ADC8=Vout`、`ADC9=Iout`）+ `5 A / 7 A` 软件过流保护、大字双 OLED 分屏（`0x3C` SH1106 + `0x3D` SSD1306）+ 4 按键 + `TIM4` 编码器 + `LPUART1` `BUCKCL5` 协议 | `start_monitor.bat`、`monitor.pyw`、`build_and_flash.ps1` | `MCU-27-01` + `SMP-27AD`（4 路 V/I）+ `PWR-26BB` |
 
 ---
 

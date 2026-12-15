@@ -9,7 +9,7 @@
   - 调试与通信：SWD（`PA13/PA14/PG10-NRST`）；无线 DAPLink 接口 `H6`（SWD + `LPUART1: PB10 RX / PB11 TX` + 5V/GND）；无线串口 `U4` / 板载串口 `H4`（`USART3: PC10 TX / PC11 RX`）；`FDCAN1`（`PD0/PD1`）
   - 存储：`U5 W25Q128JVSIQ`（128 Mbit SPI1：`PA4 CS# / PA5 SCK / PB4 MISO / PB5 MOSI`）
   - 人机交互：LED 状态灯低电平点亮（`LED_RUN=PE5`、`LED_ALM=PE4`、`LED_COM=PE3`）、有源蜂鸣器 `TMB12A05` 接 `PE7`（高电平经 `Q3` 驱动 `5V`）、方向按键（按 PCB 丝印：`UP=SW4/KEY2/PE2`、`DOWN=SW5/KEY3/PE1`、`LEFT=SW3/KEY1/PE0`、`RIGHT=SW6/KEY4/PE6`）、旋转编码器 `SW7`（`PB6/PB7/PD2`）、双 OLED `I2C1`（`PA15 SCL / PB9 SDA`；当前配套屏为 `0x78/0x3C` 1.3 寸 **`SH1106`** 须设列偏移 `+2`、`0x7A/0x3D` 0.96 寸 **`SSD1306`** 列偏移 `0`）
-  - 功率与采样接口：10 路互补 PWM（PWM1~5 HRTIM1、PWM6~8 TIM1、PWM9~10 TIM8）+ 10 路 `PWM_DIS`（高电平关断：`PD3/PD4/PD5/PD6/PD7/PD9/PD15/PF2/PF9/PF10`）+ 10 路差分 ADC（ADC1/2/4）
+  - 功率与采样接口：10 路互补 PWM（PWM1~5 HRTIM1、PWM6~8 TIM1、PWM9~10 TIM8）+ 10 路 `PWM_DIS`（高电平关断、低电平使能，**精确编号对照 P2 原理图**：`PWM1_DIS=PD7`、`PWM2_DIS=PD6`、`PWM3_DIS=PD3`、`PWM4_DIS=PD4`、`PWM5_DIS=PD5`、`PWM6_DIS=PF9`、`PWM7_DIS=PF10`、`PWM8_DIS=PF2`、`PWM9_DIS=PD15`、`PWM10_DIS=PD9`）+ 10 路差分 ADC（ADC1/2/4）
 - **总数量**：3 块（**全部 3 块已焊接并验收通过**）
 - **归档资料**：
   - 原理图：[SCH_Schematic1_2026-12-08.pdf](./SCH_Schematic1_2026-12-08.pdf)

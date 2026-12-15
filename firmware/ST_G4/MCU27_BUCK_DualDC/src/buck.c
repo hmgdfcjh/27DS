@@ -7,7 +7,7 @@
  *   CN3-1 PWM1_PH  <- PA8 (HRTIM1_CHA1, AF13)
  *   CN3-2 PWM1_PL  <- PA9 (HRTIM1_CHA2, AF13)
  *   CN3-3 GND
- *   CN3-4 PWM1_DIS <- PD3 (active-HIGH disable, external 10k pull-up to 3V3)
+ *   CN3-4 PWM1_DIS <- PD7 (active-HIGH disable, external 10k pull-up to 3V3)
  *
  * HRTIM1 Timer A @ f_HRTIM = 170 MHz:
  *   CK_PSC = 0b010 (x8 -> f_HRCK = 1.36 GHz)
@@ -57,8 +57,8 @@ static float vout_filtered;
 static float voltage_integral;
 static uint16_t tracking_ms;
 
-static inline void pwm1_dis_high(void) { GPIOD->BSRR = (1UL << 3); }
-static inline void pwm1_dis_low(void)  { GPIOD->BSRR = (1UL << (3 + 16)); }
+static inline void pwm1_dis_high(void) { GPIOD->BSRR = (1UL << 7); }
+static inline void pwm1_dis_low(void)  { GPIOD->BSRR = (1UL << (7 + 16)); }
 
 static void delay_us_approx(uint32_t us) {
     /* ~170 cycles/us at 170 MHz; each loop iteration ~4 cycles -> 43 iters/us */
