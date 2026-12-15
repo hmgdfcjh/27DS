@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-15 20:25 | Antigravity | MCU-27-01 (STM32G474) Buck 双模固件与双屏 OLED 控制台
+
+- **本次主题**：将 79D 的双模 `BUCKCL5` Buck 控制固件完整移植至自画 STM32G474VET6 主控板 **`MCU-27-01`**，配套双 OLED + 4 按键 + 旋钮编码器控制台与精密仪器上位机 `monitor.pyw`。
+- **关键改动**：
+  - 新建独立工程 [firmware/ST_G4/MCU27_BUCK_DualDC/](../firmware/ST_G4/MCU27_BUCK_DualDC/README.md)（`CMake + Ninja + arm-none-eabi-gcc`，无 HAL/libc 依赖，全部寄存器位对照 ST 官方 `stm32g474xx.h` 逐位核验）。
+  - 严格对齐 `MCU-27` 原理图引脚：`ADC4`（`CN17`, `PE14+/PE15-`）= `Vin`，`ADC8`（`CN14`, `PD10+/PD11-`）= `Vout`（差分 + 8× 硬件过采样 + `VREFBUF=HIZ`）；`PWM1`（`CN3`, `PA8=HRTIM1_CHA1`, `PA9=HRTIM1_CHA2`, `PD3=PWM1_DIS`）实现 `100.000 kHz / 500.0 ns` 互补死区控制，上电先解除 `UCPD1_DBDIS` 并拉高全部 10 路 `PWM_DIS`。
+  - 双 OLED + 按键/编码器控制台：屏 1（`0x3C` SH1106）实时显示输入/输出电压电流与运行/故障状态；屏 2（`0x3D` SSD1306）显示开/闭环菜单、设定值、步进与按键引导；`LEFT/RIGHT` 停机切开/闭环、`UP` 启动/确认、`DOWN` 最高优先级急停/故障复位、`SW7` 编码器旋转调占空比/电压、按压切精/粗调。
+  - `LPUART1`（`PB10/PB11`, `COM4`, 启用 8B RX FIFO 并在 10 kHz `SysTick` 中抽干）兼容标准 `BUCKCL5` 协议，同步生成 G4 适配版 `monitor.pyw` 与 `build_and_flash.ps1`（支持 `-AdapterSerial 8f79d186` 精准选中无线 DAPLink）。
+- **验证与风险提醒**：编译 0 错误 0 警告（Flash `15456 B`, RAM `1252 B`）；无线 CMSIS-DAP 烧录校验通过；`COM4` 连续 8 帧 `BUCKCL5` 满窗 `1000/1000` 且默认关断无故障；**上功率电前须先示波器核验 `CN3` 100 kHz + 500 ns 死区与 `PD3` 关断高电平，且当前无电流通道软件过流保护，带载必设程控电源硬件限流**。
+- **对话归档**：[MCU27 G4 Buck 双模固件与双屏 OLED 控制台](logs/2026-12-15_08_antigravity_MCU27_G4_Buck双模固件与双屏OLED控制台.md)
+
 ## 2026-12-15 20:07 | Codex | 79D 裸板双通道 PWM
 
 [双通道截图复核](logs/2026-12-15_07_codex_79D裸板双通道死区与下冲.md)。双向死区约 500 ns。PL 自身下冲早于 PH 上升，先断开功率板复测实际峰值，暂不改死区。未操作设备或固件。

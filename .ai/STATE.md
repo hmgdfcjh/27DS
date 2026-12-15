@@ -7,6 +7,7 @@
 - **当前激活硬件平台**：[12 月 11 日接线档案](../docs/HARDWARE_PROFILES.md) 为 `MCU-79D-01` + `SMP-27AD-03/04`、KA6003P 和 DM3068 独立采样夹具。用户随后在旧版 PWR-26BB 拍到 60 V 带载波形，当前接线、板号和通断状态需重新确认。
 - **当前目标**：先排查 Buck 下管过热和门极尖峰。高压试验暂缓，保留后续 `BUCKCL4` 两档输出电流保护、`60 V → 45 V`、`48 V` 软件过压及 `80%` 占空比越限保护验证目标。
 - **最近改动**：
+  - **[2026-12-15 20:25 | Antigravity]** 新建并烧录 G4 主控板 Buck 双模工程 [firmware/ST_G4/MCU27_BUCK_DualDC](../firmware/ST_G4/MCU27_BUCK_DualDC/README.md)（零依赖裸机 `CMake + Ninja + arm-none-eabi-gcc`，Flash `15456 B` / RAM `1252 B`，0 错误 0 警告）：严格按 `MCU-27` 原理图接入 **`ADC4` (`CN17`, `PE14+/PE15-` `ADC4_IN1/2`) = `Vin`**、**`ADC8` (`CN14`, `PD10+/PD11-` `ADC4_IN7/8`) = `Vout`**（差分 8× 硬件过采样，`VREFBUF=HIZ` 保护外部 `REF2030`）、**`PWM1` (`CN3`, `PA8/PA9` `HRTIM1_CHA1/2` `100.000 kHz / 500.0 ns` 死区 + `PD3` `PWM1_DIS` 高有效关断，上电先解除 `UCPD1_DBDIS` 并拉高全部 10 路 `PWM_DIS`)**；完整实现**双 OLED 控制台**（`0x3C` 1.3" SH1106 显示输入/输出电压电流，`0x3D` 0.96" SSD1306 显示控制菜单与按键引导）+ 4 按键（`L` 开环、`R` 闭环、`U` 启动/确认、`D` 最高优先级急停/故障复位）+ `TIM4` 编码器调占空比/电压及按压切精粗调；`LPUART1` (`COM4`) 兼容标准 **`BUCKCL5`** 协议并配套精密仪器 HMI `monitor.pyw`；已通过无线 CMSIS-DAP（`serial=8f79d186`）烧录校验至 `MCU-27-01`，`COM4` 实测连续 8 帧 `BUCKCL5`（`1000/1000` 点、`run=0`、`tgt=0`、`app=0`、`flt=0`）。详见[工程归档日志](logs/2026-12-15_08_antigravity_MCU27_G4_Buck双模固件与双屏OLED控制台.md)。
   - **[2026-12-15 20:07 | Codex]** [79D 双通道裸板波形](logs/2026-12-15_07_codex_79D裸板双通道死区与下冲.md)。两路均为 ×10 地弹簧，排线已拔。按截图估计双向死区约 500 ns，主控端未见高电平重叠。两路自身下降沿下冲待复测。仅更新交接文档。
   - **[2026-12-15 20:00 | Codex]** [PL 放大图](logs/2026-12-15_06_codex_79D单路PL放大图复核.md)。用户更正前两张 PL 图均用 ×10。单路读图脉宽约 4.50 µs，下降后约 0.5 µs 只有很小扰动，双向死区仍待同屏实测。仅记录分析，未操作台架。
   - **[2026-12-15 19:58 | Codex]** [79D 裸排针 PL 对照](logs/2026-12-15_05_codex_79D裸排针PL波形对照.md)。用户确认已拔整条排线，J4-39 对 J2-20，倍率经更正为 ×10。约 100 kHz、4.5 µs，下降后约 0.5 µs 的正峰比上次小，尚未同屏确认 PH。只更新交接记录。
@@ -92,6 +93,7 @@
   - [2026-12-10 12:50 | Antigravity] 打通 DeepSeekHarness CLI 自动归档闭环并将目录树升级为 `目录结构.md`。
   - [2026-12-10 12:40 | Antigravity] 完成 T-003 全量硬件板卡编号、28 份 PDF 归档与 `docs/板卡编号数据库.txt`。
 - **已验证**：
+  - **【`MCU27_BUCK_DualDC` G4 双模固件与 `COM4` 实机验收】**：ARM GCC `15.2.1` (`-O2 -Wall -Wextra -Werror -nostdlib`) 0 错误 0 警告编译通过（Flash `15456 B`，RAM `1252 B`）；OpenOCD 经无线 CMSIS-DAP（`serial=8f79d186`）烧录校验至 `MCU-27-01` 成功；`COM4` 只读捕获连续 8 帧 `BUCKCL5`（序号 `2–9`）均为 `1000/1000` 点、`run=0`、`tgt=0`、`app=0`、`flt=0`、`vtgt=0`、`vref=0`；`monitor.pyw` 经 `py_compile` 及实机 `COM4` `BUCKCL5` 帧解析验收通过。
   - **【`BUCKCL5` 双模开/闭环烧录与上位机开关验收】**：C2000 CGT `25.11.1.LTS` 编译 `BUCKDC1`、`BUCKHV1`、`BUCKCL5`（`F28379D_BUCK_60V_CL5_DUAL.out`，SHA-256 `62D0FF59E9BF78E4…`）、`BUCKPWM1` 四种镜像全部 0 错误 0 警告；DSLite 经 XDS100v2 烧录 `C28xx_CPU1` 校验通过，`COM18` 实机连续 8 帧 `BUCKCL5` 满窗 `1000/1000` 且默认关断无故障，新版上位机已直连 `COM18`；`monitor.pyw` 自动化模拟串口测试与三态 Win32 实窗截图验收通过。
   - **【MCU-27-01 首板外设全项自检与冷启动验证】**：ARM GCC `15.2.1` (`-Wall -Wextra -Werror`) 编译 0 错误 0 警告（Flash `6948 B`），OpenOCD 经无线 `Horco CMSIS-DAP v2` 烧录校验通过；拆 `R13` 后保持出厂 `OPTR=0xFFEFF8AA`，实测冷启动 POR / `NRST` / `SYSRESETREQ` 均稳定自启主 Flash；`COM4 (LPUART1 115200 8N1)` 实测双向收发正常，回报 `OVERALL=PASS`：`HSE 24MHz Bypass → 170MHz`、`VREFBUF=0x02 (HIZ)`、`UCPD_DBDIS=1`、`VREF+ = 3003 mV`（`VREFINT_RAW=1660/CAL=1662`）、`VDD_3V3 = 3302 mV`、片温 `25.3 °C`、`PWM1..10_DIS = 0x3FF`、`W25Q128 JEDEC = EF 40 18`（`SR1=0x00`, UID `E463D080E7113632`）、`I2C1 SCL/SDA = 1/1` 且扫到外接 OLED **`0x3C`**、`KEY1..4 = 0xF`、`ENC_KEY = 1`。
   - **【DM40A 精密仪器 HMI 离线与视觉验收】**：`py_compile` 通过；模拟读数自动化测试覆盖单设备自动连接判定、DCV 180 点统计（`MIN/AVG/MAX/P-P`）、切档重置、电阻 `OL` 过载告警与趋势断口保持、DCI 琥珀色主题与清空统计；Win32 实窗截图验收深色电压态、深色过载 `OL` 态与浅色电流态排版与 `AVG` 浮标无遮挡。实机蓝牙连接待用户开启 DM40A 实测。
@@ -126,6 +128,7 @@
   - **【协作基线】**：`T-001` ~ `T-005` 全部完成，双 CLI（Codex + DeepSeek）调度与自动日志归档均经实战验证。
   - **【源码防误杀核验】**：确认 `PFC_SinglePhaseACDC_F407VG/SYSTEM/DEBUG/serial_debug.c` 与 `.h` 已正确纳入 Git 跟踪，且 Keil/CubeIDE/CCS 编译产物均被有效过滤。
 - **待验证**：
+  - **【`MCU-27-01` Buck 上功率电前必检项】**：① 断开功率级主电，用示波器在 `CN3`（`PWM1`）实测 `PA8`（`PH`）、`PA9`（`PL`）为 `100.000 kHz` 互补方波、双向死区 `500 ns`，且默认上电/停机态 `PD3`（`PWM1_DIS`）为 `3.3 V` 高电平、`PA8/PA9` 为低电平；② 接入 `SMP-27AD` 至 `ADC4`（`CN17=Vin`）与 `ADC8`（`CN14=Vout`）后核对正负极性并完成万用表两点线性标定（当前 `voltage_calibration.h` 为 `1:50.9` + `3.000 V` 名义比例，悬空时读数漂移属正常现象）；③ 当前 2 通道仅采电压（`BUCK_HAS_CURRENT_SENSE=0`），**无软件过流保护**，带载测试必须依靠程控电源硬件限流；④ 现场目视验证双 OLED（`0x3C` 监测屏 + `0x3D` 菜单屏）、4 按键（`L/R/U/D`）与旋钮编码器 `SW7` 交互及 `PA9` 进 ROM 时务必断功率供电。
   - **79D 单板测波**。裸板双通道截图显示双向死区约 500 ns。暂停 60 V 带载。关断、断电改线，母线、驱动电源与功率板信号线保持断开。BUCKCL5 启用会释放 DIS。先用 10～20 ns/格单探头对照复测 PL 下冲。恢复功率板前需复核默认关断、低压限流、过流过压保护和 Q2 异常发热。
   - **【`BUCKCL5` 实机带电核查】**：`BUCKCL5` 已烧录校验并确认默认关断；功率级带电前继续先断电核查接线并遵循低压限流先查下管发热与门极尖峰原则，实测开环 `Axxx/Dxxx` 与闭环 `Vxxx/Txxx` 切换行为。
   - **【PWR-27FB 驱动】** 先核对 C8488 重复脉冲与 R5/R16 启动脉冲额定值。主母线上电前查高低侧去耦回流、隔离供电、DIS 失电状态及双组硬件关断。低压限流验证四管实际 VGS、死区、误导通及尖峰后方可评估带载。
