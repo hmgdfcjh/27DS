@@ -21,6 +21,11 @@
 #define SLEW_DIVIDER            (BUCK_SAMPLE_HZ / 1000UL)   /* 10 ticks = 1 ms */
 #define SLEW_STEP               5U                          /* 0.5% per ms */
 
+/* Two-level output overcurrent protection (SMP-27AD 0.205 V/A, +/-3 V / 65536 codes) */
+#define IOUT_TRIP_SAMPLES       3U
+#define IOUT_TRIP_CODE_DELTA    11195L                      /* 5.0 A sustained (3 ticks) */
+#define IOUT_PEAK_CODE_DELTA    15674L                      /* 7.0 A instantaneous peak  */
+
 #define REF_STEP_MV             50U                         /* 50 V/s ramp */
 #define FEEDBACK_ALPHA          0.10f
 #define VOLTAGE_KP              0.025f
@@ -33,6 +38,8 @@ static volatile BuckStatus status;
 static volatile bool window_ready;
 static volatile uint16_t latest_fault = FAULT_ADC;
 static volatile bool vout_prebiased;
+static volatile bool iout_high;
+static volatile uint16_t iout_ticks;
 static volatile uint16_t heartbeat_ticks;
 static volatile uint16_t slew_ticks;
 
@@ -226,12 +233,18 @@ static void update_voltage_loop(void) {
     }
 }
 
-void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code) {
+void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code) {
     uint16_t faults = 0U;
     if (valid) {
+        int32_t i_delta = (int32_t)iout_code - 32768L;
+        int32_t i_mag = (i_delta < 0L) ? -i_delta : i_delta;
         latest_vin_code = vin_code;
         latest_vout_code = vout_code;
         vout_prebiased = vout_code > vout_start_max_code;
+        if (i_mag >= IOUT_PEAK_CODE_DELTA) {
+            faults |= FAULT_IOUT_PEAK;
+        }
+        iout_high = (i_mag >= IOUT_TRIP_CODE_DELTA);
         if (vin_code < vin_min_code || vin_code > vin_max_code) {
             faults |= FAULT_VIN;
         }
@@ -239,12 +252,19 @@ void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code) {
             faults |= FAULT_VOUT;
         }
     } else {
+        iout_high = false;
         faults |= FAULT_ADC;
     }
     latest_fault = faults;
 
     if (!status.running) {
+        iout_ticks = 0U;
         return;
+    }
+
+    iout_ticks = iout_high ? (uint16_t)(iout_ticks + 1U) : 0U;
+    if (iout_ticks >= IOUT_TRIP_SAMPLES) {
+        faults |= FAULT_IOUT;
     }
 
     if (!status.local_control) {
@@ -288,6 +308,9 @@ static bool start_internal(uint16_t target, bool closed_loop, bool local) {
     if (vout_prebiased) {
         faults |= FAULT_VOUT;
     }
+    if (iout_high) {
+        faults |= FAULT_IOUT;
+    }
     if (closed_loop && faults == 0U && !has_input_headroom(target)) {
         faults |= FAULT_HEADROOM;
     }
@@ -298,6 +321,7 @@ static bool start_internal(uint16_t target, bool closed_loop, bool local) {
 
     heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
     slew_ticks = 0U;
+    iout_ticks = 0U;
     status.closed_loop = closed_loop;
     status.local_control = local;
 

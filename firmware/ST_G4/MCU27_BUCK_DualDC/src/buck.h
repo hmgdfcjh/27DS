@@ -14,8 +14,8 @@
 #define BUCK_VOUT_MAX_V         48.0f
 #define BUCK_FRAME_TAG          "BUCKCL5"
 
-/* Current channels are not wired on ADC4/ADC8 (2-channel voltage-only bench). */
-#define BUCK_HAS_CURRENT_SENSE  0
+/* Current channels wired on ADC10 (Iin) and ADC9 (Iout). */
+#define BUCK_HAS_CURRENT_SENSE  1
 
 #define FAULT_ADC               (1U << 0)
 #define FAULT_VIN               (1U << 1)
@@ -40,7 +40,7 @@ typedef struct {
 } BuckStatus;
 
 void Buck_init(void);
-void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code);
+void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code);
 void Buck_setWindowReady(bool complete);
 
 /* Must be called with interrupts masked (irq_disable/irq_enable). */

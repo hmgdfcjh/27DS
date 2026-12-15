@@ -216,6 +216,108 @@ void oled_clear(void) {
     }
 }
 
+void oled_set_pixel(int x, int y, uint8_t on) {
+    if (x < 0 || x >= 128 || y < 0 || y >= 64) {
+        return;
+    }
+    uint8_t bit = (uint8_t)(1U << (y & 7));
+    if (on) {
+        g_fb[y >> 3][x] |= bit;
+    } else {
+        g_fb[y >> 3][x] &= (uint8_t)(~bit);
+    }
+}
+
+void oled_draw_hline(int x, int y, int w) {
+    for (int i = 0; i < w; i++) {
+        oled_set_pixel(x + i, y, 1U);
+    }
+}
+
+void oled_fill_rect(int x, int y, int w, int h, uint8_t on) {
+    for (int dy = 0; dy < h; dy++) {
+        for (int dx = 0; dx < w; dx++) {
+            oled_set_pixel(x + dx, y + dy, on);
+        }
+    }
+}
+
+static int glyph_advance_px(char c, uint8_t scale) {
+    if (scale <= 1U) {
+        return 6;
+    }
+    if (c == '.') {
+        return (int)(2U * scale + scale); /* 紧密小数点，视觉更精致 */
+    }
+    if (c == ' ') {
+        return (int)(2U * scale);
+    }
+    return (int)(5U * scale + scale); /* 5*scale 字宽 + scale 间距 */
+}
+
+int oled_measure_scaled(const char *s, uint8_t scale) {
+    int w = 0;
+    while (*s) {
+        w += glyph_advance_px(*s++, scale);
+    }
+    if (w > 0) {
+        w -= (scale <= 1U) ? 1 : (int)scale; /* 去掉末尾字符右侧空隙 */
+    }
+    return w;
+}
+
+void oled_draw_scaled_px(int x, int y, const char *s, uint8_t scale, uint8_t invert) {
+    if (scale == 0U) scale = 1U;
+    int cx = x;
+    while (*s) {
+        char c = *s++;
+        if (c < 0x20 || c > 0x7E) {
+            c = '?';
+        }
+        int adv = glyph_advance_px(c, scale);
+        if (c == ' ') {
+            if (invert) {
+                oled_fill_rect(cx, y, adv, (int)(7U * scale), 1U);
+            }
+            cx += adv;
+            continue;
+        }
+        const uint8_t *glyph = kFont5x7[(uint8_t)(c - 0x20)];
+        int col_start = (c == '.' && scale > 1U) ? 1 : 0;
+        int col_end   = (c == '.' && scale > 1U) ? 3 : 5;
+        for (int col = col_start; col < col_end; col++) {
+            uint8_t bits = glyph[col];
+            int gx = cx + (col - col_start) * (int)scale;
+            for (int row = 0; row < 7; row++) {
+                uint8_t on = ((bits >> row) & 1U) ? (uint8_t)(!invert) : invert;
+                int gy = y + row * (int)scale;
+                for (int sy = 0; sy < (int)scale; sy++) {
+                    for (int sx = 0; sx < (int)scale; sx++) {
+                        if (on || invert) {
+                            oled_set_pixel(gx + sx, gy + sy, on);
+                        }
+                    }
+                }
+            }
+        }
+        cx += adv;
+    }
+}
+
+void oled_draw_pill(int x, int y, int w, const char *s) {
+    const int h = 9;
+    oled_fill_rect(x, y, w, h, 1U);
+    /* 切掉 4 个角像素形成精致圆角胶囊 */
+    oled_set_pixel(x,         y,         0U);
+    oled_set_pixel(x + w - 1, y,         0U);
+    oled_set_pixel(x,         y + h - 1, 0U);
+    oled_set_pixel(x + w - 1, y + h - 1, 0U);
+
+    int tw = oled_measure_scaled(s, 1U);
+    int tx = x + (w - tw) / 2;
+    oled_draw_scaled_px(tx, y + 1, s, 1U, 1U);
+}
+
 static void oled_draw_str_impl(uint8_t row, uint8_t col, const char *s, uint8_t invert) {
     if (row >= 8U) {
         return;

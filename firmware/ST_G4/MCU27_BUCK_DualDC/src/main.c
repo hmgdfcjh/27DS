@@ -11,8 +11,10 @@
  * MCU-27-01 (STM32G474VET6) Buck 双模（开环/闭环）控制与双屏 OLED 控制台固件
  *
  * 硬件映射（严格对照 docs/boards/MCU-27_27电赛主控核心板/SCH_Schematic1_2026-12-08.pdf）：
- *   - ADC4 (CN17, PE14+/PE15-, ADC4_IN1/IN2 差分)  : 输入电压 Vin
- *   - ADC8 (CN14, PD10+/PD11-, ADC4_IN7/IN8 差分)  : 输出电压 Vout
+ *   - ADC4  (CN17, PE14+/PE15-, ADC4_IN1/IN2  差分) : 输入电压 Vin
+ *   - ADC10 (CN22, PD14+/PD8-,  ADC4_IN11/12  差分) : 输入电流 Iin
+ *   - ADC8  (CN14, PD10+/PD11-, ADC4_IN7/IN8  差分) : 输出电压 Vout
+ *   - ADC9  (CN18, PD12+/PD13-, ADC4_IN9/IN10 差分) : 输出电流 Iout（含 5A/7A 两档软件过流保护）
  *   - PWM1 (CN3)  : PA8 = HRTIM1_CHA1 (PH), PA9 = HRTIM1_CHA2 (PL), PD3 = PWM1_DIS (高有效关断)
  *   - LPUART1 (H6 无线 DAPLink) : PB10 RX / PB11 TX, 115200 8N1, BUCKCL5 协议兼容上位机
  *   - I2C1 双 OLED : PA15 SCL / PB9 SDA
@@ -62,9 +64,15 @@ typedef struct {
     uint32_t vin_sum;
     uint16_t vin_min;
     uint16_t vin_max;
+    uint32_t iin_sum;
+    uint16_t iin_min;
+    uint16_t iin_max;
     uint32_t vout_sum;
     uint16_t vout_min;
     uint16_t vout_max;
+    uint32_t iout_sum;
+    uint16_t iout_min;
+    uint16_t iout_max;
 } WindowSnapshot;
 
 static uint32_t g_acc_seq = 0;
@@ -72,9 +80,15 @@ static uint16_t g_acc_samples = 0;
 static uint32_t g_acc_vin_sum = 0;
 static uint16_t g_acc_vin_min = 0xFFFFU;
 static uint16_t g_acc_vin_max = 0U;
+static uint32_t g_acc_iin_sum = 0;
+static uint16_t g_acc_iin_min = 0xFFFFU;
+static uint16_t g_acc_iin_max = 0U;
 static uint32_t g_acc_vout_sum = 0;
 static uint16_t g_acc_vout_min = 0xFFFFU;
 static uint16_t g_acc_vout_max = 0U;
+static uint32_t g_acc_iout_sum = 0;
+static uint16_t g_acc_iout_min = 0xFFFFU;
+static uint16_t g_acc_iout_max = 0U;
 
 static volatile WindowSnapshot g_pub_win;
 static volatile bool g_win_ready = false;
@@ -204,23 +218,47 @@ static char *str_append_i32(char *p, const char *end, int32_t v) {
     return str_append_u32(p, end, (uint32_t)v);
 }
 
-/* 格式化微伏为固定宽度的 "+24.05" / "+ 0.01" / "- 0.12" */
-static char *str_append_v_2dp(char *p, const char *end, int32_t uv) {
+/* 简洁电压格式化（不显示正号；<100V 显示 2 位小数如 "24.05 V"，>=100V 自动 1 位小数如 "-152.7 V"） */
+static char *str_append_v_clean(char *p, const char *end, int32_t uv) {
     int32_t cv = (uv >= 0) ? ((uv + 5000) / 10000) : ((uv - 5000) / 10000);
     if (cv < 0) {
         if (p < end) *p++ = '-';
         cv = -cv;
-    } else {
-        if (p < end) *p++ = '+';
     }
-    uint32_t whole = (uint32_t)(cv / 100);
-    uint32_t frac  = (uint32_t)(cv % 100);
-    if (whole < 10U && p < end) *p++ = ' ';
+    uint32_t ucv = (uint32_t)cv;
+    if (ucv >= 10000U) {
+        /* >= 100.00 V -> 1 位小数防大字超宽 */
+        uint32_t dv = (ucv + 5U) / 10U;
+        p = str_append_u32(p, end, dv / 10U);
+        if (p < end) *p++ = '.';
+        if (p < end) *p++ = (char)('0' + (dv % 10U));
+    } else {
+        uint32_t whole = ucv / 100U;
+        uint32_t frac  = ucv % 100U;
+        p = str_append_u32(p, end, whole);
+        if (p < end) *p++ = '.';
+        if (p < end) *p++ = (char)('0' + (frac / 10U));
+        if (p < end) *p++ = (char)('0' + (frac % 10U));
+    }
+    p = str_append(p, end, " V");
+    return p;
+}
+
+/* 简洁电流格式化（不显示正号，2 位小数如 "1.25 A" / "-0.02 A"） */
+static char *str_append_a_clean(char *p, const char *end, int32_t ua) {
+    int32_t ca = (ua >= 0) ? ((ua + 5000) / 10000) : ((ua - 5000) / 10000);
+    if (ca < 0) {
+        if (p < end) *p++ = '-';
+        ca = -ca;
+    }
+    uint32_t uca = (uint32_t)ca;
+    uint32_t whole = uca / 100U;
+    uint32_t frac  = uca % 100U;
     p = str_append_u32(p, end, whole);
     if (p < end) *p++ = '.';
     if (p < end) *p++ = (char)('0' + (frac / 10U));
     if (p < end) *p++ = (char)('0' + (frac % 10U));
-    *p = '\0';
+    p = str_append(p, end, " A");
     return p;
 }
 
@@ -381,23 +419,27 @@ static int lpuart1_pop_rx(void) {
     return (int)b;
 }
 
-/* ---------- ADC4 差分采样初始化（CN17 ADC4=Vin, CN14 ADC8=Vout） ---------- */
+/* ---------- ADC4 四路差分采样初始化（ADC4=Vin, ADC10=Iin, ADC8=Vout, ADC9=Iout） ---------- */
 static bool adc4_init(void) {
     /* 1. 强制关闭内部 VREFBUF，保护外部 U2 REF2030 3.000 V 基准 */
     VREFBUF->CSR = 0x2UL; /* ENVR=0, HIZ=1 */
 
-    /* 2. 配置 4 个差分模拟输入引脚（Analog, No Pull） */
-    /* ADC4 (CN17) = Vin  : PE14 = ADC4_IN1 (+), PE15 = ADC4_IN2 (-) */
-    gpio_set_pupd(GPIOE, 14, 0);
-    gpio_set_pupd(GPIOE, 15, 0);
-    gpio_set_mode(GPIOE, 14, 3);
-    gpio_set_mode(GPIOE, 15, 3);
+    /* 2. 配置 8 个差分模拟输入引脚（Analog, No Pull） */
+    /* ADC4 (CN17) = Vin   : PE14 = ADC4_IN1 (+),  PE15 = ADC4_IN2 (-) */
+    gpio_set_pupd(GPIOE, 14, 0); gpio_set_mode(GPIOE, 14, 3);
+    gpio_set_pupd(GPIOE, 15, 0); gpio_set_mode(GPIOE, 15, 3);
 
-    /* ADC8 (CN14) = Vout : PD10 = ADC4_IN7 (+), PD11 = ADC4_IN8 (-) */
-    gpio_set_pupd(GPIOD, 10, 0);
-    gpio_set_pupd(GPIOD, 11, 0);
-    gpio_set_mode(GPIOD, 10, 3);
-    gpio_set_mode(GPIOD, 11, 3);
+    /* ADC10 (CN22) = Iin  : PD14 = ADC4_IN11 (+), PD8  = ADC4_IN12 (-) */
+    gpio_set_pupd(GPIOD, 14, 0); gpio_set_mode(GPIOD, 14, 3);
+    gpio_set_pupd(GPIOD,  8, 0); gpio_set_mode(GPIOD,  8, 3);
+
+    /* ADC8 (CN14) = Vout  : PD10 = ADC4_IN7 (+),  PD11 = ADC4_IN8 (-) */
+    gpio_set_pupd(GPIOD, 10, 0); gpio_set_mode(GPIOD, 10, 3);
+    gpio_set_pupd(GPIOD, 11, 0); gpio_set_mode(GPIOD, 11, 3);
+
+    /* ADC9 (CN18) = Iout  : PD12 = ADC4_IN9 (+),  PD13 = ADC4_IN10 (-) */
+    gpio_set_pupd(GPIOD, 12, 0); gpio_set_mode(GPIOD, 12, 3);
+    gpio_set_pupd(GPIOD, 13, 0); gpio_set_mode(GPIOD, 13, 3);
 
     /* 3. 开启 ADC345 时钟，同步时钟 HCLK/4 = 42.5 MHz */
     RCC->AHB2ENR |= (1UL << 14); /* ADC345EN */
@@ -409,8 +451,8 @@ static bool adc4_init(void) {
     ADC4->CR = (1UL << 28); /* ADVREGEN = 1 */
     busy_delay_ms(2);
 
-    /* 5. 在使能 ADC4 之前配置 CH1 与 CH7 为差分模式 */
-    ADC4->DIFSEL = (1UL << 1) | (1UL << 7);
+    /* 5. 在使能 ADC4 之前配置 CH1 / CH7 / CH9 / CH11 为差分模式 */
+    ADC4->DIFSEL = (1UL << 1) | (1UL << 7) | (1UL << 9) | (1UL << 11);
 
     /* 6. 差分自校准（ADCALDIF=1, ADCAL=1） */
     ADC4->CR |= (1UL << 30); /* ADCALDIF = 1 */
@@ -423,16 +465,16 @@ static bool adc4_init(void) {
         return false;
     }
 
-    /* 7. 采样时间：CH1 / CH7 均设为 4 (47.5 ADC cycles ≈ 1.12 us，充分建立 1k+10nF 滤波) */
-    ADC4->SMPR1 = (4UL << 3) | (4UL << 21);
-    ADC4->SMPR2 = 0;
+    /* 7. 采样时间：CH1/7/9/11 均设为 4 (47.5 ADC cycles ≈ 1.12 us，充分建立 1k+10nF 滤波) */
+    ADC4->SMPR1 = (4UL << 3) | (4UL << 21) | (4UL << 27); /* SMP1, SMP7, SMP9 */
+    ADC4->SMPR2 = (4UL << 3);                             /* SMP11 */
 
-    /* 8. 规则序列：L=1 (2 通道)，SQ1=CH1 (Vin)，SQ2=CH7 (Vout) */
-    ADC4->SQR1 = (1UL << 0) | (1UL << 6) | (7UL << 12);
+    /* 8. 规则序列：L=3 (4 通道)，SQ1=CH1(Vin), SQ2=CH11(Iin), SQ3=CH7(Vout), SQ4=CH9(Iout) */
+    ADC4->SQR1 = (3UL << 0) | (1UL << 6) | (11UL << 12) | (7UL << 18) | (9UL << 24);
 
-    /* 9. 单次软件触发 + OVRMOD 覆盖保护 + 硬件 8x 过采样（15-bit [0..32760]，左移 1 位即 16-bit） */
+    /* 9. 单次软件触发 + OVRMOD + 硬件 4x 过采样（14-bit [0..16380]，左移 2 位即 16-bit） */
     ADC4->CFGR = (1UL << 12); /* OVRMOD = 1 */
-    ADC4->CFGR2 = (1UL << 0) | (2UL << 2); /* ROVSE=1, OVSR=2 (8x), OVSS=0 */
+    ADC4->CFGR2 = (1UL << 0) | (1UL << 2); /* ROVSE=1, OVSR=1 (4x), OVSS=0 */
 
     /* 10. 使能 ADC4 并等待 ADRDY */
     ADC4->ISR = (1UL << 0);
@@ -447,36 +489,33 @@ static bool adc4_init(void) {
     return true;
 }
 
-/* 在 10 kHz SysTick 中执行一次双通道 8x 过采样（实测约 22.6 us / 100 us） */
-static inline bool adc4_sample_pair_isr(uint16_t *vin_code, uint16_t *vout_code) {
+/* 在 10 kHz SysTick 中执行一次 4 通道 4x 过采样（实测约 22.6 us / 100 us） */
+static inline bool adc4_sample_quad_isr(uint16_t *vin_code, uint16_t *iin_code,
+                                        uint16_t *vout_code, uint16_t *iout_code) {
     if (!g_adc_ready) {
         return false;
     }
     ADC4->ISR = (1UL << 2) | (1UL << 3) | (1UL << 4); /* Clear EOC, EOS, OVR */
     ADC4->CR |= (1UL << 2); /* ADSTART */
 
-    uint32_t to = 4000UL;
-    while (((ADC4->ISR & (1UL << 2)) == 0U) && to > 0U) {
-        to--;
+    uint32_t raw[4];
+    for (int i = 0; i < 4; i++) {
+        uint32_t to = 4000UL;
+        while (((ADC4->ISR & (1UL << 2)) == 0U) && to > 0U) {
+            to--;
+        }
+        if (to == 0U) {
+            return false;
+        }
+        raw[i] = ADC4->DR & 0xFFFFUL;
     }
-    if (to == 0U) {
-        return false;
-    }
-    uint32_t raw_vin = ADC4->DR & 0xFFFFUL;
-
-    to = 4000UL;
-    while (((ADC4->ISR & (1UL << 2)) == 0U) && to > 0U) {
-        to--;
-    }
-    if (to == 0U) {
-        return false;
-    }
-    uint32_t raw_vout = ADC4->DR & 0xFFFFUL;
     ADC4->ISR = (1UL << 3); /* Clear EOS */
 
-    /* 8x 过采样结果范围 [0..32760] 中心 16384 -> 左移 1 位对齐 16-bit 中心 32768 */
-    *vin_code  = (uint16_t)(raw_vin << 1);
-    *vout_code = (uint16_t)(raw_vout << 1);
+    /* 4x 过采样范围 [0..16380] 中心 8192 -> 左移 2 位对齐 16-bit 中心 32768 */
+    *vin_code  = (uint16_t)(raw[0] << 2);
+    *iin_code  = (uint16_t)(raw[1] << 2);
+    *vout_code = (uint16_t)(raw[2] << 2);
+    *iout_code = (uint16_t)(raw[3] << 2);
     return true;
 }
 
@@ -501,12 +540,14 @@ void SysTick_Handler(void) {
     }
     g_run_led_ticks = rcnt;
 
-    /* 3. ADC4 同步采样 Vin / Vout 并推进 Buck 控制环 */
-    uint16_t vin_code = ADC_MID_CODE;
+    /* 3. ADC4 四通道同步采样 (Vin/Iin/Vout/Iout) 并推进 Buck 控制环 */
+    uint16_t vin_code  = ADC_MID_CODE;
+    uint16_t iin_code  = ADC_MID_CODE;
     uint16_t vout_code = ADC_MID_CODE;
-    bool valid = adc4_sample_pair_isr(&vin_code, &vout_code);
+    uint16_t iout_code = ADC_MID_CODE;
+    bool valid = adc4_sample_quad_isr(&vin_code, &iin_code, &vout_code, &iout_code);
 
-    Buck_tick(valid, vin_code, vout_code);
+    Buck_tick(valid, vin_code, vout_code, iout_code);
 
     /* 4. 累加 100 ms (1000 点) 遥测窗口 */
     if (valid) {
@@ -514,9 +555,17 @@ void SysTick_Handler(void) {
         if (vin_code < g_acc_vin_min) g_acc_vin_min = vin_code;
         if (vin_code > g_acc_vin_max) g_acc_vin_max = vin_code;
 
+        g_acc_iin_sum += iin_code;
+        if (iin_code < g_acc_iin_min) g_acc_iin_min = iin_code;
+        if (iin_code > g_acc_iin_max) g_acc_iin_max = iin_code;
+
         g_acc_vout_sum += vout_code;
         if (vout_code < g_acc_vout_min) g_acc_vout_min = vout_code;
         if (vout_code > g_acc_vout_max) g_acc_vout_max = vout_code;
+
+        g_acc_iout_sum += iout_code;
+        if (iout_code < g_acc_iout_min) g_acc_iout_min = iout_code;
+        if (iout_code > g_acc_iout_max) g_acc_iout_max = iout_code;
 
         g_acc_samples++;
     }
@@ -533,9 +582,15 @@ void SysTick_Handler(void) {
         g_pub_win.vin_sum  = g_acc_vin_sum;
         g_pub_win.vin_min  = (g_acc_samples > 0U) ? g_acc_vin_min : ADC_MID_CODE;
         g_pub_win.vin_max  = (g_acc_samples > 0U) ? g_acc_vin_max : ADC_MID_CODE;
+        g_pub_win.iin_sum  = g_acc_iin_sum;
+        g_pub_win.iin_min  = (g_acc_samples > 0U) ? g_acc_iin_min : ADC_MID_CODE;
+        g_pub_win.iin_max  = (g_acc_samples > 0U) ? g_acc_iin_max : ADC_MID_CODE;
         g_pub_win.vout_sum = g_acc_vout_sum;
         g_pub_win.vout_min = (g_acc_samples > 0U) ? g_acc_vout_min : ADC_MID_CODE;
         g_pub_win.vout_max = (g_acc_samples > 0U) ? g_acc_vout_max : ADC_MID_CODE;
+        g_pub_win.iout_sum = g_acc_iout_sum;
+        g_pub_win.iout_min = (g_acc_samples > 0U) ? g_acc_iout_min : ADC_MID_CODE;
+        g_pub_win.iout_max = (g_acc_samples > 0U) ? g_acc_iout_max : ADC_MID_CODE;
         g_win_ready = true;
 
         BuckStatus st = Buck_status();
@@ -545,9 +600,15 @@ void SysTick_Handler(void) {
         g_acc_vin_sum  = 0U;
         g_acc_vin_min  = 0xFFFFU;
         g_acc_vin_max  = 0U;
+        g_acc_iin_sum  = 0U;
+        g_acc_iin_min  = 0xFFFFU;
+        g_acc_iin_max  = 0U;
         g_acc_vout_sum = 0U;
         g_acc_vout_min = 0xFFFFU;
         g_acc_vout_max = 0U;
+        g_acc_iout_sum = 0U;
+        g_acc_iout_min = 0xFFFFU;
+        g_acc_iout_max = 0U;
         s_win_ticks    = 0U;
     }
 }
@@ -719,7 +780,6 @@ static void send_buckcl5_frame(const WindowSnapshot *w, int32_t vin_uv, int32_t 
     char buf[220];
     char *p = buf;
     char *end = buf + sizeof(buf) - 1U;
-    uint32_t i_sum = (uint32_t)w->samples * ADC_MID_CODE;
 
     p = str_append(p, end, BUCK_FRAME_TAG ",");
     p = str_append_u32(p, end, w->seq);
@@ -729,18 +789,18 @@ static void send_buckcl5_frame(const WindowSnapshot *w, int32_t vin_uv, int32_t 
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vin_sum);
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vin_min);
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vin_max);
-    /* Iin (i03 = NC -> mid code) */
-    p = str_append(p, end, ","); p = str_append_u32(p, end, i_sum);
-    p = str_append(p, end, ","); p = str_append_u32(p, end, ADC_MID_CODE);
-    p = str_append(p, end, ","); p = str_append_u32(p, end, ADC_MID_CODE);
+    /* Iin (i03 = ADC10) */
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iin_sum);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iin_min);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iin_max);
     /* Vout (v04 = ADC8) */
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vout_sum);
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vout_min);
     p = str_append(p, end, ","); p = str_append_u32(p, end, w->vout_max);
-    /* Iout (i04 = NC -> mid code) */
-    p = str_append(p, end, ","); p = str_append_u32(p, end, i_sum);
-    p = str_append(p, end, ","); p = str_append_u32(p, end, ADC_MID_CODE);
-    p = str_append(p, end, ","); p = str_append_u32(p, end, ADC_MID_CODE);
+    /* Iout (i04 = ADC9) */
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iout_sum);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iout_min);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, w->iout_max);
     /* Calibrated microvolts */
     p = str_append(p, end, ","); p = str_append_i32(p, end, vin_uv);
     p = str_append(p, end, ","); p = str_append_i32(p, end, vout_uv);
@@ -786,179 +846,155 @@ static uint16_t ui_closed_max_dv(int32_t vin_uv) {
     return BUCK_VTARGET_MAX_DV;
 }
 
-/* ---------- 屏 1 (0x3C SH1106)：输入 / 输出电压电流监测 ---------- */
+/* ---------- 屏 1 (0x3C SH1106)：极简仪表——大字输入/输出电压 + 小字电流 ---------- */
 static void oled_render_screen1_monitor(uint8_t addr7, uint8_t col_offset,
-                                        int32_t vin_uv, int32_t vout_uv,
+                                        int32_t vin_uv, int32_t iin_ua,
+                                        int32_t vout_uv, int32_t iout_ua,
                                         const BuckStatus *st, const UiState *ui) {
-    char line[24];
-    char *p;
-    char *end = line + 21;
-    bool show_closed = st->running ? st->closed_loop : ui->closed_loop;
+    char buf[24];
+    char *end = buf + 23;
+    int w;
+    (void)ui;
 
     oled_clear();
 
-    /* Row 0: 标题 + 当前模式 + 反白运行/故障徽章 */
-    oled_draw_str(0, 0, "BUCK G474");
-    oled_draw_str(0, 10, show_closed ? "CLSD" : "OPEN");
+    /* === 上半栏：输入 IN (y = 0..30) === */
+    oled_draw_pill(0, 4, 24, "IN");
+
+    /* 输入电压：2x 大字右对齐，单位仅 "V" */
+    (void)str_append_v_clean(buf, end, vin_uv);
+    w = oled_measure_scaled(buf, 2U);
+    oled_draw_scaled_px(126 - w, 2, buf, 2U, 0U);
+
+    /* 输入电流：1x 小字右对齐，单位仅 "A" */
+    (void)str_append_a_clean(buf, end, iin_ua);
+    w = oled_measure_scaled(buf, 1U);
+    oled_draw_scaled_px(126 - w, 20, buf, 1U, 0U);
+
+    /* === 中间 1px 精致分割线 === */
+    oled_draw_hline(0, 31, 128);
+
+    /* === 下半栏：输出 OUT (y = 33..63) === */
+    oled_draw_pill(0, 37, 24, "OUT");
+
+    /* 输出电压：2x 大字右对齐，单位仅 "V" */
+    (void)str_append_v_clean(buf, end, vout_uv);
+    w = oled_measure_scaled(buf, 2U);
+    oled_draw_scaled_px(126 - w, 35, buf, 2U, 0U);
+
+    /* 左下角极简状态胶囊（与右侧电流对齐） */
     if (st->faults != 0U) {
-        oled_draw_str_inv(0, 15, "FAULT ");
+        oled_draw_pill(0, 52, 30, "FLT");
     } else if (st->running) {
-        oled_draw_str_inv(0, 15, " RUN  ");
+        oled_draw_pill(0, 52, 30, "RUN");
     } else {
-        oled_draw_str_inv(0, 15, " STOP ");
+        oled_draw_pill(0, 52, 30, "STOP");
     }
 
-    /* Row 1: 输入区标题 */
-    oled_draw_str(1, 0, "IN  (ADC4) ----------");
-
-    /* Row 2: 输入电压 */
-    p = line;
-    p = str_append(p, end, " Vin : ");
-    p = str_append_v_2dp(p, end, vin_uv);
-    p = str_append(p, end, " V");
-    oled_draw_str(2, 0, line);
-
-    /* Row 3: 输入电流占位（未接电流通道标注 NC） */
-    oled_draw_str(3, 0, " Iin :  --.-- A  (NC)");
-
-    /* Row 4: 输出区标题 */
-    oled_draw_str(4, 0, "OUT (ADC8) ----------");
-
-    /* Row 5: 输出电压 */
-    p = line;
-    p = str_append(p, end, " Vout: ");
-    p = str_append_v_2dp(p, end, vout_uv);
-    p = str_append(p, end, " V");
-    oled_draw_str(5, 0, line);
-
-    /* Row 6: 输出电流占位 */
-    oled_draw_str(6, 0, " Iout:  --.-- A  (NC)");
-
-    /* Row 7: 底部状态条（故障反白 / 运行占空比与参考电压 / 停机提示） */
-    if (st->faults != 0U) {
-        p = line;
-        p = str_append(p, end, " FLT:");
-        p = str_append(p, end, Buck_faultShortName(st->faults));
-        while (p < line + 14) *p++ = ' ';
-        p = str_append(p, end, "D=RST ");
-        oled_draw_str_inv(7, 0, line);
-    } else if (st->running) {
-        p = line;
-        p = str_append(p, end, "D:");
-        p = str_append_tenths(p, end, st->applied_permille, true);
-        p = str_append(p, end, "% ");
-        if (st->closed_loop) {
-            p = str_append(p, end, "Ref:");
-            p = str_append_tenths(p, end, (uint32_t)((st->reference_mv + 50U) / 100U), true);
-            p = str_append(p, end, "V");
-        } else {
-            p = str_append(p, end, st->local_control ? "OPEN  LOCAL" : "OPEN  PC   ");
-        }
-        oled_draw_str(7, 0, line);
-    } else {
-        p = line;
-        p = str_append(p, end, "D: 0.0%  IDLE  ");
-        p = str_append(p, end, show_closed ? "[CLSD]" : "[OPEN]");
-        oled_draw_str(7, 0, line);
-    }
+    /* 输出电流：1x 小字右对齐，单位仅 "A" */
+    (void)str_append_a_clean(buf, end, iout_ua);
+    w = oled_measure_scaled(buf, 1U);
+    oled_draw_scaled_px(126 - w, 53, buf, 1U, 0U);
 
     (void)oled_flush(addr7, col_offset);
 }
 
-/* ---------- 屏 2 (0x3D SSD1306)：控制菜单与按键/编码器操作指引 ---------- */
+/* ---------- 屏 2 (0x3D SSD1306)：大字占空比 / 目标电压 + 极简菜单 ---------- */
 static void oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
                                      int32_t vin_uv, const BuckStatus *st,
                                      const UiState *ui) {
-    char line[24];
+    char buf[24];
     char *p;
-    char *end = line + 21;
+    char *end = buf + 23;
+    int w;
     bool active_closed = st->running ? st->closed_loop : ui->closed_loop;
 
     oled_clear();
 
-    /* Row 0: 菜单标题 + 当前模式反白徽章 */
-    oled_draw_str(0, 0, "CTRL MENU");
-    oled_draw_str_inv(0, 15, active_closed ? "CLOSED" : " OPEN ");
+    /* === 顶栏 (y = 1..9)：模式胶囊 | 步进值 | 状态胶囊 === */
+    oled_draw_pill(0, 1, 34, active_closed ? "CLSD" : "OPEN");
 
-    /* Row 1: 分隔线 */
-    oled_draw_str(1, 0, "---------------------");
+    const char *step_str;
+    if (active_closed) {
+        step_str = ui->step_coarse ? "1.0V" : "0.1V";
+    } else {
+        step_str = ui->step_coarse ? "5.0%" : "0.5%";
+    }
+    w = oled_measure_scaled(step_str, 1U);
+    oled_draw_scaled_px(36 + (60 - w) / 2, 2, step_str, 1U, 0U);
 
-    /* Row 2: 编码器调节目标项 + 精调/粗调反白徽章 */
-    p = line;
+    if (st->faults != 0U) {
+        oled_draw_pill(98, 1, 30, "FLT");
+    } else if (st->running) {
+        oled_draw_pill(98, 1, 30, "RUN");
+    } else {
+        oled_draw_pill(98, 1, 30, "STOP");
+    }
+
+    oled_draw_hline(0, 12, 128);
+
+    /* === 中央 3x 超大号主数值 (21px 高，居中) === */
+    p = buf;
     if (active_closed) {
         uint16_t v_dv = (st->running && !st->local_control) ? st->target_decivolts : ui->closed_vset_dv;
-        p = str_append(p, end, ">Vset: ");
-        p = str_append_tenths(p, end, v_dv, true);
+        p = str_append_tenths(p, end, v_dv, false);
         p = str_append(p, end, " V");
     } else {
         uint16_t d_pm = (st->running && !st->local_control) ? st->target_permille : ui->open_duty_pm;
-        p = str_append(p, end, ">Duty: ");
-        p = str_append_tenths(p, end, d_pm, true);
+        p = str_append_tenths(p, end, d_pm, false);
         p = str_append(p, end, " %");
     }
-    oled_draw_str(2, 0, line);
-    oled_draw_str_inv(2, 17, ui->step_coarse ? "CRSE" : "FINE");
+    w = oled_measure_scaled(buf, 3U);
+    oled_draw_scaled_px((128 - w) / 2, 16, buf, 3U, 0U);
 
-    /* Row 3: 估算输出 / 动态电压上限提示 */
-    p = line;
-    if (active_closed) {
-        uint16_t max_dv = ui_closed_max_dv(vin_uv);
-        p = str_append(p, end, " Lim : 5.0 - ");
-        p = str_append_tenths(p, end, max_dv, true);
+    /* === 次级信息 / Toast 提示条 (y = 41..49) === */
+    if ((int32_t)(ui->toast_until_ms - g_ms_ticks) > 0 && ui->toast[0] != '\0') {
+        oled_draw_pill(4, 41, 120, ui->toast);
+    } else if (st->faults != 0U) {
+        p = buf;
+        p = str_append(p, end, "FLT:");
+        p = str_append(p, end, Buck_faultShortName(st->faults));
+        p = str_append(p, end, " D:RST");
+        oled_draw_pill(4, 41, 120, buf);
+    } else if (st->running && !st->local_control) {
+        w = oled_measure_scaled("PC CONTROL", 1U);
+        oled_draw_scaled_px((128 - w) / 2, 42, "PC CONTROL", 1U, 0U);
+    } else if (active_closed) {
+        p = buf;
+        p = str_append(p, end, "MAX ");
+        p = str_append_tenths(p, end, ui_closed_max_dv(vin_uv), false);
         p = str_append(p, end, " V");
+        w = oled_measure_scaled(buf, 1U);
+        oled_draw_scaled_px((128 - w) / 2, 42, buf, 1U, 0U);
     } else {
         uint16_t d_pm = (st->running && !st->local_control) ? st->target_permille : ui->open_duty_pm;
+        p = buf;
         if (vin_uv >= 1000000) {
             int32_t est_dv = (int32_t)(((float)vin_uv * 0.000001f) * ((float)d_pm * 0.01f));
             if (est_dv < 0) est_dv = 0;
-            p = str_append(p, end, " Est : ~");
-            p = str_append_tenths(p, end, (uint32_t)est_dv, true);
+            p = str_append(p, end, "~");
+            p = str_append_tenths(p, end, (uint32_t)est_dv, false);
             p = str_append(p, end, " V");
         } else {
-            p = str_append(p, end, " Rng : 5.0 - 80.0 %");
+            p = str_append(p, end, "5.0 - 80.0 %");
         }
+        w = oled_measure_scaled(buf, 1U);
+        oled_draw_scaled_px((128 - w) / 2, 42, buf, 1U, 0U);
     }
-    oled_draw_str(3, 0, line);
 
-    /* Row 4: 状态反馈 / Toast 消息 */
-    if ((int32_t)(ui->toast_until_ms - g_ms_ticks) > 0 && ui->toast[0] != '\0') {
-        oled_draw_str_inv(4, 0, ui->toast);
+    oled_draw_hline(0, 53, 128);
+
+    /* === 底栏极简按键提示 (y = 56..62) === */
+    const char *hint;
+    if (st->running) {
+        hint = "ENC:ADJ       D:STOP";
     } else if (st->faults != 0U) {
-        p = line;
-        p = str_append(p, end, "FAULT: ");
-        p = str_append(p, end, Buck_faultShortName(st->faults));
-        oled_draw_str(4, 0, line);
-    } else if (st->running) {
-        if (st->local_control) {
-            p = line;
-            p = str_append(p, end, "OUT: RUN [LOCAL] ");
-            p = str_append_tenths(p, end, st->applied_permille, false);
-            oled_draw_str(4, 0, line);
-        } else {
-            oled_draw_str(4, 0, "OUT: RUN [PC CTRL]");
-        }
+        hint = "L/R:MOD        D:RST";
     } else {
-        oled_draw_str(4, 0, "OUT: STOP (UP=START)");
+        hint = "L/R:MOD  U:GO  D:STP";
     }
-
-    /* Row 5: 分隔线 */
-    oled_draw_str(5, 0, "---------------------");
-
-    /* Row 6: 4 个方向按键映射 */
-    if (st->faults != 0U && !st->running) {
-        oled_draw_str(6, 0, "L:OPN R:CL  D:RST FLT");
-    } else if (st->running) {
-        oled_draw_str(6, 0, "U:APPLY     D:E-STOP!");
-    } else {
-        oled_draw_str(6, 0, "L:OPN R:CL U:GO D:STP");
-    }
-
-    /* Row 7: 编码器旋转与按压提示 */
-    if (active_closed) {
-        oled_draw_str(7, 0, ui->step_coarse ? "ENC:V+/-1.0 K:STEP" : "ENC:V+/-0.1 K:STEP");
-    } else {
-        oled_draw_str(7, 0, ui->step_coarse ? "ENC:D+/-5.0 K:STEP" : "ENC:D+/-0.5 K:STEP");
-    }
+    w = oled_measure_scaled(hint, 1U);
+    oled_draw_scaled_px((128 - w) / 2, 56, hint, 1U, 0U);
 
     (void)oled_flush(addr7, col_offset);
 }
@@ -993,16 +1029,16 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
                 irq_disable();
                 Buck_stop();
                 irq_enable();
-                ui_set_toast(ui, "  STOPPED BY KEY!    ", 1200U);
+                ui_set_toast(ui, "STOPPED", 1200U);
                 buzz_trigger(80U, 1U);
             } else if (st.faults != 0U) {
                 irq_disable();
                 Buck_resetFaults();
                 irq_enable();
-                ui_set_toast(ui, "   FAULTS CLEARED    ", 1000U);
+                ui_set_toast(ui, "FAULTS CLEARED", 1000U);
                 buzz_trigger(30U, 1U);
             } else {
-                ui_set_toast(ui, "   ALREADY STOPPED   ", 700U);
+                ui_set_toast(ui, "ALREADY STOPPED", 700U);
                 buzz_trigger(15U, 1U);
             }
             st = Buck_status();
@@ -1012,11 +1048,11 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
         if (pressed & BTN_LEFT_BIT) {
             dirty = true;
             if (st.running) {
-                ui_set_toast(ui, " STOP FIRST TO SW!   ", 1400U);
+                ui_set_toast(ui, "STOP FIRST!", 1400U);
                 buzz_trigger(40U, 2U);
             } else {
                 ui->closed_loop = false;
-                ui_set_toast(ui, " MODE -> OPEN LOOP   ", 900U);
+                ui_set_toast(ui, "MODE: OPEN", 900U);
                 buzz_trigger(25U, 1U);
             }
         }
@@ -1025,11 +1061,11 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
         if (pressed & BTN_RIGHT_BIT) {
             dirty = true;
             if (st.running) {
-                ui_set_toast(ui, " STOP FIRST TO SW!   ", 1400U);
+                ui_set_toast(ui, "STOP FIRST!", 1400U);
                 buzz_trigger(40U, 2U);
             } else {
                 ui->closed_loop = true;
-                ui_set_toast(ui, " MODE -> CLOSED LOOP ", 900U);
+                ui_set_toast(ui, "MODE: CLOSED", 900U);
                 buzz_trigger(25U, 1U);
             }
         }
@@ -1039,7 +1075,7 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
             dirty = true;
             if (!st.running) {
                 if (st.faults != 0U) {
-                    ui_set_toast(ui, " PRESS D TO RST FLT  ", 1400U);
+                    ui_set_toast(ui, "PRESS D TO RST", 1400U);
                     buzz_trigger(45U, 2U);
                 } else {
                     uint16_t req = ui->closed_loop ? ui->closed_vset_dv : ui->open_duty_pm;
@@ -1047,10 +1083,10 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
                     bool ok = Buck_startLocal(ui->closed_loop, req);
                     irq_enable();
                     if (ok) {
-                        ui_set_toast(ui, ui->closed_loop ? "  STARTED [CLOSED]   " : "   STARTED [OPEN]    ", 1000U);
+                        ui_set_toast(ui, ui->closed_loop ? "RUN [CLOSED]" : "RUN [OPEN]", 1000U);
                         buzz_trigger(55U, 1U);
                     } else {
-                        ui_set_toast(ui, "  START REJECTED!    ", 1400U);
+                        ui_set_toast(ui, "START REJECTED", 1400U);
                         buzz_trigger(60U, 2U);
                     }
                 }
@@ -1060,14 +1096,14 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
                 bool ok = Buck_updateLocal(req);
                 irq_enable();
                 if (ok) {
-                    ui_set_toast(ui, "  SETPOINT APPLIED   ", 800U);
+                    ui_set_toast(ui, "APPLIED", 800U);
                     buzz_trigger(25U, 1U);
                 } else {
-                    ui_set_toast(ui, "  OUT OF SAFE LIMIT  ", 1200U);
+                    ui_set_toast(ui, "OUT OF LIMIT", 1200U);
                     buzz_trigger(45U, 2U);
                 }
             } else {
-                ui_set_toast(ui, " PC CTRL (D=E-STOP)  ", 1200U);
+                ui_set_toast(ui, "PC CTRL (D=STOP)", 1200U);
                 buzz_trigger(40U, 2U);
             }
             st = Buck_status();
@@ -1077,7 +1113,7 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
         if (pressed & BTN_ENC_BIT) {
             dirty = true;
             ui->step_coarse = !ui->step_coarse;
-            ui_set_toast(ui, ui->step_coarse ? "  STEP -> COARSE     " : "   STEP -> FINE      ", 800U);
+            ui_set_toast(ui, ui->step_coarse ? "STEP: COARSE" : "STEP: FINE", 800U);
             buzz_trigger(20U, 1U);
         }
     }
@@ -1094,7 +1130,7 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
             dirty = true;
 
             if (st.running && !st.local_control) {
-                ui_set_toast(ui, " PC CTRL (D=E-STOP)  ", 1000U);
+                ui_set_toast(ui, "PC CTRL (D=STOP)", 1000U);
                 buzz_trigger(30U, 2U);
             } else {
                 bool mode_closed = st.running ? st.closed_loop : ui->closed_loop;
@@ -1198,7 +1234,9 @@ int main(void) {
     buzz_trigger(35U, 1U);
 
     int32_t latest_vin_uv  = 0;
+    int32_t latest_iin_ua  = 0;
     int32_t latest_vout_uv = 0;
+    int32_t latest_iout_ua = 0;
 
     uint8_t prev_btns = read_buttons_pressed_mask();
     uint8_t last_raw  = prev_btns;
@@ -1236,13 +1274,16 @@ int main(void) {
             irq_enable();
 
             if (snap.samples > 0U) {
-                float avg_vin  = (float)snap.vin_sum  / (float)snap.samples;
-                float avg_vout = (float)snap.vout_sum / (float)snap.samples;
-                latest_vin_uv  = VoltageCal_microvolts(&CAL_VIN_ADC4, avg_vin);
-                latest_vout_uv = VoltageCal_microvolts(&CAL_VOUT_ADC8, avg_vout);
+                float inv_n    = 1.0f / (float)snap.samples;
+                latest_vin_uv  = VoltageCal_microvolts(&CAL_VIN_ADC4,   (float)snap.vin_sum  * inv_n);
+                latest_iin_ua  = CurrentCal_microamps(&CAL_IIN_ADC10,   (float)snap.iin_sum  * inv_n);
+                latest_vout_uv = VoltageCal_microvolts(&CAL_VOUT_ADC8,  (float)snap.vout_sum * inv_n);
+                latest_iout_ua = CurrentCal_microamps(&CAL_IOUT_ADC9,   (float)snap.iout_sum * inv_n);
             } else {
                 latest_vin_uv  = 0;
+                latest_iin_ua  = 0;
                 latest_vout_uv = 0;
+                latest_iout_ua = 0;
             }
 
             BuckStatus st = Buck_status();
@@ -1269,7 +1310,8 @@ int main(void) {
             BuckStatus st = Buck_status();
             if (oled_bus.has_scr1) {
                 oled_render_screen1_monitor(oled_bus.scr1_addr, oled_bus.scr1_off,
-                                            latest_vin_uv, latest_vout_uv, &st, &ui);
+                                            latest_vin_uv, latest_iin_ua,
+                                            latest_vout_uv, latest_iout_ua, &st, &ui);
             }
             if (oled_bus.has_scr2) {
                 oled_render_screen2_menu(oled_bus.scr2_addr, oled_bus.scr2_off,
