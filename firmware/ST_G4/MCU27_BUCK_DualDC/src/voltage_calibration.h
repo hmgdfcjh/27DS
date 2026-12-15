@@ -43,8 +43,8 @@ static const VoltageCalibration CAL_VIN_ADC4 = { 4647.417768f, 48563.01f };
 /* ADC8 (CN14, PD10+ / PD11-, ADC4_IN7/IN8) -> Output voltage Vout */
 static const VoltageCalibration CAL_VOUT_ADC8 = { 4641.518798f, 79687.00f };
 
-/* ADC10 (CN22, PD14+ / PD8-, ADC4_IN11/IN12) -> Input current Iin */
-static const CurrentCalibration CAL_IIN_ADC10 = { 446.598709f, 15436.7f };
+/* ADC10 (CN22, PD14+ / PD8-, ADC4_IN11/IN12) -> Input current Iin (polarity inverted to match wiring) */
+static const CurrentCalibration CAL_IIN_ADC10 = { -446.598709f, -15436.7f };
 
 /* ADC9 (CN18, PD12+ / PD13-, ADC4_IN9/IN10) -> Output current Iout */
 static const CurrentCalibration CAL_IOUT_ADC9 = { 446.598709f, 14625.2f };

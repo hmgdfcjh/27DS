@@ -1351,10 +1351,12 @@ class BoardPanel(tk.Frame):
         fonts: FontKit,
         dpi_scale: float,
         current_zero: float = 32768.0,
+        current_sign: float = 1.0,
     ) -> None:
         super().__init__(parent, highlightthickness=1, bd=0)
         self.scale = scale
         self.current_zero = current_zero
+        self.current_sign = current_sign
         self._accent_key = accent_key
         self._soft_key = soft_key
         self._fill_key = fill_key
@@ -1518,7 +1520,7 @@ class BoardPanel(tk.Frame):
         self.sparkline.push(volts, target=target_voltage)
         if buck_mode:
             # Nominal differential ADC span of 6 V and AMC1301 × shunt gain of 0.205 V/A.
-            amps = (current.mean(samples) - self.current_zero) * (6.0 / 65536.0) / 0.205
+            amps = self.current_sign * (current.mean(samples) - self.current_zero) * (6.0 / 65536.0) / 0.205
             watts = volts * amps
             self.last_amps = amps
             self.last_watts = watts
@@ -1755,6 +1757,7 @@ class Monitor:
             self._fonts,
             self._dpi,
             current_zero=32733.435,
+            current_sign=-1.0,
         )
         self.board_04 = BoardPanel(
             self._body,
