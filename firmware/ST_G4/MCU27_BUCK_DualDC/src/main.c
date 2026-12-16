@@ -26,7 +26,7 @@
  *       UP    (SW4/PE2) : 启动输出 / 确认应用当前设定值
  *       DOWN  (SW5/PE1) : 紧急停机（最高优先级）/ 停机时复位故障
  *   - 旋钮编码器 SW7 : PB6/PB7 (TIM4 ×4) 左右旋转调占空比/电压；PD2 按下切换精调/粗调
- *   - 指示灯 (低有效) : PE5=RUN (2Hz), PE4=ALM (故障/窗口异常), PE3=COM (串口活动)
+ *   - 指示灯 (低有效) : PE5=RUN (PWM1 输出使能时常亮), PE4=ALM (故障/窗口异常), PE3=COM (串口活动)
  *   - 蜂鸣器 (高有效) : PE7 (TMB12A05 5V 有源蜂鸣器)
  * ============================================================================ */
 
@@ -53,8 +53,6 @@ void *memset(void *dst, int c, size_t n) {
 static uint32_t g_sysclk_hz = 16000000UL;
 static volatile uint32_t g_ms_ticks = 0;
 static volatile uint32_t g_isr_subtick = 0;
-static volatile uint32_t g_run_led_ticks = 0;
-static volatile uint8_t  g_run_led_state = 0;
 static volatile bool     g_adc_ready = false;
 
 /* ---------- 100 ms (1000点) 采样窗口快照 ---------- */
@@ -141,7 +139,6 @@ static void busy_delay_ms(uint32_t ms) {
 }
 
 /* ---------- 板载 LED（低有效）与非阻塞蜂鸣器（PE7 高有效） ---------- */
-static inline void led_run(uint32_t on) { GPIOE->BSRR = on ? (1UL << (5 + 16)) : (1UL << 5); }
 static inline void led_alm(uint32_t on) { GPIOE->BSRR = on ? (1UL << (4 + 16)) : (1UL << 4); }
 static inline void led_com(uint32_t on) { GPIOE->BSRR = on ? (1UL << (3 + 16)) : (1UL << 3); }
 static inline void buzz_set(uint32_t on) { GPIOE->BSRR = on ? (1UL << 7) : (1UL << (7 + 16)); }
@@ -527,21 +524,13 @@ void SysTick_Handler(void) {
     /* 1. 抽干 LPUART1 RX FIFO */
     lpuart1_drain_rx_isr();
 
-    /* 2. 生成 1 kHz 毫秒时基与 2 Hz RUN 指示灯 */
+    /* 2. 生成 1 kHz 毫秒时基 */
     uint32_t sub = g_isr_subtick + 1U;
     if (sub >= 10U) {
         sub = 0U;
         g_ms_ticks++;
     }
     g_isr_subtick = sub;
-
-    uint32_t rcnt = g_run_led_ticks + 1U;
-    if (rcnt >= 2500U) { /* 10 kHz / 2500 = 4 Hz 翻转 = 2 Hz 闪烁 */
-        rcnt = 0U;
-        g_run_led_state ^= 1U;
-        led_run(g_run_led_state);
-    }
-    g_run_led_ticks = rcnt;
 
     /* 3. ADC4 四通道同步采样 (Vin/Iin/Vout/Iout) 并推进 Buck 控制环 */
     uint16_t vin_code  = ADC_MID_CODE;

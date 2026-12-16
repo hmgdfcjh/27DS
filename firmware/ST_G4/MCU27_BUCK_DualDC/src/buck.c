@@ -59,6 +59,9 @@ static uint16_t tracking_ms;
 
 static inline void pwm1_dis_high(void) { GPIOD->BSRR = (1UL << 7); }
 static inline void pwm1_dis_low(void)  { GPIOD->BSRR = (1UL << (7 + 16)); }
+static inline void led_run(bool on) {
+    GPIOE->BSRR = on ? (1UL << (5 + 16)) : (1UL << 5); /* PE5, active low */
+}
 
 static void delay_us_approx(uint32_t us) {
     /* ~170 cycles/us at 170 MHz; each loop iteration ~4 cycles -> 43 iters/us */
@@ -90,6 +93,7 @@ static void set_duty(uint16_t duty_permille) {
 static void disable_with_fault(uint16_t faults) {
     pwm1_dis_high();
     HRTIM1_COMMON->ODISR = (1UL << 0) | (1UL << 1); /* TA1ODIS | TA2ODIS -> both LOW */
+    led_run(false);
     status.running = false;
     status.closed_loop = false;
     status.local_control = false;
@@ -347,6 +351,7 @@ static bool start_internal(uint16_t target, bool closed_loop, bool local) {
     HRTIM1_COMMON->OENR = (1UL << 0) | (1UL << 1); /* Enable TA1 & TA2 */
     status.running = true;
     pwm1_dis_low(); /* Release gate driver disable */
+    led_run(true);
     return true;
 }
 

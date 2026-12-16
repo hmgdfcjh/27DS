@@ -28,3 +28,4 @@
 | T-020 | 自研 TI 79D 主控板（`MCU-27TI`）架构定案、仓库注册、外围报告与全引脚规划 | 硬件档案 / 嘉立创EDA | Antigravity + User | 已完成 | `27电赛主控_TI` | 已完成 `MCU-27TI` 建档、176-pin 精确引脚核验、核心外围报告及对齐 `MCU-27` 的全 97 GPIO/12 PWM/9 差分 ADC/双硬件 I2C/ISO7240+7231 最终定案（`D-017`） |
 | T-021 | 注册 `PWR-27FB` 全桥功率板目录并导出嘉立创原理图 PDF 归档 | 硬件档案 / 嘉立创EDA | Antigravity | 已完成 | T-019 | 注册 `docs/boards/PWR-27FB_27电赛全桥功率板/`（预留 `PWR-27FB-01`），导出并目视校验 2 页矢量原理图 PDF，同步全仓板卡台账与 `目录结构.md` |
 | T-022 | 在嘉立创EDA `27电赛主控_TI / Board1` 绘制 P1～P6 原理图并核对 DRC 与网表 | 嘉立创EDA / `MCU-27TI` | Codex | 已完成 | T-020, D-017, D-018 | [六页验收](logs/2026-12-13_05_codex_MCU-27TI六页原理图验收.md)。严格 DRC 0 错误、0 警告，双网表逐脚一致。已归档 A3 PDF 和 BOM，PCB 与实测另行安排 |
+| T-023 | STM32G4 Buck 的 RUN 灯跟随 PWM1 输出使能 | MCU27_BUCK_DualDC | Codex | 待验证 | 确认 G4 台架 | [编译和 19 项离线检查通过](logs/2026-12-16_03_codex_G4发波运行灯.md)，待烧录和实测 |
