@@ -1,0 +1,450 @@
+#include "buck.h"
+#include "stm32g474_regs.h"
+#include "voltage_calibration.h"
+
+/*
+ * MCU-27-02 PWM1 Interface (SCH_Schematic1_2026-12-08.pdf P2 & P5):
+ *   CN3-1 PWM1_PH  <- PA8 (HRTIM1_CHA1, AF13)
+ *   CN3-2 PWM1_PL  <- PA9 (HRTIM1_CHA2, AF13)
+ *   CN3-3 GND
+ *   CN3-4 PWM1_DIS <- PD7 (active-HIGH disable, external 10k pull-up to 3V3)
+ *
+ * HRTIM1 Timer A @ f_HRTIM = 170 MHz:
+ *   CK_PSC = 0b010 (x8 -> f_HRCK = 1.36 GHz)
+ *   PER    = 13600 -> exact 100.000 kHz PWM (10.00 us period)
+ *   Deadtime: DTPRSC = 3 (t_DTG = 1/170 MHz = 5.882 ns), DTR = DTF = 85 -> 500.0 ns
+ */
+#define HRTIM_PER_COUNTS        13600UL
+#define HRTIM_DT_PRSC           3UL
+#define HRTIM_DT_COUNTS         85UL
+
+#define SLEW_DIVIDER            (BUCK_SAMPLE_HZ / 1000UL)   /* 10 ticks = 1 ms */
+#define SLEW_STEP               5U                          /* 0.5% per ms */
+
+/* Two-level output overcurrent protection (SMP-27AD 0.205 V/A, +/-3 V / 65536 codes) */
+#define IOUT_TRIP_SAMPLES       3U
+#define IOUT_TRIP_CODE_DELTA    11195L                      /* 5.0 A sustained (3 ticks) */
+#define IOUT_PEAK_CODE_DELTA    15674L                      /* 7.0 A instantaneous peak  */
+
+#define REF_STEP_MV             50U                         /* 50 V/s ramp */
+#define FEEDBACK_ALPHA          0.10f
+#define VOLTAGE_KP              0.025f
+#define VOLTAGE_KI_STEP         0.003f
+#define REQUEST_RATIO_MAX       0.752f
+#define RUN_RATIO_MAX           0.78f
+#define TRACKING_TIMEOUT_MS     200U
+
+static volatile BuckStatus status;
+static volatile bool window_ready;
+static volatile uint16_t latest_fault = FAULT_ADC;
+static volatile bool vout_prebiased;
+static volatile bool iout_high;
+static volatile uint16_t iout_ticks;
+static volatile uint16_t heartbeat_ticks;
+static volatile uint16_t slew_ticks;
+
+static uint16_t vin_min_code;
+static uint16_t vin_max_code;
+static uint16_t vout_max_code;
+static uint16_t vout_start_max_code;
+
+static volatile uint16_t latest_vin_code = 32768U;
+static volatile uint16_t latest_vout_code = 32768U;
+static uint32_t vin_sum;
+static uint32_t vout_sum;
+static float vin_filtered;
+static float vout_filtered;
+static float voltage_integral;
+static uint16_t tracking_ms;
+
+static inline void pwm1_dis_high(void) { GPIOD->BSRR = (1UL << 7); }
+static inline void pwm1_dis_low(void)  { GPIOD->BSRR = (1UL << (7 + 16)); }
+static inline void led_run(bool on) {
+    GPIOE->BSRR = on ? (1UL << (5 + 16)) : (1UL << 5); /* PE5, active low */
+}
+
+static void delay_us_approx(uint32_t us) {
+    /* ~170 cycles/us at 170 MHz; each loop iteration ~4 cycles -> 43 iters/us */
+    volatile uint32_t count = us * 45UL;
+    while (count--) {
+        __asm__ volatile ("nop");
+    }
+}
+
+static float code_to_volts(float code, const VoltageCalibration *cal) {
+    return ((code - CALIBRATION_CODE_CENTER) * cal->slope_uv_per_code + cal->offset_uv) * 0.000001f;
+}
+
+static uint16_t voltage_to_code(float uv, const VoltageCalibration *cal) {
+    float c = CALIBRATION_CODE_CENTER + (uv - cal->offset_uv) / cal->slope_uv_per_code + 0.5f;
+    if (c < 0.0f) return 0U;
+    if (c > 65535.0f) return 65535U;
+    return (uint16_t)c;
+}
+
+static void set_duty(uint16_t duty_permille) {
+    uint32_t cmp = (HRTIM_PER_COUNTS * (uint32_t)duty_permille + 500UL) / 1000UL;
+    if (cmp < 64UL) cmp = 64UL;
+    if (cmp > HRTIM_PER_COUNTS - 64UL) cmp = HRTIM_PER_COUNTS - 64UL;
+    HRTIM1_TIMA->CMP1xR = cmp;
+    status.applied_permille = duty_permille;
+}
+
+static void disable_with_fault(uint16_t faults) {
+    pwm1_dis_high();
+    HRTIM1_COMMON->ODISR = (1UL << 0) | (1UL << 1); /* TA1ODIS | TA2ODIS -> both LOW */
+    led_run(false);
+    status.running = false;
+    status.closed_loop = false;
+    status.local_control = false;
+    status.target_permille = 0U;
+    status.applied_permille = 0U;
+    status.target_decivolts = 0U;
+    status.reference_mv = 0U;
+    status.faults |= faults;
+}
+
+static void hrtim1_pwm1_init(void) {
+    /* Enable HRTIM1 clock on APB2 (bit 26) */
+    RCC->APB2ENR |= (1UL << 26);
+    delay_us_approx(5);
+
+    /* Ensure outputs are disabled before configuring pins */
+    HRTIM1_COMMON->ODISR = (1UL << 0) | (1UL << 1);
+
+    /* Calibrate HRTIM DLL before enabling high-resolution clocks */
+    HRTIM1_COMMON->ICR = (1UL << 16);
+    HRTIM1_COMMON->DLLCR = (1UL << 0); /* CAL = 1 */
+    uint32_t to = 500000UL;
+    while (((HRTIM1_COMMON->ISR & (1UL << 16)) == 0U) && to > 0U) {
+        to--;
+    }
+    /* Enable periodic DLL calibration (CALEN = 1, CALRTE = 3) */
+    HRTIM1_COMMON->DLLCR = (1UL << 1) | (3UL << 2);
+
+    /* Configure Timer A: CK_PSC=2 (x8 = 1.36 GHz), CONT=1, TREPU=1, PREEN=1 */
+    HRTIM1_TIMA->TIMxCR = (2UL << 0) | (1UL << 3) | (1UL << 17) | (1UL << 27);
+    HRTIM1_TIMA->PERxR  = HRTIM_PER_COUNTS;
+    HRTIM1_TIMA->REPxR  = 0UL;
+    HRTIM1_TIMA->CMP1xR = (HRTIM_PER_COUNTS * BUCK_DUTY_MIN_PERMILLE) / 1000UL;
+
+    /* TA1 (PH): Set on Period, Reset on CMP1; TA2 (PL) auto-generated by DTEN=1 */
+    HRTIM1_TIMA->SETx1R = (1UL << 2); /* PER */
+    HRTIM1_TIMA->RSTx1R = (1UL << 3); /* CMP1 */
+    HRTIM1_TIMA->SETx2R = 0UL;
+    HRTIM1_TIMA->RSTx2R = 0UL;
+
+    /* Deadtime: DTPRSC=3 (5.882 ns/tick), DTR=85 (500 ns), DTF=85 (500 ns) */
+    HRTIM1_TIMA->DTxR = (HRTIM_DT_COUNTS << 0)
+                      | (HRTIM_DT_PRSC << 10)
+                      | (HRTIM_DT_COUNTS << 16);
+
+    /* OUTxR: DTEN=1 (bit 8), active-high polarity, idle state LOW (IDLES1=0, IDLES2=0) */
+    HRTIM1_TIMA->OUTxR = (1UL << 8);
+
+    /* Force initial shadow update and start Timer A counter (outputs still disabled!) */
+    HRTIM1_COMMON->CR2 = (1UL << 1); /* TASWU */
+    HRTIM1_MASTER->MCR |= (1UL << 17); /* TACEN */
+
+    /* Configure PA8 (HRTIM1_CHA1 / AF13) and PA9 (HRTIM1_CHA2 / AF13) */
+    GPIOA->OTYPER  &= ~((1UL << 8) | (1UL << 9));
+    GPIOA->OSPEEDR  = (GPIOA->OSPEEDR & ~((3UL << 16) | (3UL << 18)))
+                    | (3UL << 16) | (3UL << 18); /* Very High Speed */
+    GPIOA->PUPDR    = (GPIOA->PUPDR & ~((3UL << 16) | (3UL << 18)))
+                    | (2UL << 16) | (2UL << 18); /* Pull-down safety */
+    GPIOA->AFR[1]   = (GPIOA->AFR[1] & ~((0xFUL << 0) | (0xFUL << 4)))
+                    | (13UL << 0) | (13UL << 4); /* AF13 */
+    GPIOA->MODER    = (GPIOA->MODER & ~((3UL << 16) | (3UL << 18)))
+                    | (2UL << 16) | (2UL << 18); /* Alternate Function */
+}
+
+void Buck_init(void) {
+    pwm1_dis_high();
+    hrtim1_pwm1_init();
+    disable_with_fault(0U);
+
+    vin_min_code        = voltage_to_code(BUCK_VIN_MIN_V * 1000000.0f, &CAL_VIN_ADC4);
+    vin_max_code        = voltage_to_code(BUCK_VIN_MAX_V * 1000000.0f, &CAL_VIN_ADC4);
+    vout_max_code       = voltage_to_code(BUCK_VOUT_MAX_V * 1000000.0f, &CAL_VOUT_ADC8);
+    vout_start_max_code = voltage_to_code(1000000.0f, &CAL_VOUT_ADC8);
+}
+
+void Buck_setWindowReady(bool complete) {
+    window_ready = complete;
+}
+
+static bool has_input_headroom(uint16_t target_dv) {
+    float vin = code_to_volts((float)latest_vin_code, &CAL_VIN_ADC4);
+    return (float)target_dv * 0.1f <= REQUEST_RATIO_MAX * vin;
+}
+
+static void update_voltage_loop(void) {
+    uint16_t target_mv = (uint16_t)(status.target_decivolts * 100U);
+    float vin  = code_to_volts((float)vin_sum  / (float)SLEW_DIVIDER, &CAL_VIN_ADC4);
+    float vout = code_to_volts((float)vout_sum / (float)SLEW_DIVIDER, &CAL_VOUT_ADC8);
+    float reference;
+    float error;
+    float effort;
+    float min_effort;
+    float max_effort;
+
+    vin_sum = 0UL;
+    vout_sum = 0UL;
+    vin_filtered  += FEEDBACK_ALPHA * (vin  - vin_filtered);
+    vout_filtered += FEEDBACK_ALPHA * (vout - vout_filtered);
+
+    if ((float)target_mv * 0.001f > RUN_RATIO_MAX * vin_filtered) {
+        disable_with_fault(FAULT_HEADROOM);
+        return;
+    }
+
+    if (status.reference_mv < target_mv) {
+        uint16_t rem = (uint16_t)(target_mv - status.reference_mv);
+        status.reference_mv = (uint16_t)(status.reference_mv + (rem < REF_STEP_MV ? rem : REF_STEP_MV));
+    } else if (status.reference_mv > target_mv) {
+        uint16_t rem = (uint16_t)(status.reference_mv - target_mv);
+        status.reference_mv = (uint16_t)(status.reference_mv - (rem < REF_STEP_MV ? rem : REF_STEP_MV));
+    }
+
+    reference = (float)status.reference_mv * 0.001f;
+    if (reference >= 4.0f && vout_filtered < 0.25f * reference) {
+        if (++tracking_ms >= TRACKING_TIMEOUT_MS) {
+            disable_with_fault(FAULT_TRACKING);
+            return;
+        }
+    } else {
+        tracking_ms = 0U;
+    }
+
+    error = reference - vout_filtered;
+    effort = reference + VOLTAGE_KP * error + voltage_integral;
+    min_effort = vin_filtered * (BUCK_DUTY_MIN_PERMILLE * 0.001f);
+    max_effort = vin_filtered * (BUCK_DUTY_MAX_PERMILLE * 0.001f);
+
+    if ((error > 0.0f && effort < max_effort && status.applied_permille >= status.target_permille) ||
+        (error < 0.0f && effort > min_effort && status.applied_permille <= status.target_permille)) {
+        float adj = VOLTAGE_KI_STEP * error;
+        voltage_integral += adj;
+        effort += adj;
+    }
+
+    if (effort > max_effort) {
+        disable_with_fault(FAULT_DUTY_LIMIT);
+    } else if (effort <= min_effort) {
+        status.target_permille = BUCK_DUTY_MIN_PERMILLE;
+    } else {
+        status.target_permille = (uint16_t)(1000.0f * effort / vin_filtered + 0.5f);
+    }
+}
+
+void Buck_tick(bool valid, uint16_t vin_code, uint16_t vout_code, uint16_t iout_code) {
+    uint16_t faults = 0U;
+    if (valid) {
+        int32_t i_delta = (int32_t)iout_code - CAL_IOUT_ZERO_CODE;
+        int32_t i_mag = (i_delta < 0L) ? -i_delta : i_delta;
+        latest_vin_code = vin_code;
+        latest_vout_code = vout_code;
+        vout_prebiased = vout_code > vout_start_max_code;
+        if (i_mag >= IOUT_PEAK_CODE_DELTA) {
+            faults |= FAULT_IOUT_PEAK;
+        }
+        iout_high = (i_mag >= IOUT_TRIP_CODE_DELTA);
+        if (vin_code < vin_min_code || vin_code > vin_max_code) {
+            faults |= FAULT_VIN;
+        }
+        if (vout_code > vout_max_code) {
+            faults |= FAULT_VOUT;
+        }
+    } else {
+        iout_high = false;
+        faults |= FAULT_ADC;
+    }
+    latest_fault = faults;
+
+    if (!status.running) {
+        iout_ticks = 0U;
+        return;
+    }
+
+    iout_ticks = iout_high ? (uint16_t)(iout_ticks + 1U) : 0U;
+    if (iout_ticks >= IOUT_TRIP_SAMPLES) {
+        faults |= FAULT_IOUT;
+    }
+
+    if (!status.local_control) {
+        if (--heartbeat_ticks == 0U) {
+            faults |= FAULT_LINK;
+        }
+    }
+    if (faults != 0U) {
+        disable_with_fault(faults);
+        return;
+    }
+
+    if (status.closed_loop) {
+        vin_sum += vin_code;
+        vout_sum += vout_code;
+    }
+
+    if (++slew_ticks == SLEW_DIVIDER) {
+        int16_t delta;
+        slew_ticks = 0U;
+        if (status.closed_loop) {
+            update_voltage_loop();
+            if (!status.running) {
+                return;
+            }
+        }
+        delta = (int16_t)status.target_permille - (int16_t)status.applied_permille;
+        if (delta > (int16_t)SLEW_STEP)  delta = (int16_t)SLEW_STEP;
+        if (delta < -(int16_t)SLEW_STEP) delta = -(int16_t)SLEW_STEP;
+        if (delta != 0) {
+            set_duty((uint16_t)((int16_t)status.applied_permille + delta));
+        }
+    }
+}
+
+static bool start_internal(uint16_t target, bool closed_loop, bool local) {
+    uint16_t faults = latest_fault;
+    if (!window_ready) {
+        faults |= FAULT_ADC;
+    }
+    if (vout_prebiased) {
+        faults |= FAULT_VOUT;
+    }
+    if (iout_high) {
+        faults |= FAULT_IOUT;
+    }
+    if (closed_loop && faults == 0U && !has_input_headroom(target)) {
+        faults |= FAULT_HEADROOM;
+    }
+    if (faults != 0U) {
+        disable_with_fault(faults);
+        return false;
+    }
+
+    heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
+    slew_ticks = 0U;
+    iout_ticks = 0U;
+    status.closed_loop = closed_loop;
+    status.local_control = local;
+
+    if (closed_loop) {
+        status.target_decivolts = target;
+        status.reference_mv = 0U;
+        status.target_permille = BUCK_DUTY_MIN_PERMILLE;
+        vin_filtered  = code_to_volts((float)latest_vin_code,  &CAL_VIN_ADC4);
+        vout_filtered = code_to_volts((float)latest_vout_code, &CAL_VOUT_ADC8);
+        vin_sum = 0UL;
+        vout_sum = 0UL;
+        voltage_integral = 0.0f;
+        tracking_ms = 0U;
+    } else {
+        status.target_decivolts = 0U;
+        status.reference_mv = 0U;
+        status.target_permille = target;
+    }
+
+    set_duty(BUCK_DUTY_MIN_PERMILLE);
+    /* Wait > 1 PWM period (10 us) so shadow CMP1 loads cleanly before enabling outputs */
+    delay_us_approx(15);
+    HRTIM1_COMMON->OENR = (1UL << 0) | (1UL << 1); /* Enable TA1 & TA2 */
+    status.running = true;
+    pwm1_dis_low(); /* Release gate driver disable */
+    led_run(true);
+    return true;
+}
+
+void Buck_command(char command, uint16_t request) {
+    if (command == 'S') {
+        disable_with_fault(0U);
+    } else if (command == 'R' && !status.running) {
+        status.faults = 0U;
+    } else if (command == 'K' && status.running) {
+        heartbeat_ticks = (uint16_t)BUCK_SAMPLE_HZ;
+    } else if (command == 'V' || command == 'T') {
+        if (request >= BUCK_VTARGET_MIN_DV && request <= BUCK_VTARGET_MAX_DV) {
+            if (command == 'V' && !status.running && status.faults == 0U) {
+                (void)start_internal(request, true, false);
+            } else if (command == 'T' && status.running && status.closed_loop) {
+                if (has_input_headroom(request)) {
+                    status.target_decivolts = request;
+                } else {
+                    disable_with_fault(FAULT_HEADROOM);
+                }
+            }
+        }
+    } else if (command == 'A' || command == 'D') {
+        if (request >= BUCK_DUTY_MIN_PERMILLE && request <= BUCK_DUTY_MAX_PERMILLE) {
+            if (command == 'A' && !status.running && status.faults == 0U) {
+                (void)start_internal(request, false, false);
+            } else if (command == 'D' && status.running && !status.closed_loop) {
+                status.target_permille = request;
+            }
+        }
+    }
+}
+
+bool Buck_startLocal(bool closed_loop, uint16_t request) {
+    if (status.running || status.faults != 0U) {
+        return false;
+    }
+    if (closed_loop) {
+        if (request < BUCK_VTARGET_MIN_DV || request > BUCK_VTARGET_MAX_DV) return false;
+    } else {
+        if (request < BUCK_DUTY_MIN_PERMILLE || request > BUCK_DUTY_MAX_PERMILLE) return false;
+    }
+    return start_internal(request, closed_loop, true);
+}
+
+bool Buck_updateLocal(uint16_t request) {
+    if (!status.running) {
+        return false;
+    }
+    if (status.closed_loop) {
+        if (request < BUCK_VTARGET_MIN_DV || request > BUCK_VTARGET_MAX_DV) return false;
+        if (!has_input_headroom(request)) {
+            return false; /* Clamp safely on local knob without tripping fault */
+        }
+        status.target_decivolts = request;
+        return true;
+    } else {
+        if (request < BUCK_DUTY_MIN_PERMILLE || request > BUCK_DUTY_MAX_PERMILLE) return false;
+        status.target_permille = request;
+        return true;
+    }
+}
+
+void Buck_stop(void) {
+    disable_with_fault(0U);
+}
+
+void Buck_resetFaults(void) {
+    if (!status.running) {
+        status.faults = 0U;
+    }
+}
+
+void Buck_serialError(void) {
+    if (status.running && !status.local_control) {
+        disable_with_fault(FAULT_SERIAL);
+    }
+}
+
+BuckStatus Buck_status(void) {
+    return status;
+}
+
+const char *Buck_faultShortName(uint16_t faults) {
+    if (faults & FAULT_ADC)        return "ADC_MISS";
+    if (faults & FAULT_VIN)        return "VIN_LIM";
+    if (faults & FAULT_VOUT)       return "VOUT_OV";
+    if (faults & FAULT_IOUT_PEAK)  return "IOUT_PK";
+    if (faults & FAULT_IOUT)       return "IOUT_OC";
+    if (faults & FAULT_HEADROOM)   return "VIN_LOW";
+    if (faults & FAULT_TRACKING)   return "V_TRACK";
+    if (faults & FAULT_DUTY_LIMIT) return "DUTY>80";
+    if (faults & FAULT_LINK)       return "LINK_TO";
+    if (faults & FAULT_SERIAL)     return "UART_ER";
+    return "NONE";
+}
