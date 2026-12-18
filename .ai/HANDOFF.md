@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-18 19:02 | Codex | 27AC 工具箱复核
+
+[复核记录](logs/2026-12-18_06_codex_27AC工具箱与MinGW复核.md) · Simscape 与 Simscape Electrical 均已装并通过库加载测试，后续可采用普通模式建模。未安装 MinGW 或改动台架。
+
 ## 2026-12-18 18:40 | Codex | 27AC 仿真模块检查
 
 [检查记录](logs/2026-12-18_05_codex_27AC仿真模块检查.md) · R2022a 可启动，Simulink 可加载，物理电路库需补装 Simscape 和 Simscape Electrical。本次仅检查环境。
