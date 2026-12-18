@@ -12,7 +12,7 @@
 #define BUCK_VIN_MIN_V          5.0f
 #define BUCK_VIN_MAX_V          63.0f
 #define BUCK_VOUT_MAX_V         48.0f
-#define BUCK_FRAME_TAG          "BUCKCL5"
+#define BUCK_FRAME_TAG          "BUCKCL6"
 
 /* Current channels wired on ADC10 (Iin) and ADC9 (Iout). */
 #define BUCK_HAS_CURRENT_SENSE  1

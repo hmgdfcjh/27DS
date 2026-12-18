@@ -47,7 +47,7 @@ if (-not $SkipFlash) {
 }
 
 if ($ComPort -and $ReadFrames -gt 0) {
-    Write-Host "=== [3/3] Verify $ReadFrames BUCKCL5 Frames on $ComPort (115200 8N1, Read-Only) ===" -ForegroundColor Cyan
+    Write-Host "=== [3/3] Verify $ReadFrames BUCKCL6 Frames on $ComPort (115200 8N1, Read-Only) ===" -ForegroundColor Cyan
     $port = New-Object System.IO.Ports.SerialPort $ComPort, 115200, None, 8, One
     $port.ReadTimeout = 1000
     $port.RtsEnable = $false
@@ -59,7 +59,7 @@ if ($ComPort -and $ReadFrames -gt 0) {
         while ($count -lt $ReadFrames -and (Get-Date) -lt $deadline) {
             try {
                 $line = $port.ReadLine().Trim()
-                if ($line.StartsWith("BUCKCL5,")) {
+                if ($line.StartsWith("BUCKCL6,")) {
                     $count++
                     Write-Host "[$count/$ReadFrames] $line"
                 }
@@ -70,6 +70,6 @@ if ($ComPort -and $ReadFrames -gt 0) {
         $port.Close()
     }
     if ($count -lt $ReadFrames) {
-        Write-Warning "Only captured $count/$ReadFrames BUCKCL5 frames on $ComPort."
+        Write-Warning "Only captured $count/$ReadFrames BUCKCL6 frames on $ComPort."
     }
 }

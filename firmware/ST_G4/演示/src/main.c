@@ -16,7 +16,7 @@
  *   - ADC8  (CN14, PD10+/PD11-, ADC4_IN7/IN8  差分) : 输出电压 Vout
  *   - ADC9  (CN18, PD12+/PD13-, ADC4_IN9/IN10 差分) : 输出电流 Iout（含 5A/7A 两档软件过流保护）
  *   - PWM1 (CN3)  : PA8 = HRTIM1_CHA1 (PH), PA9 = HRTIM1_CHA2 (PL), PD7 = PWM1_DIS (高有效关断)
- *   - USART3 (H4) : PC10 TX / PC11 RX, 115200 8N1, BUCKCL5 协议兼容上位机
+ *   - USART3 (H4) : PC10 TX / PC11 RX, 115200 8N1, BUCKCL6 协议兼容上位机
  *   - I2C1 双 OLED : PA15 SCL / PB9 SDA
  *       屏 1 (0x3C, 1.3" SH1106, col_offset=2) : 输入/输出电压电流实时监测
  *       屏 2 (0x3D, 0.96" SSD1306, col_offset=0): 控制菜单（开/闭环、目标值、步进、按键提示）
@@ -673,7 +673,34 @@ static void inputs_and_encoder_init(void) {
     TIM4->CR1 = 1UL;
 }
 
-/* ---------- 串口协议解析器（完全兼容 BUCKCL5 上位机命令集） ---------- */
+typedef struct {
+    bool     closed_loop;       /* false=开环占空比, true=闭环稳压 */
+    bool     step_coarse;       /* false=精调 (0.5% / 0.1V), true=粗调 (5.0% / 1.0V) */
+    uint16_t open_duty_pm;      /* 50..800 (0.1%) */
+    uint16_t closed_vset_dv;    /* 50..450 (0.1V) */
+    char     toast[22];         /* 临时提示信息 */
+    uint32_t toast_until_ms;
+} UiState;
+
+static void ui_set_toast(UiState *ui, const char *msg, uint32_t dur_ms) {
+    char *p = ui->toast;
+    char *end = ui->toast + 21;
+    (void)str_append(p, end, msg);
+    ui->toast_until_ms = g_ms_ticks + dur_ms;
+}
+
+static uint16_t ui_closed_max_dv(int32_t vin_uv) {
+    /* 若输入电压有效（>= 6.7 V），按 Vin * 0.752 限制闭环上限；否则给满量程 45.0 V 便于预设定 */
+    if (vin_uv >= 6700000) {
+        int32_t max_dv = (int32_t)(((float)vin_uv * 0.000001f) * 7.52f);
+        if (max_dv < (int32_t)BUCK_VTARGET_MIN_DV) max_dv = (int32_t)BUCK_VTARGET_MIN_DV;
+        if (max_dv > (int32_t)BUCK_VTARGET_MAX_DV) max_dv = (int32_t)BUCK_VTARGET_MAX_DV;
+        return (uint16_t)max_dv;
+    }
+    return BUCK_VTARGET_MAX_DV;
+}
+
+/* ---------- 串口协议解析器（完全兼容 BUCKCL6 上位机命令集） ---------- */
 typedef struct {
     char     cmd;
     uint16_t value;
@@ -690,29 +717,55 @@ static void parser_reset(SerialParser *p) {
     p->invalid = false;
 }
 
-static void parser_feed(SerialParser *p, uint8_t ch) {
-    if (ch == '\r' || ch == '\n') {
-        if (p->active) {
-            if (!p->invalid) {
-                if ((p->cmd == 'V' || p->cmd == 'T' || p->cmd == 'A' || p->cmd == 'D') && p->digits > 0U) {
-                    irq_disable();
-                    Buck_command(p->cmd, p->value);
-                    irq_enable();
-                } else if ((p->cmd == 'K' || p->cmd == 'S' || p->cmd == 'R') && p->digits == 0U) {
-                    irq_disable();
-                    Buck_command(p->cmd, 0U);
-                    irq_enable();
-                } else {
-                    irq_disable();
-                    Buck_serialError();
-                    irq_enable();
-                }
-            } else {
-                irq_disable();
-                Buck_serialError();
-                irq_enable();
-            }
+/* B/E 只改停机预设，迟到的预设包绝不能调功或启动。M/J 同样不操作 PWM。 */
+static void dispatch_command(const SerialParser *p, UiState *ui, int32_t vin_uv) {
+    char cmd = p->cmd;
+    uint16_t value = p->value;
+    bool no_arg = cmd == 'K' || cmd == 'S' || cmd == 'R';
+    bool flag = cmd == 'M' || cmd == 'J';
+    bool valid = !p->invalid && (no_arg ? p->digits == 0U : p->digits > 0U);
+    if (flag && (p->digits != 1U || value > 1U)) valid = false;
+    uint16_t vmax = ui_closed_max_dv(vin_uv);
+
+    irq_disable();
+    BuckStatus st = Buck_status();
+    if (!valid) {
+        Buck_serialError();
+    } else if ((cmd == 'A' || cmd == 'V') && (read_buttons_pressed_mask() & BTN_DOWN_BIT)) {
+        /* 停机键按住时，忽略尚在串口队列中的启动请求。 */
+        irq_enable();
+        return;
+    } else if (cmd == 'J') {
+        ui->step_coarse = value != 0U;
+    } else if (cmd == 'M') {
+        if (!st.running) ui->closed_loop = value != 0U;
+    } else if (cmd == 'B') {
+        if (!st.running && !ui->closed_loop &&
+            value >= BUCK_DUTY_MIN_PERMILLE && value <= BUCK_DUTY_MAX_PERMILLE) {
+            ui->open_duty_pm = value;
         }
+    } else if (cmd == 'E') {
+        if (!st.running && ui->closed_loop &&
+            value >= BUCK_VTARGET_MIN_DV && value <= vmax) {
+            ui->closed_vset_dv = value;
+        }
+    } else {
+        Buck_command(cmd, value);
+        st = Buck_status();
+        /* 只有被控制器接受的运行目标才写回共享预设，停机和故障保留最后的预设。 */
+        if (st.running && cmd != 'K') {
+            ui->closed_loop = st.closed_loop;
+            if (st.closed_loop) ui->closed_vset_dv = st.target_decivolts;
+            else ui->open_duty_pm = st.target_permille;
+        }
+    }
+    irq_enable();
+    if (valid && cmd != 'K') ui->toast[0] = '\0';
+}
+
+static void parser_feed(SerialParser *p, uint8_t ch, UiState *ui, int32_t vin_uv) {
+    if (ch == '\r' || ch == '\n') {
+        if (p->active) dispatch_command(p, ui, vin_uv);
         parser_reset(p);
         return;
     }
@@ -729,6 +782,7 @@ static void parser_feed(SerialParser *p, uint8_t ch) {
         p->digits = 0;
         p->active = true;
         p->invalid = !(p->cmd == 'V' || p->cmd == 'T' || p->cmd == 'A' ||
+                       p->cmd == 'B' || p->cmd == 'E' || p->cmd == 'M' || p->cmd == 'J' ||
                        p->cmd == 'D' || p->cmd == 'K' || p->cmd == 'S' || p->cmd == 'R');
         return;
     }
@@ -745,8 +799,9 @@ static void parser_feed(SerialParser *p, uint8_t ch) {
     }
 }
 
-/* ---------- 发送标准 BUCKCL5 遥测帧 ---------- */
-static void send_buckcl5_frame(const WindowSnapshot *w, int32_t vin_uv, int32_t vout_uv, const BuckStatus *st) {
+/* ---------- 发送标准 BUCKCL6 遥测帧 ---------- */
+static void send_buckcl6_frame(const WindowSnapshot *w, int32_t vin_uv, int32_t vout_uv,
+                              const BuckStatus *st, const UiState *ui) {
     char buf[220];
     char *p = buf;
     char *end = buf + sizeof(buf) - 1U;
@@ -781,39 +836,16 @@ static void send_buckcl5_frame(const WindowSnapshot *w, int32_t vin_uv, int32_t 
     p = str_append(p, end, ","); p = str_append_u32(p, end, st->faults);
     p = str_append(p, end, ","); p = str_append_u32(p, end, st->closed_loop ? st->target_decivolts : 0U);
     p = str_append(p, end, ","); p = str_append_u32(p, end, st->closed_loop ? st->reference_mv : 0U);
+    /* 与运行回读分离，停机时仍有完整的双模式预设和步进。 */
+    p = str_append(p, end, ","); p = str_append_u32(p, end, ui->closed_loop ? 1U : 0U);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, ui->open_duty_pm);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, ui->closed_vset_dv);
+    p = str_append(p, end, ","); p = str_append_u32(p, end, ui->step_coarse ? 1U : 0U);
     p = str_append(p, end, "\r\n");
 
     led_com(1);
     uart_puts(buf);
     led_com(0);
-}
-
-/* ---------- 本地控制台 UI 状态 ---------- */
-typedef struct {
-    bool     closed_loop;       /* false=开环占空比, true=闭环稳压 */
-    bool     step_coarse;       /* false=精调 (0.5% / 0.1V), true=粗调 (5.0% / 1.0V) */
-    uint16_t open_duty_pm;      /* 50..800 (0.1%) */
-    uint16_t closed_vset_dv;    /* 50..450 (0.1V) */
-    char     toast[22];         /* 临时提示信息 */
-    uint32_t toast_until_ms;
-} UiState;
-
-static void ui_set_toast(UiState *ui, const char *msg, uint32_t dur_ms) {
-    char *p = ui->toast;
-    char *end = ui->toast + 21;
-    (void)str_append(p, end, msg);
-    ui->toast_until_ms = g_ms_ticks + dur_ms;
-}
-
-static uint16_t ui_closed_max_dv(int32_t vin_uv) {
-    /* 若输入电压有效（>= 6.7 V），按 Vin * 0.752 限制闭环上限；否则给满量程 45.0 V 便于预设定 */
-    if (vin_uv >= 6700000) {
-        int32_t max_dv = (int32_t)(((float)vin_uv * 0.000001f) * 7.52f);
-        if (max_dv < (int32_t)BUCK_VTARGET_MIN_DV) max_dv = (int32_t)BUCK_VTARGET_MIN_DV;
-        if (max_dv > (int32_t)BUCK_VTARGET_MAX_DV) max_dv = (int32_t)BUCK_VTARGET_MAX_DV;
-        return (uint16_t)max_dv;
-    }
-    return BUCK_VTARGET_MAX_DV;
 }
 
 /* ---------- 屏 1 (0x3C SH1106)：极简仪表——大字输入/输出电压 + 小字电流 ---------- */
@@ -907,11 +939,11 @@ static int oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
     /* === 中央 3x 超大号主数值 (21px 高，居中) === */
     p = buf;
     if (active_closed) {
-        uint16_t v_dv = (st->running && !st->local_control) ? st->target_decivolts : ui->closed_vset_dv;
+        uint16_t v_dv = ui->closed_vset_dv;
         p = str_append_tenths(p, end, v_dv, false);
         p = str_append(p, end, " V");
     } else {
-        uint16_t d_pm = (st->running && !st->local_control) ? st->target_permille : ui->open_duty_pm;
+        uint16_t d_pm = ui->open_duty_pm;
         p = str_append_tenths(p, end, d_pm, false);
         p = str_append(p, end, " %");
     }
@@ -927,9 +959,6 @@ static int oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
         p = str_append(p, end, Buck_faultShortName(st->faults));
         p = str_append(p, end, " D:RST");
         oled_draw_pill(4, 41, 120, buf);
-    } else if (st->running && !st->local_control) {
-        w = oled_measure_scaled("PC CONTROL", 1U);
-        oled_draw_scaled_px((128 - w) / 2, 42, "PC CONTROL", 1U, 0U);
     } else if (active_closed) {
         p = buf;
         p = str_append(p, end, "MAX ");
@@ -938,7 +967,7 @@ static int oled_render_screen2_menu(uint8_t addr7, uint8_t col_offset,
         w = oled_measure_scaled(buf, 1U);
         oled_draw_scaled_px((128 - w) / 2, 42, buf, 1U, 0U);
     } else {
-        uint16_t d_pm = (st->running && !st->local_control) ? st->target_permille : ui->open_duty_pm;
+        uint16_t d_pm = ui->open_duty_pm;
         p = buf;
         if (vin_uv >= 1000000) {
             int32_t est_dv = (int32_t)(((float)vin_uv * 0.000001f) * ((float)d_pm * 0.01f));
@@ -1042,7 +1071,7 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
         }
 
         /* UP (SW4/PE2): 启动输出 / 运行中确认应用当前设定 */
-        if (pressed & BTN_UP_BIT) {
+        if ((pressed & BTN_UP_BIT) && !(raw & BTN_DOWN_BIT)) {
             dirty = true;
             if (!st.running) {
                 if (st.faults != 0U) {
@@ -1061,7 +1090,7 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
                         buzz_trigger(60U, 2U);
                     }
                 }
-            } else if (st.local_control) {
+            } else {
                 uint16_t req = st.closed_loop ? ui->closed_vset_dv : ui->open_duty_pm;
                 irq_disable();
                 bool ok = Buck_updateLocal(req);
@@ -1073,9 +1102,6 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
                     ui_set_toast(ui, "OUT OF LIMIT", 1200U);
                     buzz_trigger(45U, 2U);
                 }
-            } else {
-                ui_set_toast(ui, "PC CTRL (D=STOP)", 1200U);
-                buzz_trigger(40U, 2U);
             }
             st = Buck_status();
         }
@@ -1100,38 +1126,25 @@ static bool handle_local_inputs(UiState *ui, int32_t vin_uv,
             *enc_rem -= detents * 2;
             dirty = true;
 
-            if (st.running && !st.local_control) {
-                ui_set_toast(ui, "PC CTRL (D=STOP)", 1000U);
-                buzz_trigger(30U, 2U);
-            } else {
-                bool mode_closed = st.running ? st.closed_loop : ui->closed_loop;
-                if (mode_closed) {
-                    int32_t step = ui->step_coarse ? 10 : 1; /* 1.0 V or 0.1 V */
-                    int32_t v = (int32_t)ui->closed_vset_dv + detents * step;
-                    int32_t vmax = (int32_t)ui_closed_max_dv(vin_uv);
-                    if (v < (int32_t)BUCK_VTARGET_MIN_DV) v = (int32_t)BUCK_VTARGET_MIN_DV;
-                    if (v > vmax) v = vmax;
-                    ui->closed_vset_dv = (uint16_t)v;
+            bool closed = ui->closed_loop;
+            int32_t step = closed ? (ui->step_coarse ? 10 : 1) : (ui->step_coarse ? 50 : 5);
+            int32_t value = (closed ? ui->closed_vset_dv : ui->open_duty_pm) + detents * step;
+            int32_t low = closed ? BUCK_VTARGET_MIN_DV : BUCK_DUTY_MIN_PERMILLE;
+            int32_t high = closed ? ui_closed_max_dv(vin_uv) : BUCK_DUTY_MAX_PERMILLE;
+            if (value < low) value = low;
+            if (value > high) value = high;
 
-                    if (st.running && st.local_control) {
-                        irq_disable();
-                        (void)Buck_updateLocal(ui->closed_vset_dv);
-                        irq_enable();
-                    }
-                } else {
-                    int32_t step = ui->step_coarse ? 50 : 5; /* 5.0% or 0.5% */
-                    int32_t d = (int32_t)ui->open_duty_pm + detents * step;
-                    if (d < (int32_t)BUCK_DUTY_MIN_PERMILLE) d = (int32_t)BUCK_DUTY_MIN_PERMILLE;
-                    if (d > (int32_t)BUCK_DUTY_MAX_PERMILLE) d = (int32_t)BUCK_DUTY_MAX_PERMILLE;
-                    ui->open_duty_pm = (uint16_t)d;
-
-                    if (st.running && st.local_control) {
-                        irq_disable();
-                        (void)Buck_updateLocal(ui->open_duty_pm);
-                        irq_enable();
-                    }
-                }
+            /* 调节不改变现有通信看门狗。被拒绝的值不能出现在屏幕上。 */
+            irq_disable();
+            bool accepted = !st.running || Buck_updateLocal((uint16_t)value);
+            irq_enable();
+            if (accepted) {
+                if (closed) ui->closed_vset_dv = (uint16_t)value;
+                else ui->open_duty_pm = (uint16_t)value;
                 buzz_trigger(10U, 1U);
+            } else {
+                ui_set_toast(ui, "OUT OF LIMIT", 1000U);
+                buzz_trigger(30U, 2U);
             }
         }
     }
@@ -1217,7 +1230,10 @@ int main(void) {
 
     uint32_t next_input_ms = g_ms_ticks + 10U;
     uint32_t next_oled_ms  = g_ms_ticks;
-    uint32_t next_full_ms  = g_ms_ticks + 2000U;
+    uint32_t next_full_ms  = g_ms_ticks + 1000U;
+    bool full_menu = false;
+    bool menu_pending = false;
+    bool menu_force_full = false;
     uint32_t next_heal_ms  = g_ms_ticks + 1000U;
     bool     oled_dirty    = true;
 
@@ -1225,7 +1241,7 @@ int main(void) {
         /* 1. 非阻塞蜂鸣器状态机 */
         buzz_poll();
 
-        /* 2. 处理 USART3 上位机命令（BUCKCL5 协议） */
+        /* 2. 处理 USART3 上位机命令（BUCKCL6 协议） */
         if (g_rx_hw_err) {
             g_rx_hw_err = false;
             irq_disable();
@@ -1234,16 +1250,17 @@ int main(void) {
         }
         int ch;
         while ((ch = usart3_pop_rx()) >= 0) {
-            parser_feed(&parser, (uint8_t)ch);
+            parser_feed(&parser, (uint8_t)ch, &ui, latest_vin_uv);
             oled_dirty = true;
         }
 
-        /* 3. 处理 100 ms 窗口快照并输出 BUCKCL5 遥测帧 */
+        /* 3. 处理 100 ms 窗口快照并输出 BUCKCL6 遥测帧 */
         if (g_win_ready) {
             WindowSnapshot snap;
             irq_disable();
             snap = g_pub_win;
             g_win_ready = false;
+            BuckStatus st = Buck_status();
             irq_enable();
 
             if (snap.samples > 0U) {
@@ -1259,8 +1276,7 @@ int main(void) {
                 latest_iout_ua = 0;
             }
 
-            BuckStatus st = Buck_status();
-            send_buckcl5_frame(&snap, latest_vin_uv, latest_vout_uv, &st);
+            send_buckcl6_frame(&snap, latest_vin_uv, latest_vout_uv, &st, &ui);
         }
 
         /* 4. 每 10 ms 扫描 4 按键与旋钮编码器 */
@@ -1290,14 +1306,26 @@ int main(void) {
             }
         }
 
-        if (oled_dirty || (int32_t)(now - next_oled_ms) >= 0) {
+        /* 两屏各 2 秒全刷一次，错开全刷，并在两屏间先处理串口和采样窗。 */
+        if (menu_pending) {
+            menu_pending = false;
+            BuckStatus st = Buck_status();
+            if (!oled_render_screen2_menu(oled_bus.scr2_addr, oled_bus.scr2_off,
+                                          latest_vin_uv, &st, &ui, menu_force_full)) {
+                oled_bus.has_scr2 = false;
+                next_heal_ms = now + 300U;
+            }
+        } else if (oled_dirty || (int32_t)(now - next_oled_ms) >= 0) {
             next_oled_ms = now + 150U;
             oled_dirty = false;
 
-            uint8_t force_full = 0U;
-            if ((int32_t)(now - next_full_ms) >= 0) {
-                next_full_ms = now + 2000U;
-                force_full = 1U;
+            bool due = (int32_t)(now - next_full_ms) >= 0;
+            bool force_full = due && !full_menu;
+            menu_force_full = due && full_menu;
+            menu_pending = oled_bus.has_scr2;
+            if (due) {
+                next_full_ms += 1000U;
+                full_menu = !full_menu;
             }
 
             BuckStatus st = Buck_status();
@@ -1307,13 +1335,6 @@ int main(void) {
                                                  latest_vout_uv, latest_iout_ua,
                                                  &st, &ui, force_full)) {
                     oled_bus.has_scr1 = false;
-                    next_heal_ms = now + 300U;
-                }
-            }
-            if (oled_bus.has_scr2) {
-                if (!oled_render_screen2_menu(oled_bus.scr2_addr, oled_bus.scr2_off,
-                                              latest_vin_uv, &st, &ui, force_full)) {
-                    oled_bus.has_scr2 = false;
                     next_heal_ms = now + 300U;
                 }
             }

@@ -93,7 +93,20 @@ BUCK_PROFILES = {
     b"BUCKCL3": BUCK_45V_CLOSED_LIMITS,
     b"BUCKCL4": BUCK_45V_CLOSED_LIMITS,
     b"BUCKCL5": BUCK_45V_DUAL_LIMITS,
+    b"BUCKCL6": BUCK_45V_DUAL_LIMITS,
 }
+
+
+@dataclass(frozen=True)
+class PanelState:
+    mode: str
+    open_pm: int
+    closed_dv: int
+    coarse: bool
+
+    @property
+    def setpoint(self) -> int:
+        return self.closed_dv if self.mode == "closed" else self.open_pm
 
 
 @dataclass(frozen=True)
@@ -106,6 +119,7 @@ class BuckReading:
     voltage_target_dv: int = 0
     voltage_reference_mv: int = 0
     tag: str = ""
+    panel: Optional[PanelState] = None
 
     @property
     def closed_loop_active(self) -> bool:
@@ -133,7 +147,7 @@ class Frame:
         if limits is None:
             expected_fields = {b"BOOSTDC1": 14, b"BOOSTDC2": 16}.get(tag)
         else:
-            expected_fields = 22 if limits.voltage_loop else 20
+            expected_fields = 26 if tag == b"BUCKCL6" else (22 if limits.voltage_loop else 20)
         if expected_fields != len(fields):
             raise ValueError("Unexpected frame prefix or field count")
         if not all(field.isdigit() for field in fields[:14]):
@@ -192,8 +206,18 @@ class Frame:
                     raise ValueError("Voltage loop reference is out of range")
         elif target or applied or voltage_target or voltage_reference:
             raise ValueError("An idle Buck must carry zero duty and voltage reference")
+        panel = None
+        if tag == b"BUCKCL6":
+            mode, duty, volts, coarse = map(int, fields[22:26])
+            if (mode not in (0, 1) or coarse not in (0, 1)
+                    or not DUTY_MIN <= duty <= limits.duty_max
+                    or not VOLTAGE_TARGET_MIN <= volts <= limits.voltage_target_max):
+                raise ValueError("Invalid panel settings")
+            if running and (voltage_target != (volts if mode else 0) or (not mode and target != duty)):
+                raise ValueError("Panel and active control target disagree")
+            panel = PanelState("closed" if mode else "open", duty, volts, bool(coarse))
         buck = BuckReading(
-            bool(running), target, applied, faults, limits, voltage_target, voltage_reference, tag_text
+            bool(running), target, applied, faults, limits, voltage_target, voltage_reference, tag_text, panel
         )
         return cls(sequence, samples, channels, voltages, buck, tag=tag_text)
 
@@ -976,6 +1000,8 @@ class ModeSwitch(tk.Canvas):
 class PrecisionSlider(tk.Canvas):
     """Sleek modern horizontal slider with active fill, ticks, glow thumb, and wheel fine-tune."""
 
+    wheel_step = 1
+
     def __init__(
         self,
         parent: tk.Misc,
@@ -1150,7 +1176,7 @@ class PrecisionSlider(tk.Canvas):
     def _on_wheel(self, event) -> None:
         if self._state == "disabled" or self._to <= self._from:
             return
-        step = 1 if event.delta > 0 else -1
+        step = self.wheel_step if event.delta > 0 else -self.wheel_step
         new_val = max(self._from, min(self._to, self._var.get() + step))
         self._var.set(new_val)
 
@@ -1565,7 +1591,13 @@ class Monitor:
         self.last_keepalive = 0.0
         self._rx_blink = False
         self._active_fault_key: Optional[int] = None
-        self.control_mode = "closed"  # "open" | "closed"
+        self.control_mode = "open"
+        self.step_coarse = False
+        self._loading_panel = False
+        self._edited_at: Optional[float] = None
+        self._sent_at: Optional[float] = None
+        self._sent_value: Optional[int] = None
+        self._mode_sent_at: Optional[float] = None
         self._syncing_duty = False
 
         self._dpi = max(1.0, min(2.0, root.winfo_fpixels("1i") / 96.0))
@@ -1589,6 +1621,7 @@ class Monitor:
         self.voltage_request.trace_add("write", self.update_voltage_setpoint)
         self.voltage_range = tk.StringVar(root, "等待有效输入电压")
         self.buck_status = tk.StringVar(root, "Buck · 等待固件状态")
+        self.duty_label = tk.StringVar(root, "目标占空比")
         self.mcu_target = tk.StringVar(root, "—")
         self.mcu_applied = tk.StringVar(root, "—")
         self.voltage_readback = tk.StringVar(root, "—")
@@ -1821,6 +1854,12 @@ class Monitor:
         )
         self.mode_switch.pack(side="left", padx=(self._px(12), 0))
 
+        self._step_btn = ModernButton(
+            self._ctrl_hdr, "步进", self.toggle_step, self._fonts, self._dpi,
+            variant="neutral", width=94, height=28, radius=6, font_size=9,
+        )
+        self._step_btn.pack(side="left", padx=(self._px(10), 0))
+
         self._cfg_lbl = tk.Label(
             self._ctrl_hdr, textvariable=self.buck_config, font=self._fonts.mono_font(8)
         )
@@ -2035,8 +2074,8 @@ class Monitor:
 
         self._rb_tiles: list[tuple[tk.Frame, tk.Label, tk.Label, Optional[DutyBar]]] = []
         rb_specs = (
-            ("MCU 目标占空比", self.mcu_target, True),
-            ("MCU 已施加占空比", self.mcu_applied, True),
+            (self.duty_label, self.mcu_target, True),
+            ("已施加占空比", self.mcu_applied, True),
             (self.voltage_label, self.voltage_readback, False),
         )
         self._target_duty_bar: Optional[DutyBar] = None
@@ -2124,6 +2163,7 @@ class Monitor:
         self._ctrl_hdr.configure(bg=surf)
         self._mode_lbl.configure(bg=surf, fg=t["text"])
         self.mode_switch.set_theme(t, surf)
+        self._step_btn.set_theme(t, surf)
         self._cfg_lbl.configure(bg=surf, fg=t["text_muted"])
         self._fault_bar.configure(bg=surf)
         self._ctrl_div.configure(bg=border)
@@ -2266,7 +2306,7 @@ class Monitor:
             return
         low = int(self.voltage_slider.cget("from_"))
         high = int(self.voltage_slider.cget("to"))
-        new_val = max(low, min(high, self.voltage_request.get() + delta_dv))
+        new_val = max(low, min(high, self.voltage_request.get() + delta_dv * (10 if self.step_coarse else 1)))
         self.voltage_request.set(new_val)
 
     def _pick_voltage_preset(self, dv: int) -> None:
@@ -2285,6 +2325,7 @@ class Monitor:
             self.duty.set(f"{pm / 10:.1f}")
         finally:
             self._syncing_duty = False
+        self._mark_edit("open")
         self._refresh_duty_preset_highlights()
 
     def _on_duty_text_change(self, *_trace_args: str) -> None:
@@ -2299,6 +2340,7 @@ class Monitor:
                     self.duty_request.set(pm)
             finally:
                 self._syncing_duty = False
+        self._mark_edit("open")
         self._refresh_duty_preset_highlights()
 
     def _refresh_duty_preset_highlights(self) -> None:
@@ -2308,12 +2350,99 @@ class Monitor:
             if btn.cget("state") != "disabled":
                 btn.set_variant("chip_active" if cur_pm == pm else "chip")
 
+    def _discard_edits(self) -> None:
+        self._edited_at = self._sent_at = self._mode_sent_at = None
+        self._sent_value = None
+
+    def _mark_edit(self, mode: str) -> None:
+        # Tk traces run for telemetry, too. Received values must never echo as commands.
+        buck = self.latest_buck
+        if (not self._loading_panel and self.buck_is_fresh() and buck.panel
+                and mode == buck.panel.mode and not buck.faults and self.full_window):
+            self._edited_at = monotonic()
+
+    def _panel_request(self, panel: PanelState) -> Optional[int]:
+        return self.voltage_request.get() if panel.mode == "closed" else self.requested_duty(self.duty_limits())
+
+    def _read_panel(self, previous: Optional[BuckReading], buck: Optional[BuckReading]) -> None:
+        if not buck or not buck.panel:
+            self._discard_edits()
+            self.step_coarse = False
+            return
+        panel = buck.panel
+        old = previous.panel if previous else None
+        now = monotonic()
+        if (not old or old.mode != panel.mode or previous.running != buck.running
+                or buck.faults or not self.full_window):
+            self._discard_edits()
+        if self._mode_sent_at is not None and now - self._mode_sent_at > BUCK_STALE_SECONDS:
+            self._mode_sent_at = None
+
+        # Preserve a draft while typing. Confirmations, knob changes and trips win.
+        if self._edited_at is not None:
+            requested = self._panel_request(panel)
+            # A previous slider position may be echoed after a newer edit.
+            waiting = self._sent_at is not None
+            if waiting and panel.setpoint == self._sent_value and requested != panel.setpoint:
+                self._sent_at = self._sent_value = None
+            elif (old.setpoint != panel.setpoint
+                    or (requested == panel.setpoint and (not waiting or requested == self._sent_value))
+                    or (waiting and now - self._sent_at > BUCK_STALE_SECONDS)):
+                self._edited_at = self._sent_at = None
+                self._sent_value = None
+
+        self.control_mode = panel.mode
+        self.step_coarse = panel.coarse
+        self._loading_panel = True
+        try:
+            if self._edited_at is None or panel.mode != "open":
+                if self.duty_request.get() != panel.open_pm or self.requested_duty(buck.limits) != panel.open_pm:
+                    self.duty_request.set(panel.open_pm)
+            if self._edited_at is None or panel.mode != "closed":
+                if self.voltage_request.get() != panel.closed_dv:
+                    self.voltage_request.set(panel.closed_dv)
+        finally:
+            self._loading_panel = False
+
+    def _sync_idle_preset(self) -> None:
+        # Only B/E are automatic. They never start the converter or modify a running target.
+        buck = self.latest_buck
+        if (self._edited_at is None or self._sent_at is not None or self._mode_sent_at is not None
+                or monotonic() - self._edited_at < 0.18 or not self.buck_is_fresh()
+                or not buck.panel or buck.running or buck.faults or not self.full_window
+                or self.requested_run_at is not None):
+            return
+        request = self._panel_request(buck.panel)
+        if request is None or request == buck.panel.setpoint:
+            return
+        if buck.panel.mode == "closed":
+            maximum = self.voltage_target_max(buck.limits)
+            if maximum is None or not VOLTAGE_TARGET_MIN <= request <= maximum:
+                return
+            command = "E"
+        else:
+            command = "B"
+        if self.send_buck(f"{command}{request:03d}"):
+            self._sent_at = monotonic()
+            self._sent_value = request
+
+    def toggle_step(self) -> None:
+        if self.buck_is_fresh() and self.latest_buck.panel:
+            self.send_buck("J0" if self.step_coarse else "J1")
+
     def set_control_mode(self, mode: str) -> None:
         if mode not in ("open", "closed"):
             return
         buck = self.latest_buck if self.buck_is_fresh() else None
         limits = self.duty_limits()
         if buck is not None and (not limits.dual_mode or buck.running or self.requested_run_at is not None):
+            return
+        if buck and buck.panel:
+            if mode != buck.panel.mode and self._mode_sent_at is None:
+                if self.send_buck("M1" if mode == "closed" else "M0"):
+                    self._discard_edits()
+                    self._mode_sent_at = monotonic()
+            self.update_buck_controls()
             return
         self.control_mode = mode
         self.mode_switch.set_mode(mode)
@@ -2337,7 +2466,7 @@ class Monitor:
         current = self.requested_duty(limits)
         if current is None:
             current = DUTY_MIN
-        new_pm = max(DUTY_MIN, min(limits.duty_max, current + delta_pm))
+        new_pm = max(DUTY_MIN, min(limits.duty_max, current + delta_pm * (10 if self.step_coarse else 1)))
         self.duty.set(f"{new_pm / 10:.1f}")
 
     def _pick_duty_preset(self, pm: int) -> None:
@@ -2419,6 +2548,8 @@ class Monitor:
             self.port = None
         self.last_frame_time = None
         self.latest_buck = None
+        self._discard_edits()
+        self.step_coarse = False
         self.latest_tag = ""
         self.input_voltage = None
         self.full_window = False
@@ -2454,6 +2585,9 @@ class Monitor:
                     self.last_frame_time = None
                     self._render_link_dot()
                     self._update_firmware_pill()
+                if not self.buck_is_fresh():
+                    self._discard_edits()
+                self._sync_idle_preset()
                 self.update_buck_controls()
                 now = monotonic()
                 if (
@@ -2472,15 +2606,18 @@ class Monitor:
             self.requested_run_at = None
             self.board_03.sparkline.clear()
             self.board_04.sparkline.clear()
+        previous = self.latest_buck
         self.latest_buck = frame.buck
         if frame.tag:
             self.latest_tag = frame.tag
         self.input_voltage = None
         self.full_window = frame.samples == WINDOW_SAMPLES
+        self._read_panel(previous, frame.buck)
         if self.requested_run_at is not None and (
             frame.buck is None
             or frame.buck.faults
             or (not self.full_window and not frame.buck.limits.pwm_only)
+            or (previous and previous.running and not frame.buck.running)
             or (not frame.buck.running and monotonic() - self.requested_run_at > BUCK_STALE_SECONDS)
         ):
             self.requested_run_at = None
@@ -2562,6 +2699,7 @@ class Monitor:
     def update_voltage_setpoint(self, *_trace_args: str) -> None:
         val = self.voltage_request.get()
         self.voltage_setpoint.set(f"{val / 10:.1f} V")
+        self._mark_edit("closed")
         for dv, btn in self._v_preset_buttons:
             if btn.cget("state") != "disabled":
                 btn.set_variant("chip_active" if dv == val else "chip")
@@ -2578,9 +2716,22 @@ class Monitor:
         buck = self.latest_buck if self.buck_is_fresh() else None
         limits = self.duty_limits()
         voltage_loop = self.effective_voltage_loop(buck, limits)
-        can_switch_mode = (buck is None) or (
+        can_switch_mode = self._mode_sent_at is None and (buck is None or (
             limits.dual_mode and not buck.running and self.requested_run_at is None
+        ))
+        synced = buck is not None and buck.panel is not None
+        self.duty_slider.wheel_step = (50 if self.step_coarse else 5) if synced else 1
+        self.voltage_slider.wheel_step = 10 if self.step_coarse else 1
+        step = self.voltage_slider.wheel_step if voltage_loop else self.duty_slider.wheel_step
+        unit = "V" if voltage_loop else "%"
+        self._step_btn.configure(
+            text=f"步进 {step / 10:.1f}{unit}" if synced else "步进 —",
+            state="normal" if synced else "disabled",
         )
+        draft = synced and self._edited_at is not None
+        note = (" · 待应用" if buck.running else " · 待同步") if draft else ""
+        self._d_cap.configure(text="开环占空比" + note)
+        self._v_cap.configure(text="目标输出电压" + note)
         self.mode_switch.set_mode("closed" if voltage_loop else "open")
         self.mode_switch.configure(state="normal" if can_switch_mode else "disabled")
         vin = self.input_voltage
@@ -2599,11 +2750,15 @@ class Monitor:
         self.apply_button.configure(text="✓  应用目标" if voltage_loop else "✓  应用占空比")
         mode = "Buck 电压闭环" if voltage_loop else "Buck 开环控制"
         self.mode_title.set("MCU 开环测波" if limits.pwm_only else mode)
-        self.mcu_target.set("—" if buck is None else f"{buck.target / 10:.1f}%")
+        idle_panel = buck.panel if synced and not buck.running else None
+        idle_open = idle_panel is not None and not voltage_loop
+        self.duty_label.set("开环预设占空比" if idle_open else "目标占空比")
+        target_pm = idle_panel.open_pm if idle_open else (buck.target if buck else 0)
+        self.mcu_target.set("—" if buck is None else f"{target_pm / 10:.1f}%")
         self.mcu_applied.set("—" if buck is None else f"{buck.applied / 10:.1f}%")
 
         if self._target_duty_bar is not None:
-            ratio = (buck.target / limits.duty_max) if buck is not None and limits.duty_max else 0.0
+            ratio = (target_pm / limits.duty_max) if buck is not None and limits.duty_max else 0.0
             self._target_duty_bar.set_ratio(ratio, warn=ratio >= 0.92)
         if self._applied_duty_bar is not None:
             ratio = (buck.applied / limits.duty_max) if buck is not None and limits.duty_max else 0.0
@@ -2630,7 +2785,7 @@ class Monitor:
                     "当前输入电压不足" if buck is not None and vin_ready else "等待有效输入电压"
                 )
             else:
-                if self.voltage_request.get() > max_voltage:
+                if not synced and self.voltage_request.get() > max_voltage:
                     self.voltage_request.set(max_voltage)
                 if int(self.voltage_slider.cget("to")) != max_voltage:
                     self.voltage_slider.configure(to=max_voltage)
@@ -2640,12 +2795,13 @@ class Monitor:
                     else f"当前可调 {VOLTAGE_TARGET_MIN / 10:.1f}–{max_voltage / 10:.1f} V"
                 )
                 self.voltage_range.set(available)
-            self.voltage_label.set("电压参考 / 目标")
-            self.voltage_readback.set(
-                "—"
-                if buck is None or not buck.running or not buck.closed_loop_active
-                else f"{buck.voltage_reference_mv / 1000:.2f} / {buck.voltage_target_dv / 10:.1f} V"
-            )
+            self.voltage_label.set("闭环预设电压" if idle_panel else "电压参考 / 目标")
+            if idle_panel:
+                self.voltage_readback.set(f"{idle_panel.closed_dv / 10:.1f} V")
+            elif buck and buck.running and buck.closed_loop_active:
+                self.voltage_readback.set(f"{buck.voltage_reference_mv / 1000:.2f} / {buck.voltage_target_dv / 10:.1f} V")
+            else:
+                self.voltage_readback.set("—")
         else:
             if int(self.duty_slider.cget("to")) != limits.duty_max:
                 self.duty_slider.configure(to=limits.duty_max)
@@ -2695,7 +2851,7 @@ class Monitor:
         if voltage_loop:
             can_arm = can_arm and max_voltage is not None
             can_adjust = can_adjust and max_voltage is not None
-        can_slide = (can_arm or can_adjust) and max_voltage is not None and max_voltage > VOLTAGE_TARGET_MIN
+        can_slide = (can_arm or can_adjust) and max_voltage is not None and max_voltage >= VOLTAGE_TARGET_MIN
 
         self.voltage_slider.configure(state="normal" if can_slide else "disabled")
         self._v_dec_btn.configure(state="normal" if can_slide else "disabled")
@@ -2721,6 +2877,8 @@ class Monitor:
                 variant="chip_active" if (enabled and cur_pm == pm) else "chip",
             )
 
+        if voltage_loop and max_voltage is not None and self.voltage_request.get() > max_voltage:
+            can_arm = can_adjust = False
         self.arm_button.configure(state="normal" if can_arm else "disabled")
         self.apply_button.configure(state="normal" if can_adjust else "disabled")
         self.stop_button.configure(state="normal" if self.latest_buck is not None else "disabled")
@@ -2750,12 +2908,12 @@ class Monitor:
 
     def can_request(self, *, start: bool) -> bool:
         buck = self.latest_buck
-        if not self.buck_is_fresh() or buck is None or buck.faults:
+        if not self.buck_is_fresh() or buck is None or buck.faults or self._mode_sent_at is not None:
             return False
         if start:
             return (not buck.running and self.requested_run_at is None
                     and (buck.limits.pwm_only or self.full_window))
-        return buck.running and self.requested_run_at is not None
+        return buck.running and (self.full_window if buck.panel else self.requested_run_at is not None)
 
     def send_request(self, *, start: bool) -> None:
         if not self.can_request(start=start):
@@ -2781,11 +2939,16 @@ class Monitor:
                 command = "P" if start else "U"
             else:
                 command = "A" if start else "D"
-        if self.send_buck(f"{command}{request:03d}") and start:
-            self.requested_run_at = monotonic()
+        if self.send_buck(f"{command}{request:03d}"):
+            if start:
+                self.requested_run_at = monotonic()
+            elif self.latest_buck.panel:
+                self._sent_at = monotonic()
+                self._sent_value = request
             self.update_buck_controls()
 
     def stop_buck(self) -> None:
+        self._discard_edits()
         self.requested_run_at = None
         self.send_buck("S")
         self.update_buck_controls()
