@@ -5,8 +5,23 @@ if s.Trip, record(inhibit,'cut'); end
 shared=any(s.Scheme==["bridge" "backup"]);
 if shared
     % Separate floating diode bridge. Never connected to the main DC bus.
+    vf=.85; ron=.02; drive=inhibit;
+    if isfield(s,'Pulse_us')
+        % One finite gate pulse from the rising edge of the latched fault.
+        % Only the extra resistor opens again. The main bridge stays inhibited.
+        vf=s.Diode_V; ron=s.Switch_Ohm;
+        wait=blk('simulink/Discrete/Delay','End of dump pulse',...
+            'DelayLength',num(round(s.Pulse_us*1e-6/p.dt)),...
+            'SampleTime','p.dt','InitialCondition','0');
+        link(inhibit,wait);
+        drive=blk('simulink/Math Operations/Sum','Pulse','Inputs','+-');
+        link(inhibit,drive)
+        w=get_param(wait,'PortHandles'); h=get_param(drive,'PortHandles');
+        wire(w.Outport(1),h.Inport(2))
+        record(drive,'pulseOn')
+    end
     rect=blk('spsUniversalBridgeLib/Universal Bridge','J2 dump rectifier',...
-        'Device','Diodes','Arms',num(p.n),'Ron','0.02','ForwardVoltage','0.85',...
+        'Device','Diodes','Arms',num(p.n),'Ron','0.02','ForwardVoltage',num(vf),...
         'SnubberResistance','1e6','SnubberCapacitance','inf');
     pins=get_param(rect,'PortHandles');
     for k=1:p.n
@@ -15,8 +30,8 @@ if shared
     end
     a.LConn=pins.RConn(1); b.LConn=pins.RConn(2);
     z=blk('spsIdealSwitchLib/Ideal Switch','Common switch',...
-        'Ron','0.02','Rs','1e6','Cs','inf','Measurements','off');
-    link(inhibit,z);
+        'Ron',num(ron),'Rs','1e6','Cs','inf','Measurements','off');
+    link(drive,z);
     series=blk('spsSeriesRLCBranchLib/Series RLC Branch','Pulse resistor and path',...
         'BranchType','RL','Resistance',num(s.Sink_Ohm),'Inductance',num(s.Path_uH*1e-6));
     wirepins=get_param(series,'PortHandles');

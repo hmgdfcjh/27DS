@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>27AC · 共用主动吸能与过压保护</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 "Microsoft YaHei",sans-serif;color:#142f43;background:#edf2f5}main{max-width:1220px;margin:auto;background:white;padding:0 54px 48px}header{background:#0c2d43;color:white;margin:0 -54px 22px;padding:34px 54px 31px;border-bottom:5px solid #11ac9f}h1{font-size:32px;line-height:1.35;margin:11px 0}header p{margin:4px 0;color:#daebf3}.flag{letter-spacing:2px;color:#85e3d9;font:bold 14px/1.4 Consolas,monospace}nav{display:flex;gap:22px;flex-wrap:wrap}a{color:#006d83;text-underline-offset:3px}h2{font-size:23px;border-top:1px solid #cbd9e0;padding-top:22px;margin-top:32px}h2 b{font:700 20px Consolas;color:#00867f;padding-right:12px}h3{font-size:18px;margin:18px 0 7px;color:#0c5065}p{margin:10px 0}strong{color:#065d64}.fig{width:100%;background:#f5f9fa;display:block}svg text{font:15px 'Microsoft YaHei',sans-serif;fill:#16364c}svg .s{font-size:13px}svg .t{font-weight:bold;font-size:16px}path,line{stroke:#17425d;stroke-width:2.2;fill:none}svg .hot{stroke:#bd5024}.cb{fill:white;stroke:#9bb5c2;stroke-width:1.5}svg .dr{fill:#e2f4f2;stroke:#0a8b83;stroke-width:1.5}.p{fill:#19435d}svg .dn{fill:#0b827a}.note,aside{border-left:4px solid #058a81;padding:11px 16px;background:#ecf8f7;margin:16px 0}aside{border-color:#d68a31;background:#fff6eb;color:#744317}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}td,th{padding:9px 11px;vertical-align:top;border-bottom:1px solid #dce5eb}th{background:#153f58;color:white;font-weight:500}tbody tr:nth-child(even){background:#f5f8fa}.scroll{overflow:auto}button,input{font:inherit;color:#164560;background:white;border:1px solid #aac0ca;border-radius:5px;padding:5px 13px;margin:3px 4px 3px 0}button{cursor:pointer}button.active{color:white;background:#046b68;border-color:#046b68}.read{display:grid;grid-template-columns:repeat(4,1fr);margin:13px 0;gap:10px}.read div{padding:14px;background:#edf5f7;border-bottom:2px solid #83c6c5}.val{font:700 28px/1.4 Consolas;color:#006962;display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.small,footer{font-size:13px;color:#506676}code{font:15px/1.6 Consolas,monospace;color:#15475e;overflow-wrap:anywhere}li{margin:5px 0}ol,ul{padding-left:22px}#bom td:nth-child(4){max-width:240px;overflow-wrap:anywhere}#bom td:nth-child(5){white-space:nowrap}details{margin:12px 0}summary{cursor:pointer;color:#066977}footer{border-top:1px solid #cbd9e0;margin-top:25px;padding-top:10px}@media(max-width:780px){main{padding:0 16px 24px}header{margin:0 -16px 14px;padding:24px 16px}h1{font-size:25px}.read{grid-template-columns:1fr 1fr}.two{display:block}.fig{min-width:780px}nav{gap:10px}}@media print{body,main{background:white;padding:0}header{margin:0;padding:18px}body{font-size:10pt}nav,button,input{display:none}h2,h3,tr,svg,.read{break-inside:avoid}h2,h3{break-after:avoid}th,td{font-size:9pt;padding:5px}*{print-color-adjust:exact}a{text-decoration:none}.scroll{overflow:visible}}
+</style>
+<main><header><div class="flag">27AC &nbsp; / &nbsp; PROTECTION STUDY &nbsp; · &nbsp; 2026.12.18</div><h1>单、三相共用主动吸能与过压保护</h1>
+<p>方案评审稿　｜　85 V 直流工作点　·　100 V 设计上限　·　24～48 V 交流　·　200 W　·　50 kHz</p></header>
+<nav><a href="#path">吸能回路</a><a href="#sense">检测门限</a><a href="#latch">联锁时序</a><a href="#key">模式插头</a><a href="#test">仿真复核</a><a href="#parts">器件与商城</a></nav>
+<h2 id="path"><b>01</b>交流侧直接吸能，主桥和上游同时停机</h2>
+<p>在 L1～L3 后、负载可拔接点 J2 之前引出支路。六只快恢复管把任一极性的线间过压送到一组浮置脉冲电阻。正常时 Q7 关闭，交流过压或直流母线过压使主桥锁存停机。已投入的逆变器同时触发一次短时吸能。原有电感和滤波电容保留。</p><p><strong>方案变化</strong>　上一轮仿真用 4.7 Ω，这版选两只同型号的 10 Ω 脉冲电阻并联为 5 Ω，分担单次能量并便于采购。按 85 V 母线、单相 24 V、200 W 正峰断载，同工况线间峰值从 238.30 V 降至 51.00 V。仍比正常 33.94 V 峰值高约 50%，需以负载耐受曲线决定是否接受。</p>
+<div class="scroll"><svg viewBox="0 0 1100 465" class="fig" role="img" aria-label="三相六二极管浮置桥、两只十欧并联电阻及串联吸能开关，独立于主直流母线">
+<defs><g id="di"><path d="M0 33V13 M0 -13V-33 M-14 -12H14"/><polygon points="-13,12 13,12 0,-12" fill="#17425d"/></g>
+<g id="leg"><path d="M0 83V137 M0 203V257 M0 323V369 M-58 229H0"/><use href="#di" y="170"/><use href="#di" y="290"/><circle r="4.5" cy="83" fill="#bd5024"/><circle r="4.5" cy="229" class="p"/><circle r="4.5" cy="369" class="p"/></g>
+<g id="r"><path d="M0 83V129 M0 196V231"/><rect x="-12" y="129" width="24" height="67" class="cb"/></g></defs>
+<text class="t" x="28" y="39">原板引出</text><text class="t" x="300" y="39">六管全波整流　·　阴极横线朝上</text><text class="t" x="765" y="39">共用吸能支路　·　5 Ω</text>
+<rect x="26" y="69" width="213" height="303" rx="7" class="cb"/>
+<g transform="translate(43 105)"><text class="t">JM 模式插头</text><text y="34">J2.1　AC_U　→　U′</text><text y="63">J2.2　AC_V　→　V′</text><text y="92">J2.3　AC_W　→　W′</text><path d="M0 115H177" style="stroke:#bed1da;stroke-width:1"/>
+<text class="t" y="145">线间独立后备 TVS</text><text y="174">TV1　U′ ↔ V′</text><text y="201">TV2　V′ ↔ W′</text><text y="228">TV3　W′ ↔ U′</text><text y="251" class="s">Littelfuse 5KP75CA-B</text></g>
+<path d="M351 83H931" class="hot"/><path d="M351 369H931"/><use href="#leg" x="351"/><use href="#leg" x="494"/><use href="#leg" x="637"/>
+<text x="269" y="234" class="t">U′</text><text x="413" y="234" class="t">V′</text><text x="554" y="234" class="t">W′</text>
+<text x="375" y="176">D7</text><text x="518" y="176">D9</text><text x="661" y="176">D11</text>
+<text x="375" y="296">D8</text><text x="518" y="296">D10</text><text x="661" y="296">D12</text>
+<text x="700" y="73" style="fill:#b14e22" class="t">DUMP+</text><text x="700" y="392" class="t">DUMP−</text>
+<use href="#r" x="809"/><use href="#r" x="931"/><circle cx="809" cy="83" r="4.5" fill="#bd5024"/>
+<text x="831" y="155">RD1</text><text x="831" y="178">10 Ω</text><text x="957" y="155">RD2</text><text x="957" y="178">10 Ω</text>
+<path d="M809 231H931 M931 231V264 M931 325V369"/><rect class="dr" x="872" y="264" width="177" height="61" rx="6"/><text x="944" y="284" class="s">D</text><text x="883" y="300" class="s">G</text><text x="944" y="320" class="s">S</text><text x="975" y="301" class="t">Q7</text>
+<rect x="728" y="273" width="122" height="44" rx="5" class="dr"/><path d="M850 295H872"/><text x="737" y="300" class="s">U7 隔离栅驱动</text><text x="949" y="357" class="s">IRFP4868PBF</text>
+<text x="28" y="430" class="dn t">单相只接 U、V　　·　　三相接 U、V、W　　·　　整流时三个支路输入全部断开　　·　　DUMP− 与 PV−、GND 分开</text></svg></div>
+<p class="small">功能连接图，U′、V′、W′ 为经模式插头引出的同名节点。图中省略去耦和驱动电阻。吸能桥输出不并大电容，不接主直流母线。单相下 W′ 为未接 W 的内部节点，TV2、TV3 仍有串联寄生，需验证。</p>
+<div class="two"><div><h3>开关和电阻</h3><p>Q7 漏极接 RD1、RD2 公共下端，源极接 DUMP−。两只 <a href="https://item.szlcsc.com/1459330.html">Vishay LTO100F10R00JTE3</a> 并联，标称 5 Ω，公差极限 4.75～5.25 Ω。两路等长，避免共用长引线。每条线上管的阳极接相线，下管的阴极接相线。D7～D12 选 <a href="https://item.szlcsc.com/6334177.html">YFW ES5G</a>，400 V 快恢复管。Q7 背板与漏极同电位，核实绝缘及散热。</p></div>
+<div><h3>浮置供电</h3><p>CN2 的 +12 V/PV− 单独接 <a href="https://item.szlcsc.com/2978098.html">IF1212S-1WR3</a>，输出 12F/DUMP−。要求输入 11.4～12.6 V，1 kΩ/0.5 W 预载约 12 mA。U7 用 <a href="https://www.ti.com/lit/ds/symlink/ucc5350.pdf#page=13">UCC5350SBDR</a>，OUTH、OUTL 各经 6.8 Ω、4.7 Ω 至 G。G-S 并 10 kΩ 和 15 V 齐纳，阴极接 G。输出端 100 nF 加 4.7 µF 靠近芯片，回线单独接 Q7 源极。禁借用 U4～U6 高侧电源。</p></div></div>
+<h2 id="sense"><b>02</b>线间双向比较，母线独立检测</h2>
+<p>电压检测全部位于 PV− 域。用 LM7805MP 从 CN2 产生 5P，REF3125 给出 2.500 V，OPA2320 缓冲 BL 和 BH。交流检测直接看线间差，不受整流桥二极管压降影响。三种地不得用示波器地夹或信号线短接。</p>
+<div class="note"><strong>每一相 X 均接两条独立链路，共六条。</strong><br><code>X′ → 49.9 kΩ → 49.9 kΩ → X_L → 1 kΩ → BL</code><br><code>X′ → 49.9 kΩ → 49.9 kΩ → X_H → 1 kΩ → BH</code><br>每个 X_L、X_H 对 PV− 接 22 pF C0G，按相同走线布局。每条链的等效源阻抗约 990 Ω，外加电容的时间常数约 22 ns。六条分压链的 0.1% 电阻须配对，核算共模误差、分压耐压与输入越轨。</div>
+<p>每对 XY 用一颗 <a href="https://www.ti.com/lit/ds/symlink/tlv3202.pdf#page=5">TLV3202</a>。A 路正端接 Y_H、负端接 X_L，B 路正端接 X_H、负端接 Y_L。两输出均高表示正常。任一方向超过 <code>99.8 × (BH − BL)</code> 即失去许可。单相只判断 UV，三相再加入 VW 与 WU。</p>
+<div class="scroll"><svg viewBox="0 0 1100 338" class="fig" role="img" aria-label="UV 双向差压比较、独立母线过压及硬件跳闸路径">
+<defs><g id="cmp27"><path d="M0 -35V35L73 0Z M-32 -17H0 M-32 17H0 M73 0H95"/><text x="5" y="-10" class="t">+</text><text x="5" y="23" class="t">−</text></g></defs>
+<text class="t" x="24" y="34">PV− 侧　·　UV 为例</text><text class="t" x="278" y="34">5P 逻辑</text><text class="t" x="587" y="34">隔离</text><text class="t" x="726" y="34">GND 侧　·　锁存与执行</text>
+<use href="#cmp27" x="116" y="90"/><use href="#cmp27" x="116" y="177"/><use href="#cmp27" x="116" y="271"/>
+<text x="37" y="78">V_H</text><text x="37" y="112">U_L</text><text x="37" y="165">U_H</text><text x="37" y="199">V_L</text><text x="24" y="259">2.500 V</text><text x="37" y="293">SDC</text>
+<path d="M211 90H248V118H276 M211 177H248V148H276 M211 271H465V209 M365 133H401 M529 133H566 M666 133H711 M844 133H877V85H899 M877 133V193H899 M877 193V275H899"/>
+<rect x="276" y="101" width="89" height="65" class="cb" rx="6"/><text x="302" y="127" class="t">AND</text><text x="294" y="151" class="s">UV_OK</text>
+<rect x="401" y="61" width="128" height="148" class="cb" rx="6"/><text x="416" y="86" class="t">按模式组合</text><text x="416" y="114">+ VW、WU</text><text x="416" y="143">+ DC_OK</text><text x="416" y="177" class="dn t">OV_OK</text><text x="226" y="260">DC_OK　·　母线 94.91 V</text>
+<rect x="566" y="69" width="100" height="127" class="dr" rx="6"/><text x="580" y="118" class="t">ISO6740</text><text x="580" y="146" class="s">F 失电低</text><text x="580" y="170" class="s">四路同向</text>
+<rect x="711" y="69" width="133" height="127" class="cb" rx="6"/><text x="725" y="98" class="t">许可与锁存</text><text x="725" y="127">74HC74</text><text x="725" y="151">RUN 失效</text><text x="725" y="176">等待复位</text>
+<circle cx="877" cy="133" r="4" class="p"/><circle cx="877" cy="193" r="4" class="p"/>
+<rect class="dr" x="899" y="57" width="176" height="56" rx="6"/><text x="913" y="81" class="t">主桥 DIS × 3</text><text x="913" y="101" class="s">ACT32 强制高电平</text>
+<rect class="dr" x="899" y="160" width="176" height="65" rx="6"/><text x="913" y="186" class="t">撤销上游许可</text><text x="913" y="208" class="s">由外部电路实际停源</text>
+<rect class="dr" x="899" y="246" width="176" height="58" rx="6"/><text x="913" y="270" class="t">逆变时吸能一次</text><text x="913" y="292" class="s">HC221 → U7 → Q7</text>
+<text x="260" y="308" class="s">右侧为动作关系，三路各自经逻辑门控制。故障路径不等待 MCU 中断。</text>
+</svg></div>
+<p>参考梯从 PV− 依次串接 10 kΩ、四段 1.58 kΩ、3.92 kΩ 至 2.500 V。BL 取 10 kΩ 上端。BH 在第 2、3、4 段后取样，选择输入另接 10 MΩ 至 PV−。JSEL 只插一只短路帽。</p>
+<table><thead><tr><th>交流设定</th><th>正弦峰值</th><th>BL</th><th>BH</th><th>标称触发值</th></tr></thead><tbody>
+<tr><td>24 V</td><td>33.94 V</td><td>1.2346 V</td><td>1.6247 V</td><td>38.94 V</td></tr>
+<tr><td>36 V</td><td>50.91 V</td><td>1.2347 V</td><td>1.8199 V</td><td>58.41 V</td></tr>
+<tr><td>48 V</td><td>67.88 V</td><td>1.2348 V</td><td>2.0152 V</td><td>77.88 V</td></tr></tbody></table>
+<p><strong>中间电压用 ADJ 预设。</strong>从 2.500 V 到 PV− 依次串 4.7 kΩ、多圈 VR1 10 kΩ、15 kΩ。滑臂接第四档。母线及交流源物理断开，仅以隔离辅助供电标定 BH＝BL＋1.15√2 × 设定有效值 / 99.8。断电后再切档。两个比较器监控 BH 大致在 1.58～2.05 V 内，分压上/下臂分别用 1.58/2.70 kΩ 和 2.2/10 kΩ。窗口能识别掉帽和部分开路，无法识别所有错档。当前方案不支持带载自动跟踪调压，开机前需逐项比对交流设定和跳帽，当前 JCTRL 没有隔离回读档位。</p>
+<p><strong>直流保护。</strong>DC+ 经过两只 49.9 kΩ 串联至 SDC，SDC 对 PV− 并 2.70 kΩ、100 pF。比较器正端 2.500 V、负端 SDC，门限约 94.91 V。另一路以 (32.4 kΩ＋3.92 kΩ)/10 kΩ 检查 12 V 辅助电源，正端接分压、负端接基准，约 11.58 V 以下禁启。输入需稳压，过高时另由辅助源限制。母线按 85 V 运行，95 V 附近关断，保留距 100 V 上限的裕量。此分压和门限不可用于 100 V 常态或 120 V 设计。</p><h2 id="latch"><b>03</b>硬件锁存、三臂 DIS 和 350 µs 吸能脉冲</h2>
+<div class="note"><strong>J2 线间过压或 J1 母线过压</strong>　→　隔离传送失去许可　→　异步清除 RUN　→　同时关断所有桥臂、撤销上游许可、按模式触发一次吸能。吸能结束后主桥继续锁存关断，禁止自动恢复。</div>
+<ol>
+<li><strong>跨域。</strong> <a href="https://www.ti.com/lit/ds/symlink/iso6740.pdf">ISO6740FDWR</a> 从 5P/PV− 到 CN1 的 5 V/GND，四路传送 OV_OK、VALID、INV 和 THREE，失电默认低。5P 和逻辑 5 V 用 TPS3808G50 分开监控，复位输出各经 10 kΩ 上拉。U19 用 TL431A，阳极接 DUMP−，REF 由 12F 经 32.4 kΩ/10 kΩ 分压，12F 经 1.5 kΩ 和 OC1 发光管到阴极。OC1 的集电极在逻辑侧 10 kΩ 上拉、经反相产生 F_OK。该光耦只确认浮源就绪。</li>
+<li><strong>许可。</strong> U25 第一半 D 接第二半的 /Q，CLK 接独立消抖后的 ARM 上升沿，/PRE 固定高，/CLR 接 PERMIT。第二半 D 固定高，CLK 接 /RUN，/PRE 高，/CLR 接复位有效低信号。第一半 Q 为 RUN。电源复位或手动 RESET 清除两半，故障使 RUN 下降、第二半记住跳闸。复位按钮仅限停机后使用，不能作为急停。CTRL_OK 必须外部有效，断线默认低。ARM 用 10 kΩ 上拉和 1 µF 对地，按键拉低经 74HC14 反相整形，按下产生上升沿。RESET 接逻辑域 TPS3808 的 /MR，按键拉低。</li>
+<li><strong>快速关断。</strong>把原板 CN3/4/5 与并接的 H3/4/5 第 4 脚从芯片 DIS 侧断开，分别作为 DIS_REQ_U/V/W。三路各用 10 kΩ 上拉至 5 V，外部应有 5 V 耐受开漏输出或另做电平转换。U27 用 5 V <a href="https://item.szlcsc.com/7798.html">MC74ACT32DR2G</a>，各路 DIS_REQ 与 /RUN 做或，W 再或上 /THREE。每路输出各串 220 Ω 至 <a href="https://www.ti.com/lit/ds/symlink/ucc21520.pdf#page=23">UCC21520 的 DIS</a>，保留原驱动侧 10 kΩ 上拉、15 kΩ 下拉和 1 nF。避免 MCU 与门输出直接对顶。原纯被动时间常数约 6 µs，推挽后 RC 约 0.21 µs，仍应实测实际门限、瞬态电流和 VGS。</li>
+<li><strong>限时吸能。</strong>第二半 Q 的上升沿触发 <a href="https://www.ti.com/lit/ds/symlink/cd74hc221.pdf#page=1">CD74HC221</a> 的 B，A 接低，/CLR 接 RESET_N。按手册接 49.9 kΩ 和 10 nF C0G，按 4.5 V 公式 0.7 RC 估算约 349 µs。5 V 下需按器件离散性与温度校验最短、最长脉宽。单稳输出与 INV、VALID、F_OK、RESET_N 相与送 U7 的 IN+，IN− 接逻辑地，IN+ 另设下拉。门极脉冲结束后锁存状态保留。若保护域失电或无有效模式则禁止吸能并封锁驱动。只有运行后出现的正常跳闸触发这一路。</li>
+<li><strong>上游停源。</strong>JCTRL 逻辑接口拟按 1 GND、2 CTRL_OK、3 RUN_PERMIT、4 TRIP、5 INV、6 THREE、7 OV_OK、8 VALID 分配。除 CTRL_OK 为 3.3 V 兼容 TTL 输入外，其余状态为 5 V 逻辑，外部需电平适配。RUN_PERMIT 高有效，前级接口应默认断开，另加隔离执行器。整流时即使 PWM 全关仍可能经体二极管导通，需独立切断交流源。该接口不直接驱动接触器。停源时延指实际停止供能，机械触点不能按微秒计。前级型号未定，本清单不含外部执行器和熔断器。</li>
+</ol>
+<details open><summary>门级逻辑与信号定义</summary><div class="note">
+<code>UV_OK = Auv &amp; Buv　（VW、WU 同理）<br>
+AC_OK = UV_OK &amp; (!THREE | (VW_OK &amp; WU_OK))<br>
+OV_OK = DC_OK &amp; (RECT | AC_OK)<br>
+VALID = PG_5P &amp; PG_12V &amp; (INV xor RECT) &amp; (RECT | BH_WINDOW_OK)<br>
+RESET_N = PG_5V &amp; 未按复位<br>
+PERMIT = RESET_N &amp; CTRL_OK &amp; OV_OK &amp; VALID &amp; (!INV | F_OK)<br>
+DUMP_GATE = ONE_SHOT &amp; INV &amp; VALID &amp; F_OK &amp; RESET_N</code>
+</div>逻辑域使用 CN1 的 5 V，功率域使用 5P。急停或正常停机通过撤销 CTRL_OK 进入关断路径。掉电、复位释放、输入毛刺、参考丢失及异步清零竞态需在逻辑台架逐条测试。未用门输入禁止悬空。</details>
+<h2 id="key"><b>04</b>一只模式座，四只编码插头</h2>
+<p>主电流仍从 J2 进出，JM 只串在保护支路。板端 <a href="https://item.szlcsc.com/278421.html">Molex 39281123</a>，线束端 <a href="https://item.szlcsc.com/233955.html">39012120</a> 加 <a href="https://item.szlcsc.com/513537.html">39000039</a>。1–2、3–4、5–6 分别跨接 U、V、W 至保护输入。7、9、11 接 5P，8、10、12 分别为 INV、RECT、THREE，均以 10 kΩ 下拉到 PV−。针号为设计分配，落图前按配对面核实。全部触点都在功率侧。</p>
+<div class="scroll"><table><thead><tr><th>插头</th><th>功率支路短接</th><th>模式编码短接</th><th>原板滤波</th><th>保护动作</th></tr></thead><tbody>
+<tr><td>单相逆变</td><td>1–2，3–4</td><td>7–8</td><td>仅 J3</td><td>UV、母线、吸能，禁用 W</td></tr>
+<tr><td>三相逆变</td><td>1–2，3–4，5–6</td><td>7–8，11–12</td><td>J3～J5</td><td>三对线间、母线、吸能</td></tr>
+<tr><td>单相 PFC</td><td>全断</td><td>9–10</td><td>全断</td><td>母线保护，禁用 W，禁吸能</td></tr>
+<tr><td>三相整流</td><td>全断</td><td>9–10，11–12</td><td>全断</td><td>母线保护，禁吸能</td></tr></tbody></table></div>
+<aside>仅在断电、隔离并确认放电后换插头和 J3～J5。采用短的成对回路线束，核对接触电阻、脉冲承载和实际环路电感。编码触点不能证明每根功率短线完好，也不能识别错误插入的有效模式。主控须比对 INV、THREE 与运行指令，不一致不得给 CTRL_OK。若 5 Ω 长接 48 V 有效值的单相理想电源，耗散将达约 461 W。Q7 短路或误触发需要物理切断和熔断配合。</aside>
+<h2 id="test"><b>05</b>按 5 Ω 方案重新验证</h2>
+<p>本机 MATLAB R2022a、Simulink、Simscape Electrical。原 P1 的 330 µH/相、2.2 µF/线间和 2723 µF 母线不变。除过零对照外，UV 正峰时断开 200 W 电阻负载，三相同时断开。基准模型取 85 V、检出至执行 1 µs 等效总延迟、单管 1 V 加 20 mΩ、Q7 导通 32 mΩ、支路 0.5 µH、350 µs 脉冲，封锁主桥并停源。交流电压均为线间有效值，表中测量值为瞬时量。</p>
+<div id="switches"></div><div class="read" id="metrics"></div>
+<div class="scroll"><table><thead><tr><th>模式</th><th>门限 V</th><th>线间峰值 V</th><th>峰流 A</th><th>电阻总峰值 W</th><th>电阻总能量 mJ</th><th>TVS 总能量 mJ</th></tr></thead><tbody id="records"><tr><td>单相 24 V</td><td>38.94</td><td>51.00</td><td>9.66</td><td>466.70</td><td>16.13</td><td>0.00</td></tr>
+<tr><td>单相 36 V</td><td>58.41</td><td>62.26</td><td>11.74</td><td>689.72</td><td>10.08</td><td>0.00</td></tr>
+<tr><td>单相 48 V</td><td>77.88</td><td>80.74</td><td>15.21</td><td>1156.77</td><td>10.72</td><td>0.00</td></tr>
+<tr><td>三相 24 V</td><td>38.94</td><td>40.91</td><td>7.63</td><td>291.00</td><td>5.56</td><td>0.00</td></tr>
+<tr><td>三相 36 V</td><td>58.41</td><td>59.67</td><td>11.19</td><td>625.90</td><td>7.02</td><td>0.00</td></tr>
+<tr><td>三相 48 V</td><td>77.88</td><td>78.78</td><td>14.84</td><td>1101.71</td><td>10.70</td><td>0.00</td></tr></tbody></table></div>
+<div class="note"><strong>20 组补测，另做同母线无保护对照。</strong> 1～6 号见表。单相 24/48 V 延迟改为 2 µs 时，峰值为 53.20/83.39 V。延迟 20 µs 时升至 99.49/95.84 V，后备 TVS 分别吸收 9.74/7.04 mJ。11～12 号同时取 5.25 Ω、单管 1.4 V、2 µH、门限高 1.5 V、延迟 2 µs，峰值 56.28/85.05 V。13～16 号步长由 50 ns 减至 25 ns，四组端点的峰值差均小于 0.09 V。17～18 号取 4.75 Ω、单管 0.7 V，峰流 9.94/16.08 A。<br><br><strong>过零断载靠母线保护。</strong> 仅 19～20 号额外启用独立 94.91 V 母线检测。单相 24/48 V 过零断载后，交流未越限，约 11.37/11.82 ms 后母线通道动作，假设越限后 20 µs 内完成封锁和停源，母线峰值两次均约 94.92 V。20 组在吸能脉冲关断前的支路电流均小于 0.1 A，关断后剩余观察时间内线间绝对峰值低于 2.80 V。正峰样例观察 4 ms，过零样例观察 80 ms。TVS 采用击穿端 92.1 V、斜率电阻约 0.687 Ω 的分段折线。</div>
+<p><strong>如何理解应力。</strong>两只标称等阻时每只承担总能量和瞬时电功率的一半，电阻 ±5% 错配时低阻一只可承担约 52.5%。<a href="https://www.vishay.com/docs/50051/lto100.pdf#page=4">Vishay 单脉冲图</a>针对冷态，必须结合实际功率波形、重复率和散热复核。另查 <a href="https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfp4868-datasheet-en.pdf#page=4">IRFP4868 开关安全工作区</a>、二极管浪涌与反向恢复、<a href="https://www.littelfuse.com/assetdocs/tvs-diodes-5kp-datasheet?assetguid=b1ddd6a2-fccb-4327-bea1-7d77c0793479#page=2">5KP75CA 的脉冲曲线</a>。75 V 为反向工作电压，实际钳位可能接近 100 V 或更高。</p>
+<p><strong>尚未证明 1 µs。</strong><a href="https://www.ti.com/lit/ds/symlink/tlv3202.pdf">TLV3202 的高速指标</a>按指定过驱测量。分压后 20 mV 相当于线间 2.02 V，按原模型初始 5.36 V/µs 已需约 0.38 µs。还要算共模耦合、门逻辑、隔离、单稳态、栅电荷、DIS 和上游停止供能各自的响应。快链和慢链并非严格同步。开关模型未覆盖这些器件级细节，也未覆盖非电阻负载、失锁、磁饱和、开关短路与热循环。</p>
+<h2 id="parts"><b>06</b>立创商城选型清单</h2><p>单击 C 编号查看商品页。位号、用量为方案估算，辅助件数量须在落图后按电源域和引脚核对。库存、最小包装与价格随时变化，未下单。C3715499 是散装 TVS，EDA 里用同系列 C223939 交叉核对外形，须另核实脚距和料号映射。两个线束料号不占 PCB 封装。</p>
+<input type="search" aria-label="搜索物料" id="lookup" placeholder="搜索型号、位号或 C 编号"> <span id="count" class="small"></span>
+<div class="scroll"><table id="bom"><thead><tr><th>模块</th><th>拟用位号</th><th>数量</th><th>型号与封装</th><th>立创编号</th><th>用途</th></tr></thead><tbody><tr><td>吸能</td><td>D7–D12</td><td>6</td><td>ES5G<br><span class="small">YFW(佑风微) · SMC</span></td><td><a href="https://item.szlcsc.com/6334177.html">C5444220</a></td><td>400 V 快恢复桥，三对二极管，每相各一对</td></tr>
+<tr><td>吸能</td><td>Q7</td><td>1</td><td>IRFP4868PBF<br><span class="small">Infineon(英飞凌) · TO-247AC</span></td><td><a href="https://item.szlcsc.com/408389.html">C415700</a></td><td>300 V N 沟道，源极接 DUMP−，背板为漏极</td></tr>
+<tr><td>吸能</td><td>RD1、RD2</td><td>2</td><td>LTO100F10R00JTE3<br><span class="small">VISHAY(威世) · TO-247</span></td><td><a href="https://item.szlcsc.com/1459330.html">C1369041</a></td><td>10 Ω ±5% 各一只，并联 5 Ω，100 W 标称需按散热条件降额</td></tr>
+<tr><td>吸能</td><td>TV1–TV3</td><td>3</td><td>5KP75CA-B<br><span class="small">Littelfuse · P600</span></td><td><a href="https://item.szlcsc.com/4283316.html">C3715499</a></td><td>75 V 双向 P600，UV、VW、WU；商城散装后缀，需复核轴向脚距</td></tr>
+<tr><td>驱动</td><td>U7</td><td>1</td><td>UCC5350SBDR<br><span class="small">TI(德州仪器) · SOIC-8</span></td><td><a href="https://item.szlcsc.com/3086920.html">C2878307</a></td><td>隔离单通道，SB 版，输入侧 5V/GND，输出侧 12F/DUMP−</td></tr>
+<tr><td>驱动</td><td>PS1</td><td>1</td><td>IF1212S-1WR3<br><span class="small">MORNSUN(金升阳) · SIP,19.7x6mm</span></td><td><a href="https://item.szlcsc.com/2978098.html">C2829090</a></td><td>稳压隔离 12 V 转 12 V，输入 11.4～12.6 V</td></tr>
+<tr><td>驱动</td><td>RGon</td><td>1</td><td>0805W8F680KT5E<br><span class="small">UNI-ROYAL(厚声) · 0805</span></td><td><a href="https://item.szlcsc.com/18462.html">C17774</a></td><td>6.8 Ω，OUTH 至 G</td></tr>
+<tr><td>驱动</td><td>RGoff</td><td>1</td><td>0805W8F470KT5E<br><span class="small">UNI-ROYAL(厚声) · 0805</span></td><td><a href="https://item.szlcsc.com/18363.html">C17675</a></td><td>4.7 Ω，OUTL 至 G</td></tr>
+<tr><td>驱动</td><td>RGS</td><td>1</td><td>RC0603FR-0710KL<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/99429.html">C98220</a></td><td>10 kΩ 栅源下拉</td></tr>
+<tr><td>驱动</td><td>DZ7</td><td>1</td><td>BZT52C15<br><span class="small">CJ(江苏长电/长晶) · SOD-123</span></td><td><a href="https://item.szlcsc.com/2461.html">C2104</a></td><td>15 V，K 接 G，A 接 S</td></tr>
+<tr><td>驱动</td><td>Rpre</td><td>1</td><td>1210W2F1001T5E<br><span class="small">UNI-ROYAL(厚声) · 1210</span></td><td><a href="https://item.szlcsc.com/53458.html">C52444</a></td><td>1 kΩ 0.5 W，浮源最小负载</td></tr>
+<tr><td>电源</td><td>U8</td><td>1</td><td>LM7805MP/NOPB<br><span class="small">TI(德州仪器) · SOT-223-4</span></td><td><a href="https://item.szlcsc.com/3076977.html">C2872300</a></td><td>12V/PV− 转 5P，留散热铜</td></tr>
+<tr><td>检测</td><td>U9</td><td>1</td><td>REF3125AIDBZR<br><span class="small">TI(德州仪器) · SOT-23</span></td><td><a href="https://item.szlcsc.com/34262.html">C33297</a></td><td>2.500 V 基准，5P 供电</td></tr>
+<tr><td>检测</td><td>U10</td><td>1</td><td>OPA2320AIDR<br><span class="small">TI(德州仪器) · SOIC-8</span></td><td><a href="https://item.szlcsc.com/3068079.html">C2863402</a></td><td>双运放，缓冲 BL、BH</td></tr>
+<tr><td>检测</td><td>U11–U15</td><td>5</td><td>TLV3202AIDR<br><span class="small">TI(德州仪器) · SOIC-8</span></td><td><a href="https://item.szlcsc.com/140611.html">C129325</a></td><td>六路线间、母线、BH 窗口两路、主 12 V 就绪</td></tr>
+<tr><td>检测</td><td>RA1–RA14</td><td>14</td><td>RT0805BRD0749K9L<br><span class="small">YAGEO(国巨) · 0805</span></td><td><a href="https://item.szlcsc.com/476225.html">C469661</a></td><td>49.9 kΩ 0.1%，交流六链各串两只，母线上臂两只</td></tr>
+<tr><td>检测</td><td>RB1–RB6</td><td>6</td><td>RT0603BRD071KL<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/112001.html">C110776</a></td><td>1 kΩ 0.1%，交流分压至 BL 或 BH</td></tr>
+<tr><td>检测</td><td>CA1–CA6</td><td>6</td><td>CL10C220JB8NNNC<br><span class="small">SAMSUNG(三星) · 0603</span></td><td><a href="https://item.szlcsc.com/2005.html">C1653</a></td><td>22 pF C0G，六路对 PV− 匹配</td></tr>
+<tr><td>检测</td><td>RDC、RMIN</td><td>2</td><td>RT0603BRD072K7L<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/742280.html">C705760</a></td><td>2.70 kΩ 0.1%，母线下臂及下窗口分压下臂</td></tr>
+<tr><td>检测</td><td>CDC</td><td>1</td><td>CL10C101JB8NNNC<br><span class="small">SAMSUNG(三星) · 0603</span></td><td><a href="https://item.szlcsc.com/15530.html">C14858</a></td><td>100 pF C0G，母线采样对 PV−</td></tr>
+<tr><td>检测</td><td>RT1–4、RMINH</td><td>5</td><td>RT0603BRD071K58L<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/921540.html">C861202</a></td><td>1.58 kΩ 0.1%，四段门限梯及下窗口分压上臂</td></tr>
+<tr><td>检测</td><td>RT5、R12B</td><td>2</td><td>RT0603BRD073K92L<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/775906.html">C728591</a></td><td>3.92 kΩ 0.1%，门限梯上臂和主 12 V 欠压上臂串联补偿</td></tr>
+<tr><td>检测</td><td>RT0、RMAXL、R12L、RFL</td><td>4</td><td>RT0603BRD0710KL<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/96405.html">C95204</a></td><td>10 kΩ 0.1%，门限梯下臂、上窗口及两个电源检测下臂</td></tr>
+<tr><td>检测</td><td>R12H、RFH</td><td>2</td><td>RT0603BRD0732K4L<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/921661.html">C861323</a></td><td>32.4 kΩ 0.1%，主 12 V 与浮源检测上臂，主 12 V 另串 3.92 kΩ</td></tr>
+<tr><td>检测</td><td>RMAXH</td><td>1</td><td>0603WAF2201T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/4597.html">C4190</a></td><td>2.2 kΩ，BH 上窗口分压上臂</td></tr>
+<tr><td>检测</td><td>RSEL</td><td>1</td><td>RC0603FR-0710ML<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/115850.html">C114606</a></td><td>10 MΩ，BH 选档输入对 PV− 下拉</td></tr>
+<tr><td>检测</td><td>JSEL</td><td>1</td><td>PZ254V-12-08P-A40<br><span class="small">XFCN(兴飞) · 插件,P=2.54mm</span></td><td><a href="https://item.szlcsc.com/47484125.html">C45384662</a></td><td>2×4 档位排针，24/36/48/ADJ</td></tr>
+<tr><td>检测</td><td>JPSEL</td><td>1</td><td>HC-JP254-1-65-CL-V-G1<br><span class="small">HCTL(华灿天禄) · P=2.54mm</span></td><td><a href="https://item.szlcsc.com/21754461.html">C20417888</a></td><td>仅装一个短路帽，断电选档</td></tr>
+<tr><td>检测</td><td>VR1</td><td>1</td><td>3296W-1-103<br><span class="small">BOCHEN(博晨) · 插件-3P,9.5x4.9mm</span></td><td><a href="https://item.szlcsc.com/120223.html">C118954</a></td><td>10 kΩ 多圈，仅 ADJ 使用</td></tr>
+<tr><td>检测</td><td>RVL</td><td>1</td><td>0603WAF1502T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/23536.html">C22809</a></td><td>15 kΩ，调节下限</td></tr>
+<tr><td>检测</td><td>RVH</td><td>1</td><td>0603WAF4701T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/23889.html">C23162</a></td><td>4.7 kΩ，调节上限</td></tr>
+<tr><td>检测</td><td>U16、U17</td><td>2</td><td>TPS3808G50DBVR<br><span class="small">TI(德州仪器) · SOT-23-6</span></td><td><a href="https://item.szlcsc.com/145431.html">C134123</a></td><td>分别监控 5P 和逻辑 5 V，开漏复位，CT 按手册留空</td></tr>
+<tr><td>检测</td><td>U18</td><td>1</td><td>ISO6740FDWR<br><span class="small">TI(德州仪器) · SOIC-16-300mil</span></td><td><a href="https://item.szlcsc.com/5912162.html">C5216422</a></td><td>4 路同向数字隔离，F 缺省低，5P→5V</td></tr>
+<tr><td>检测</td><td>U19</td><td>1</td><td>TL431AIDBZR<br><span class="small">TI(德州仪器) · SOT-23-3</span></td><td><a href="https://item.szlcsc.com/24632.html">C23892</a></td><td>浮源欠压检测，TL431 开环</td></tr>
+<tr><td>检测</td><td>OC1</td><td>1</td><td>EL817S1(C)(TU)<br><span class="small">EVERLIGHT(亿光) · SOP-4-2.54mm</span></td><td><a href="https://item.szlcsc.com/195204.html">C183800</a></td><td>浮源就绪光耦，慢速许可，避开交流快保护链</td></tr>
+<tr><td>检测</td><td>ROC</td><td>1</td><td>0603WAF1501T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/23570.html">C22843</a></td><td>1.5 kΩ 光耦 LED 限流</td></tr>
+<tr><td>逻辑</td><td>U20、U21</td><td>2</td><td>SN74AHC08DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/7409.html">C6937</a></td><td>功率侧比较结果与门</td></tr>
+<tr><td>逻辑</td><td>U22、U31</td><td>2</td><td>SN74AHC32DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/144290.html">C132988</a></td><td>5P、逻辑 5 V 各一片或门</td></tr>
+<tr><td>逻辑</td><td>U23</td><td>1</td><td>SN74AHC86DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/8658.html">C8175</a></td><td>功率侧模式异或校验和逻辑取反</td></tr>
+<tr><td>逻辑</td><td>U24、U29</td><td>2</td><td>SN74HC21DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/76522.html">C75398</a></td><td>双四输入与门，分属 5P 和逻辑 5 V</td></tr>
+<tr><td>逻辑</td><td>U25</td><td>1</td><td>SN74HC74DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/7234.html">C6762</a></td><td>双 D 触发器，运行许可及跳闸记忆</td></tr>
+<tr><td>逻辑</td><td>U26</td><td>1</td><td>CD74HC221M96<br><span class="small">TI(德州仪器) · SOIC-16</span></td><td><a href="https://item.szlcsc.com/145261.html">C133954</a></td><td>非再触发单稳态，脉冲约 350 µs</td></tr>
+<tr><td>逻辑</td><td>U27</td><td>1</td><td>MC74ACT32DR2G<br><span class="small">onsemi(安森美) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/7798.html">C7321</a></td><td>三路推挽 DIS 或门，第四路强制 W 停用</td></tr>
+<tr><td>逻辑</td><td>U28</td><td>1</td><td>SN74AHCT08DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/7957.html">C7480</a></td><td>5 V TTL 门限与门，控制允许与脉冲门控</td></tr>
+<tr><td>逻辑</td><td>U30</td><td>1</td><td>SN74HC14DR<br><span class="small">TI(德州仪器) · SOIC-14</span></td><td><a href="https://item.szlcsc.com/7292.html">C6820</a></td><td>按键消抖及信号整形</td></tr>
+<tr><td>逻辑</td><td>RDIS1–3</td><td>3</td><td>0603WAF2200T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/23689.html">C22962</a></td><td>220 Ω，或门输出各串一个，原 1 nF 留在驱动侧</td></tr>
+<tr><td>逻辑</td><td>Rmono</td><td>1</td><td>RT0805BRD0749K9L<br><span class="small">YAGEO(国巨) · 0805</span></td><td><a href="https://item.szlcsc.com/476225.html">C469661</a></td><td>49.9 kΩ，单稳态定时</td></tr>
+<tr><td>逻辑</td><td>Cmono</td><td>1</td><td>CSA0603C0G103J500JT<br><span class="small">HRE(芯声) · 0603</span></td><td><a href="https://item.szlcsc.com/57342378.html">C54119025</a></td><td>10 nF C0G，单稳态定时</td></tr>
+<tr><td>逻辑</td><td>SW_ARM、SW_RST</td><td>2</td><td>TS-1187A-B-A-B<br><span class="small">XKB Connection(中国星坤) · SMD-4P,5.1x5.1mm</span></td><td><a href="https://item.szlcsc.com/299976.html">C318884</a></td><td>逻辑地侧常开按键</td></tr>
+<tr><td>互锁</td><td>JM</td><td>1</td><td>39281123<br><span class="small">MOLEX · 插件,P=4.2mm</span></td><td><a href="https://item.szlcsc.com/278421.html">C293505</a></td><td>12 位防反插模式座，功率回路和编码都在功率侧，带电时禁止插拔</td></tr>
+<tr><td>互锁</td><td>JK1–4</td><td>4</td><td>39012120<br><span class="small">MOLEX · 12P 4.2 mm</span></td><td><a href="https://item.szlcsc.com/233955.html">C234185</a></td><td>每种模式独立预制一只线束胶壳</td></tr>
+<tr><td>互锁</td><td>JK 端子</td><td>22</td><td>39000039<br><span class="small">MOLEX · 18–24 AWG</span></td><td><a href="https://item.szlcsc.com/513537.html">C500875</a></td><td>压接端子，四线束分别用 6、10、2、4 只，按实际线径复核</td></tr>
+<tr><td>互锁</td><td>JCTRL</td><td>1</td><td>PZ254V-11-08P<br><span class="small">XFCN(兴飞) · 插件,P=2.54mm</span></td><td><a href="https://item.szlcsc.com/502963.html">C492407</a></td><td>1×8 逻辑接口，5 V 许可与状态</td></tr>
+<tr><td>辅助</td><td>Rpull</td><td>14</td><td>0603WAF1002T5E<br><span class="small">UNI-ROYAL(厚声) · 0603</span></td><td><a href="https://item.szlcsc.com/26547.html">C25804</a></td><td>10 kΩ 预估，含上拉、下拉和消抖，按落图复核</td></tr>
+<tr><td>辅助</td><td>Cdec</td><td>32</td><td>CC0603KRX7R9BB104<br><span class="small">YAGEO(国巨) · 0603</span></td><td><a href="https://item.szlcsc.com/15331.html">C14663</a></td><td>100 nF 去耦预估，隔离两侧分别布置</td></tr>
+<tr><td>辅助</td><td>Cbulk</td><td>10</td><td>CL21B105KAFNNNE<br><span class="small">SAMSUNG(三星) · 0805</span></td><td><a href="https://item.szlcsc.com/117606.html">C116352</a></td><td>1 µF 局部旁路、消抖预估</td></tr>
+<tr><td>辅助</td><td>CF</td><td>2</td><td>CL31B475KBHNNNE<br><span class="small">SAMSUNG(三星) · 1206</span></td><td><a href="https://item.szlcsc.com/52218.html">C51205</a></td><td>4.7 µF，浮置输出及 12 V 输入各一只，核对容性负载上限</td></tr></tbody></table></div>
+<footer>27AC · 评审稿　|　原 P1 未改动　|　未完成器件级仿真、保护原理图 DRC、PCB 和实物验证。优先确认负载允许的峰值及持续时间，再确定门限、上游停源方式和热设计。禁止直接做满功率拔载试验。</footer></main>
+<script>
+const arr=[{"label": "单相 24 V", "v": 24.0, "a": 9.66125536983067, "pk": 51.0023530473598}, {"label": "单相 36 V", "v": 36.0, "a": 11.7449552993084, "pk": 62.2597495884568}, {"label": "单相 48 V", "v": 48.0, "a": 15.2103457400752, "pk": 80.7402478708221}, {"label": "三相 24 V", "v": 24.0, "a": 7.62892035584057, "pk": 40.9053232696446}, {"label": "三相 36 V", "v": 36.0, "a": 11.1883919797801, "pk": 59.6662002477899}, {"label": "三相 48 V", "v": 48.0, "a": 14.8439289822386, "pk": 78.7839024668002}];
+const box=document.getElementById('switches'),metrics=document.getElementById('metrics');
+function show(k){const r=arr[k];[...box.children].forEach((b,i)=>b.classList.toggle('active',i===k));metrics.innerHTML=['正常峰值','断载后峰值','吸能峰流','检出至指令延迟'].map((title,i)=>'<div>'+title+'<span class="val">'+[(r.v*1.41421356).toFixed(2)+' V',r.pk.toFixed(2)+' V',r.a.toFixed(2)+' A','1 µs'][i]+'</span></div>').join('')}
+arr.forEach((r,i)=>{const b=document.createElement('button');b.innerText=r.label;b.onclick=()=>show(i);box.append(b)});show(0);
+const lookup=document.getElementById('lookup');
+function filter(){let n=0;for(let tr of document.querySelectorAll('#bom tbody tr')){tr.hidden=!tr.textContent.toLowerCase().includes(lookup.value.trim().toLowerCase());if(!tr.hidden)n++}document.getElementById('count').textContent=n+' 行选型记录'}
+lookup.oninput=filter;filter()</script></html>

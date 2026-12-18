@@ -51,7 +51,16 @@ for t=1:3
                     assert(min(power)>-1e-4,'TVS polarity')
                 case 'sink'
                     % Exclude numerical snubber leakage from the hardware estimate.
-                    power=z.^2*s.Sink_Ohm.*cut;
+                    if isfield(s,'Pulse_us')
+                        on=out.pulseOn;
+                        assert(nnz(on)==round(s.Pulse_us*1e-6/dt) && find(on,1)==k)
+                        assert(all(on(k:k+nnz(on)-1)==1))
+                        r.Open_A=abs(z(k+nnz(on)-1));
+                        r.AfterPulse_V=max(vm(k+nnz(on):end));
+                    else
+                        on=cut;
+                    end
+                    power=z.^2*s.Sink_Ohm.*on;
             end
             normal(j)=mean(power(a)); ppk(j)=max(power(q)); totals(j)=dt*1e3*sum(power(q));
             if abs(normal(j))<1e-9, normal(j)=0; end

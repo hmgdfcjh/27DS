@@ -1,0 +1,58 @@
+﻿模块,拟用位号,预估用量,制造商,制造商型号,立创编号,封装,用途与约束,立创商城商品页,核验依据
+吸能,D7–D12,6,YFW(佑风微),ES5G,C5444220,SMC,400 V 快恢复桥，三对二极管，每相各一对,https://item.szlcsc.com/6334177.html,商城及EDA库
+吸能,Q7,1,Infineon(英飞凌),IRFP4868PBF,C415700,TO-247AC,300 V N 沟道，源极接 DUMP−，背板为漏极,https://item.szlcsc.com/408389.html,商城及EDA库
+吸能,RD1、RD2,2,VISHAY(威世),LTO100F10R00JTE3,C1369041,TO-247,10 Ω ±5% 各一只，并联 5 Ω，100 W 标称需按散热条件降额,https://item.szlcsc.com/1459330.html,商城及EDA库
+吸能,TV1–TV3,3,Littelfuse,5KP75CA-B,C3715499,P600,75 V 双向 P600，UV、VW、WU；商城散装后缀，需复核轴向脚距,https://item.szlcsc.com/4283316.html,商城已核，EDA用C223939复核封装
+驱动,U7,1,TI(德州仪器),UCC5350SBDR,C2878307,SOIC-8,隔离单通道，SB 版，输入侧 5V/GND，输出侧 12F/DUMP−,https://item.szlcsc.com/3086920.html,商城及EDA库
+驱动,PS1,1,MORNSUN(金升阳),IF1212S-1WR3,C2829090,"SIP,19.7x6mm",稳压隔离 12 V 转 12 V，输入 11.4～12.6 V,https://item.szlcsc.com/2978098.html,商城及EDA库
+驱动,RGon,1,UNI-ROYAL(厚声),0805W8F680KT5E,C17774,0805,6.8 Ω，OUTH 至 G,https://item.szlcsc.com/18462.html,商城及EDA库
+驱动,RGoff,1,UNI-ROYAL(厚声),0805W8F470KT5E,C17675,0805,4.7 Ω，OUTL 至 G,https://item.szlcsc.com/18363.html,商城及EDA库
+驱动,RGS,1,YAGEO(国巨),RC0603FR-0710KL,C98220,0603,10 kΩ 栅源下拉,https://item.szlcsc.com/99429.html,商城及EDA库
+驱动,DZ7,1,CJ(江苏长电/长晶),BZT52C15,C2104,SOD-123,15 V，K 接 G，A 接 S,https://item.szlcsc.com/2461.html,商城及EDA库
+驱动,Rpre,1,UNI-ROYAL(厚声),1210W2F1001T5E,C52444,1210,1 kΩ 0.5 W，浮源最小负载,https://item.szlcsc.com/53458.html,商城及EDA库
+电源,U8,1,TI(德州仪器),LM7805MP/NOPB,C2872300,SOT-223-4,12V/PV− 转 5P，留散热铜,https://item.szlcsc.com/3076977.html,商城及EDA库
+检测,U9,1,TI(德州仪器),REF3125AIDBZR,C33297,SOT-23,2.500 V 基准，5P 供电,https://item.szlcsc.com/34262.html,商城及EDA库
+检测,U10,1,TI(德州仪器),OPA2320AIDR,C2863402,SOIC-8,双运放，缓冲 BL、BH,https://item.szlcsc.com/3068079.html,商城及EDA库
+检测,U11–U15,5,TI(德州仪器),TLV3202AIDR,C129325,SOIC-8,六路线间、母线、BH 窗口两路、主 12 V 就绪,https://item.szlcsc.com/140611.html,商城及EDA库
+检测,RA1–RA14,14,YAGEO(国巨),RT0805BRD0749K9L,C469661,0805,49.9 kΩ 0.1%，交流六链各串两只，母线上臂两只,https://item.szlcsc.com/476225.html,商城及EDA库
+检测,RB1–RB6,6,YAGEO(国巨),RT0603BRD071KL,C110776,0603,1 kΩ 0.1%，交流分压至 BL 或 BH,https://item.szlcsc.com/112001.html,商城及EDA库
+检测,CA1–CA6,6,SAMSUNG(三星),CL10C220JB8NNNC,C1653,0603,22 pF C0G，六路对 PV− 匹配,https://item.szlcsc.com/2005.html,商城及EDA库
+检测,RDC、RMIN,2,YAGEO(国巨),RT0603BRD072K7L,C705760,0603,2.70 kΩ 0.1%，母线下臂及下窗口分压下臂,https://item.szlcsc.com/742280.html,商城及EDA库
+检测,CDC,1,SAMSUNG(三星),CL10C101JB8NNNC,C14858,0603,100 pF C0G，母线采样对 PV−,https://item.szlcsc.com/15530.html,商城及EDA库
+检测,RT1–4、RMINH,5,YAGEO(国巨),RT0603BRD071K58L,C861202,0603,1.58 kΩ 0.1%，四段门限梯及下窗口分压上臂,https://item.szlcsc.com/921540.html,商城及EDA库
+检测,RT5、R12B,2,YAGEO(国巨),RT0603BRD073K92L,C728591,0603,3.92 kΩ 0.1%，门限梯上臂和主 12 V 欠压上臂串联补偿,https://item.szlcsc.com/775906.html,商城及EDA库
+检测,RT0、RMAXL、R12L、RFL,4,YAGEO(国巨),RT0603BRD0710KL,C95204,0603,10 kΩ 0.1%，门限梯下臂、上窗口及两个电源检测下臂,https://item.szlcsc.com/96405.html,商城及EDA库
+检测,R12H、RFH,2,YAGEO(国巨),RT0603BRD0732K4L,C861323,0603,32.4 kΩ 0.1%，主 12 V 与浮源检测上臂，主 12 V 另串 3.92 kΩ,https://item.szlcsc.com/921661.html,商城及EDA库
+检测,RMAXH,1,UNI-ROYAL(厚声),0603WAF2201T5E,C4190,0603,2.2 kΩ，BH 上窗口分压上臂,https://item.szlcsc.com/4597.html,商城及EDA库
+检测,RSEL,1,YAGEO(国巨),RC0603FR-0710ML,C114606,0603,10 MΩ，BH 选档输入对 PV− 下拉,https://item.szlcsc.com/115850.html,商城及EDA库
+检测,JSEL,1,XFCN(兴飞),PZ254V-12-08P-A40,C45384662,"插件,P=2.54mm",2×4 档位排针，24/36/48/ADJ,https://item.szlcsc.com/47484125.html,商城及EDA库
+检测,JPSEL,1,HCTL(华灿天禄),HC-JP254-1-65-CL-V-G1,C20417888,P=2.54mm,仅装一个短路帽，断电选档,https://item.szlcsc.com/21754461.html,商城及EDA库
+检测,VR1,1,BOCHEN(博晨),3296W-1-103,C118954,"插件-3P,9.5x4.9mm",10 kΩ 多圈，仅 ADJ 使用,https://item.szlcsc.com/120223.html,商城及EDA库
+检测,RVL,1,UNI-ROYAL(厚声),0603WAF1502T5E,C22809,0603,15 kΩ，调节下限,https://item.szlcsc.com/23536.html,商城及EDA库
+检测,RVH,1,UNI-ROYAL(厚声),0603WAF4701T5E,C23162,0603,4.7 kΩ，调节上限,https://item.szlcsc.com/23889.html,商城及EDA库
+检测,U16、U17,2,TI(德州仪器),TPS3808G50DBVR,C134123,SOT-23-6,分别监控 5P 和逻辑 5 V，开漏复位，CT 按手册留空,https://item.szlcsc.com/145431.html,商城及EDA库
+检测,U18,1,TI(德州仪器),ISO6740FDWR,C5216422,SOIC-16-300mil,4 路同向数字隔离，F 缺省低，5P→5V,https://item.szlcsc.com/5912162.html,商城及EDA库
+检测,U19,1,TI(德州仪器),TL431AIDBZR,C23892,SOT-23-3,浮源欠压检测，TL431 开环,https://item.szlcsc.com/24632.html,商城及EDA库
+检测,OC1,1,EVERLIGHT(亿光),EL817S1(C)(TU),C183800,SOP-4-2.54mm,浮源就绪光耦，慢速许可，避开交流快保护链,https://item.szlcsc.com/195204.html,商城及EDA库
+检测,ROC,1,UNI-ROYAL(厚声),0603WAF1501T5E,C22843,0603,1.5 kΩ 光耦 LED 限流,https://item.szlcsc.com/23570.html,商城及EDA库
+逻辑,U20、U21,2,TI(德州仪器),SN74AHC08DR,C6937,SOIC-14,功率侧比较结果与门,https://item.szlcsc.com/7409.html,商城及EDA库
+逻辑,U22、U31,2,TI(德州仪器),SN74AHC32DR,C132988,SOIC-14,5P、逻辑 5 V 各一片或门,https://item.szlcsc.com/144290.html,商城及EDA库
+逻辑,U23,1,TI(德州仪器),SN74AHC86DR,C8175,SOIC-14,功率侧模式异或校验和逻辑取反,https://item.szlcsc.com/8658.html,商城及EDA库
+逻辑,U24、U29,2,TI(德州仪器),SN74HC21DR,C75398,SOIC-14,双四输入与门，分属 5P 和逻辑 5 V,https://item.szlcsc.com/76522.html,商城及EDA库
+逻辑,U25,1,TI(德州仪器),SN74HC74DR,C6762,SOIC-14,双 D 触发器，运行许可及跳闸记忆,https://item.szlcsc.com/7234.html,商城及EDA库
+逻辑,U26,1,TI(德州仪器),CD74HC221M96,C133954,SOIC-16,非再触发单稳态，脉冲约 350 µs,https://item.szlcsc.com/145261.html,商城及EDA库
+逻辑,U27,1,onsemi(安森美),MC74ACT32DR2G,C7321,SOIC-14,三路推挽 DIS 或门，第四路强制 W 停用,https://item.szlcsc.com/7798.html,商城及EDA库
+逻辑,U28,1,TI(德州仪器),SN74AHCT08DR,C7480,SOIC-14,5 V TTL 门限与门，控制允许与脉冲门控,https://item.szlcsc.com/7957.html,商城及EDA库
+逻辑,U30,1,TI(德州仪器),SN74HC14DR,C6820,SOIC-14,按键消抖及信号整形,https://item.szlcsc.com/7292.html,商城及EDA库
+逻辑,RDIS1–3,3,UNI-ROYAL(厚声),0603WAF2200T5E,C22962,0603,220 Ω，或门输出各串一个，原 1 nF 留在驱动侧,https://item.szlcsc.com/23689.html,商城及EDA库
+逻辑,Rmono,1,YAGEO(国巨),RT0805BRD0749K9L,C469661,0805,49.9 kΩ，单稳态定时,https://item.szlcsc.com/476225.html,商城及EDA库
+逻辑,Cmono,1,HRE(芯声),CSA0603C0G103J500JT,C54119025,0603,10 nF C0G，单稳态定时,https://item.szlcsc.com/57342378.html,商城及EDA库
+逻辑,SW_ARM、SW_RST,2,XKB Connection(中国星坤),TS-1187A-B-A-B,C318884,"SMD-4P,5.1x5.1mm",逻辑地侧常开按键,https://item.szlcsc.com/299976.html,商城及EDA库
+互锁,JM,1,MOLEX,39281123,C293505,"插件,P=4.2mm",12 位防反插模式座，功率回路和编码都在功率侧，带电时禁止插拔,https://item.szlcsc.com/278421.html,商城及EDA库
+互锁,JK1–4,4,MOLEX,39012120,C234185,12P 4.2 mm,每种模式独立预制一只线束胶壳,https://item.szlcsc.com/233955.html,线束件
+互锁,JK 端子,22,MOLEX,39000039,C500875,18–24 AWG,压接端子，四线束分别用 6、10、2、4 只，按实际线径复核,https://item.szlcsc.com/513537.html,线束件
+互锁,JCTRL,1,XFCN(兴飞),PZ254V-11-08P,C492407,"插件,P=2.54mm",1×8 逻辑接口，5 V 许可与状态,https://item.szlcsc.com/502963.html,商城及EDA库
+辅助,Rpull,14,UNI-ROYAL(厚声),0603WAF1002T5E,C25804,0603,10 kΩ 预估，含上拉、下拉和消抖，按落图复核,https://item.szlcsc.com/26547.html,商城及EDA库
+辅助,Cdec,32,YAGEO(国巨),CC0603KRX7R9BB104,C14663,0603,100 nF 去耦预估，隔离两侧分别布置,https://item.szlcsc.com/15331.html,商城及EDA库
+辅助,Cbulk,10,SAMSUNG(三星),CL21B105KAFNNNE,C116352,0805,1 µF 局部旁路、消抖预估,https://item.szlcsc.com/117606.html,商城及EDA库
+辅助,CF,2,SAMSUNG(三星),CL31B475KBHNNNE,C51205,1206,4.7 µF，浮置输出及 12 V 输入各一只，核对容性负载上限,https://item.szlcsc.com/52218.html,商城及EDA库
