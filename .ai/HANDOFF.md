@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-18 18:40 | Codex | 27AC 仿真模块检查
+
+[检查记录](logs/2026-12-18_05_codex_27AC仿真模块检查.md) · R2022a 可启动，Simulink 可加载，物理电路库需补装 Simscape 和 Simscape Electrical。本次仅检查环境。
+
 ## 2026-12-18 13:50 | Codex | MCU-27 串口复位与 ROM 误启动修正
 
 [验收与复测](logs/2026-12-18_04_codex_MCU27串口复位与ROM误启动修正.md) · [修订图](../docs/boards/MCU-27_27电赛主控核心板/MCU27_P3_2026-12-18.pdf) · [顶层局部](../docs/boards/MCU-27_27电赛主控核心板/MCU27_P3_2026-12-18-PCB.png)
