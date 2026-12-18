@@ -1,5 +1,7 @@
 # 27AC 功率板 · 四模式开关仿真
 
+**逆变器断载专题**　[阻尼、双向钳位、主动吸能对比](DUMP.md) · [波形](results/dump.png) · [数据](results/dump.csv)。在 MATLAB 执行 `[T,waves]=runDump27ac([1:5 67 69]);` 可重跑单相对照和共用支路的两个端点。保护只在仿真副本中加入。
+
 > **先看[突发工况与保护对照](EVENTS.md)。** 下文是满载稳态结果。满载时符合纹波目标的 LC 在突然断载时会产生严重输出过压。现有 P1 和示例控制器尚未通过故障保护验证。
 
 本机 MATLAB R2022a、Simulink 10.5、Simscape 5.3、Simscape Electrical 7.7。使用 Specialized Power Systems 的离散电路和 Universal Bridge。四个模型共用控制与测量代码，可独立打开。模型对应嘉立创EDA「27AC功率板」Board1 / Schematic1 / P1 的功率主回路。

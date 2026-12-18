@@ -57,6 +57,12 @@ if mod(k+1,p.half)==0
     s(1)=0; s(2)=u(end);
 end
 idc=s(4)/p.Vdc;
+ramp=1;
+if isfield(p,'dumpRamp') && p.dumpRamp>0
+    % Only for the load-rejection study: start with discharged AC filters.
+    ramp=min(1,(k+.5)*p.T/p.dumpRamp);
+    idc=idc*ramp^2;
+end
 r=p.DCR+p.Ron;
 if p.rect
     % Ideal phase reference locked to the test source. Positive i flows to AC.
@@ -68,7 +74,7 @@ else
     % Resistive load and delta filter feed-forward, RMS trim every 10 ms.
     G=p.P/(p.n*p.Vpk^2/2)+p.n/p.Rac;
     B=p.n*w*p.Cac;
-    vref=s(5)*p.Vpk;
+    vref=s(5)*p.Vpk*ramp;
     i=vref*(G*sin(theta)+B*cos(theta));
     di=w*vref*(G*cos(theta)-B*sin(theta));
     v=vref*sin(theta)+r*i+p.L*di;

@@ -1,4 +1,4 @@
-function [r,d]=event27ac(mode,Vac,event,dt,Vset)
+function [r,d]=event27ac(mode,Vac,event,dt,Vset,study)
 % A single offline fault-injection test on a disposable copy of a P1 model.
 % Example: [r,d]=event27ac(1,24,'shed');  See runEvents27ac for the matrix.
 if nargin<4, dt=50e-9; end
@@ -8,7 +8,16 @@ p.Rdc=p.Vdc^2/p.P; p.P0=p.P+n*(p.DCR+p.Ron)*p.Irms^2+p.Vdc^2/p.Rbleed;
 % UV maximum: 90 degrees single phase, 60 degrees (phase U) three-phase.
 t0=0.08+1/(4*p.f)-(n==3)/(12*p.f);
 duration=inf; tail=.080;
+isDump=strcmp(event,'dump');
+withTrip=isDump && study.Trip;
 switch event
+    case 'dump'
+        assert(~p.rect && study.Mode==mode && study.Vac_V==Vac);
+        t0=t0+(study.Angle_deg-90)/(360*p.f);
+        tail=study.Tail_ms*1e-3;
+        if n==3, p.dumpRamp=.002; end
+        p.nominalLC=[p.L p.Cac];
+        p.L=study.L_uH*1e-6; p.Cac=study.C_uF*1e-6; p.Cdc=study.DC_uF*1e-6;
     case 'shed'
     case {'acTrip','absorb'}
         assert(~p.rect); tail=.004;
@@ -58,7 +67,7 @@ switch event
         one=block('simulink/Sources/Constant','Online','Value','1');
         supply=combine('simulink/Math Operations/Sum','Supply available',one,pulse,'Inputs','+-');
         intercept('to_Idc',supply)
-    case {'shed','zero','partial','longStep','ovp','overload','acTrip','absorb','reduced'}
+    case {'shed','zero','partial','longStep','ovp','overload','acTrip','absorb','reduced','dump'}
         if p.rect
             loads={'DC load'}; R=p.Rdc;
         elseif n==2
@@ -106,13 +115,15 @@ switch event
             link(wave,h,1);
         end
 end
-if any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}))
-    if any(strcmp(event,{'trip','ovp','acTrip','absorb'}))
+inhibit=[];
+if withTrip || any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}))
+    if withTrip || any(strcmp(event,{'trip','ovp','acTrip','absorb'}))
         if strcmp(event,'trip')
             chan={'IU','IV','IW'}; chan=chan(1:n); threshold=15; td=2e-6;
-        elseif any(strcmp(event,{'acTrip','absorb'}))
+        elseif withTrip || any(strcmp(event,{'acTrip','absorb'}))
             chan={'UV','VW','WU'}; chan=chan(1:1+2*(n==3));
             threshold=1.25*sqrt(2)*Vac; td=2e-6;
+            if withTrip, threshold=study.Threshold_V; td=study.Delay_us*1e-6; end
         else
             chan={'Vdc'}; threshold=110; td=20e-6;
         end
@@ -126,6 +137,19 @@ if any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}))
             'relop','>=','const',num(threshold)); link(val,flag,1)
         cmp=block('simulink/Signal Attributes/Data Type Conversion','Flag','OutDataTypeStr','double');
         link(flag,cmp,1)
+        if withTrip && study.BusTrip_V>0
+            % Independent DC detector. Total DC latency 20 us including the
+            % downstream latch/output delay common to both protection paths.
+            bus=block('simulink/Signal Routing/From','DC overvoltage input','GotoTag','Vdc');
+            ov=block('simulink/Logic and Bit Operations/Compare To Constant','DC threshold',...
+                'relop','>=','const',num(study.BusTrip_V)); link(bus,ov,1)
+            dcFlag=block('simulink/Signal Attributes/Data Type Conversion','DC flag','OutDataTypeStr','double');
+            link(ov,dcFlag,1)
+            dcWait=block('simulink/Discrete/Delay','DC detection delay',...
+                'DelayLength',num(round((20e-6-td)/dt)),'SampleTime','p.dt','InitialCondition','0');
+            link(dcFlag,dcWait,1)
+            cmp=combine('simulink/Math Operations/MinMax','Either fault',cmp,dcWait,'Function','max','Inputs','2');
+        end
         latch=block('simulink/Discrete/Unit Delay','Latched','SampleTime','p.dt');
         det=combine('simulink/Math Operations/MinMax','Hold trip',cmp,latch,'Function','max','Inputs','2');link(det,latch,1)
         inhibit=block('simulink/Discrete/Delay','Total latency','DelayLength',num(round(td/dt)),...
@@ -136,7 +160,9 @@ if any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}))
     one=block('simulink/Sources/Constant','Allowed','Value','1');
     allow=combine('simulink/Math Operations/Sum','Enable',one,inhibit,'Inputs','+-');
     intercept('to_Gates',allow);
-    if any(strcmp(event,{'isolate','trip','acTrip','absorb'})), intercept('to_Idc',allow); end
+    if (withTrip && study.StopDC) || any(strcmp(event,{'isolate','trip','acTrip','absorb'}))
+        intercept('to_Idc',allow)
+    end
     if strcmp(event,'absorb')
         % Hypothetical matched resistive sink, latched on, absent from P1.
         % Single across UV, or a floating delta equivalent to the original Y.
@@ -148,9 +174,11 @@ if any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}))
         end
     end
 end
+if isDump, addDump27ac(m,p,study,nr,inhibit); end
 out=sim(m); X=out.traces;
 assert(size(X,1)==nr && all(isfinite(X(:))) && mean(diff(X(:,1))==0)<.01)
 [r,d]=eventMetrics27ac(p,X,event,pre,duration,t0);
+if isDump, [r,d]=dumpMetrics27ac(study,p,out,pre,r,d); end
     function h=block(src,nm,varargin)
         h=add_block(src,[m '/' nm],varargin{:},'Position',[80 y 180 y+30]); y=y+55;
     end

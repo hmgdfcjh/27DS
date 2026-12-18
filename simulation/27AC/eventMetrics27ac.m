@@ -55,6 +55,7 @@ b=pre+1+(-round(.0001/dt):round(.0006/dt));
 d.us=single((b(:)-pre-1)*dt*1e6);
 d.fast=single([dc(b) im(b) vm(b) v(b,1) i(b,1) g(b,1:2)]);
 d.caseInfo=r;
+if strcmp(event,'dump'), return; end  % Report after reading the trip signal.
 fprintf('%s %d %gVac: bus %.3f..%.3f, line pk %.3f, I pk %.3f, off %.5f ms, end %.2f W\n',...
     event,p.mode,p.Vac,r.BusMin_V,r.BusMax_V,r.LinePk_V,r.Ipk_A,r.GatesOff_ms,r.End_W)
 end
