@@ -71,3 +71,9 @@ dist/
 .env
 .env.local
 secrets.*
+
+# MATLAB / Simulink local caches for the 27AC models
+/simulation/27AC/slprj/
+/simulation/27AC/*.slxc
+/simulation/27AC/*.slx.autosave
+/simulation/27AC/*.slx.r20*
