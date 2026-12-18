@@ -6,6 +6,7 @@
 </style>
 <main><header><div class="flag">27AC &nbsp; / &nbsp; PROTECTION STUDY &nbsp; · &nbsp; 2026.12.18</div><h1>单、三相共用主动吸能与过压保护</h1>
 <p>方案评审稿　｜　85 V 直流工作点　·　100 V 设计上限　·　24～48 V 交流　·　200 W　·　50 kHz</p></header>
+<aside style="padding:12px 16px;background:#fff3d7;color:#633810"><strong>历史评审稿</strong>　本页保留原仿真假设。2026-12-19 已在 P2 更新 J7 模式编码、J8 与 J10 档位和 J9 接口。请按<a href="P2.md">当前接线与选档表</a>核对，勿按本页旧图制作线束。逆变输入改用 J6。</aside>
 <nav><a href="#path">吸能回路</a><a href="#sense">检测门限</a><a href="#latch">联锁时序</a><a href="#key">模式插头</a><a href="#test">仿真复核</a><a href="#parts">器件与商城</a></nav>
 <h2 id="path"><b>01</b>交流侧直接吸能，主桥和上游同时停机</h2>
 <p>在 L1～L3 后、负载可拔接点 J2 之前引出支路。六只快恢复管把任一极性的线间过压送到一组浮置脉冲电阻。正常时 Q7 关闭，交流过压或直流母线过压使主桥锁存停机。已投入的逆变器同时触发一次短时吸能。原有电感和滤波电容保留。</p><p><strong>方案变化</strong>　上一轮仿真用 4.7 Ω，这版选两只同型号的 10 Ω 脉冲电阻并联为 5 Ω，分担单次能量并便于采购。按 85 V 母线、单相 24 V、200 W 正峰断载，同工况线间峰值从 238.30 V 降至 51.00 V。仍比正常 33.94 V 峰值高约 50%，需以负载耐受曲线决定是否接受。</p>

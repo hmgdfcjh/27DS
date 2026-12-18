@@ -9,6 +9,7 @@ main{margin:auto;max-width:1180px;background:white;padding:0 44px 48px}header{ba
 @media print{body,main{background:white;font-size:10pt;padding:0}header{margin:0}nav,button{display:none}thead{display:table-header-group}tr,h2,.cards{break-inside:avoid}th,td{font-size:8pt;padding:4px}*{print-color-adjust:exact}}
 </style></head><body><main>
 <header><b>27AC &nbsp; / &nbsp; 2026.12.18 &nbsp; / &nbsp; 评审补充</b><h1>低压工作范围与上游电子关断</h1><p>200 W 整板　·　直流母线上限 100 V　·　50 kHz PWM　·　50 Hz 基波　·　64 组开关仿真</p></header>
+<aside style="padding:12px 16px;background:#fff3d7;color:#633810"><strong>历史评审稿</strong>　本页保留原仿真假设。2026-12-19 已在 P2 更新 J7 模式编码、J8 与 J10 档位和 J9 接口。请按<a href="P2.md">当前接线与选档表</a>核对，勿按本页旧图制作线束。逆变输入改用 J6。</aside>
 <nav><a href="#calc">工作点估算</a><a href="#limits">满功率下限</a><a href="#protect">保护与采样</a><a href="#fuse">电子保险丝</a><a href="#runs">仿真记录</a></nav>
 <p><strong>建议满功率维持 85 V 直流、24～48 V 交流。</strong>若要覆盖低压，优先验证 85 V 直流与 12 V 交流之间的 50 W 双向变换。若两端同时降低，单相可用功率首先受到母线纹波限制。6 V 交流与 12 V 直流之间的 4 W 是本轮最低电压仿真点，尚无法当作实物保证值。</p>
 <h2 id="calc">01　工作点估算</h2>
