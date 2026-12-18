@@ -11,7 +11,10 @@ def read_net():
         rows = list(csv.DictReader(f))
     pins = {r["Reference"]: {j: r[f"pin{j}"] for j in range(1, 18) if r[f"pin{j}"]}
             for r in rows}
-    assert len(rows) == len(pins) == 224 and sum(map(len, pins.values())) == 808
+    assert len(rows) == len(pins) == 245 and sum(map(len, pins.values())) == 880
+    caps = {r["Reference"]: r["Value"] for r in rows}
+    for i in (*range(420, 427), 457, 458, 459):
+        assert caps[f"C{i}"] == "100pF"
     resistors = {}
     for row in rows:
         if row["Reference"].startswith("R"):
@@ -64,23 +67,36 @@ def check_interfaces(p):
         "U7": "+5V DUMP GND GND 12F DR_ON DR_OFF DK-",
         "U25": "PERMIT NO_TRIP ARM +5V REQ N_REQ GND NO_TRIP TRIP +5V N_REQ +5V RST_N +5V",
         "U26": "NO_SEEN TRIP RST_N NC NC NC NC GND GND GND GND NC SHOT T_CX T_RC +5V",
-        "U36": "FIRE_EN +5V RUN +5V NC NO_SEEN GND NC NC +5V GND GND RST_N +5V",
+        "U36": "RST_N INV RUN +5V SEEN_INV NO_SEEN GND NC NC +5V GND GND RST_N +5V",
         "U40": "VIN_F VIN_F VF NC EF_OFF VF EF_IN OV_IN NC NC TG_F TG_UP TS_F BST_F SNS_N VIN_F PV-",
-        "R400": "VIN_F SEN_L", "R405": "SEN_L SNS_N", "D15": "VF NC BST_F",
+        "R400": "VIN_F SEN_L", "R405": "SEN_L FLT_N", "R525": "FLT_N SNS_N", "D15": "VF NC BST_F",
         "Q8": "G8 SEN_L TS_F", "Q9": "G9 DC+ TS_F", "Q7": "GDUMP RD_LOW DK-",
         "R411": "DK+ RD_LOW", "R412": "DK+ RD_LOW",
         "U14": "DC_OK SDC DREF PV- S12 VREF AUX_OK 5P",
-        "U32": "RAW_OK OV_IN RAW_REF PV- SDC RD_REF BUS_OK 5P",
-        "U38": "DC_SEL RDMIN DREF PV- OV_IN IN_MIN RAW_UP 5P",
+        "U32": "RAW_OK SRAW RAW_REF PV- SDC RD_REF BUS_OK 5P",
+        "C426": "SDC PV-", "C457": "SRAW PV-",
+        "C458": "SA_L SB_H", "C459": "SA_H SB_L",
+        "U41": "LO_OK SB_L SA_H PV- SB_H SA_L HI_OK 5P",
+        "R522": "VIN_F J6_M", "R523": "J6_M SRAW", "R524": "SRAW PV-",
+        "R401": "VIN_F OV1", "R402": "OV1 OV2", "R403": "OV2 OV_IN", "R404": "OV_IN PV-",
+        "R461": "DC+ DC_M", "R462": "DC_M SDC", "R463": "SDC PV-",
+        "R526": "SRAW SA_L", "R527": "SA_L PV-", "R528": "SRAW SA_H", "R529": "SA_H VREF",
+        "R530": "SDC SB_L", "R531": "SB_L PV-", "R532": "SDC SB_H", "R533": "SB_H VREF",
+        "U38": "DC_SEL RDMIN DREF PV- SRAW DVM RAW_UP 5P",
     }
     for i, (x, y) in enumerate(("UV", "VW", "WU")):
         expected[f"D{7+2*i}"] = f"DK+ D{x}"
         expected[f"D{8+2*i}"] = f"D{x} DK-"
         expected[f"TV{i+1}"] = f"D{x} D{y}"
         expected[f"R{489+i}"] = f"KD_{x} DIS_{x}"
+        expected[f"C{420+2*i}"] = f"{x}_L {y}_H"
+        expected[f"C{421+2*i}"] = f"{x}_H {y}_L"
         expected[f"U{11+i}"] = f"{x}{y}A {x}_L {y}_H PV- {x}_H {y}_L {x}{y}B 5P"
+    for j, x in enumerate("UVW"):
+        assert p[f"R{430+j*6}"][1] == p[f"R{433+j*6}"][1] == "AC_"+x
     for ref, order in expected.items():
         assert p[ref] == dict(enumerate(order.split(), 1)), ref
+    assert {k for k, pins in p.items() if "OV_IN" in pins.values()} == {"R403", "R404", "U40"}
 
 
 def check_ranges(p, r):
@@ -97,12 +113,22 @@ def check_ranges(p, r):
         assert v["WIN_L"] < v["HSEL"] < v["WIN_H"]
         assert 1.14 < peak / rms / 2**.5 < 1.16
         print(f"J8   {rms:2} Vrms  {peak:6.2f} Vpk")
-    src = sum(r[i] for i in range(401, 405)) / r[404]
     bus = (r[461] + r[462] + r[463]) / r[463]
+    assert [r[i] for i in (461, 462, 463)] == [49900, 49900, 2700]
+    assert abs(r[405] + r[525] - 102.2) < .001
+    ovlo = 1.21 * (1 + sum(r[i] for i in (401, 402, 403)) / r[404])
+    assert 93 < ovlo < 94
+    assert [r[i] for i in (461, 462, 463)] == [r[i] for i in (522, 523, 524)]
+    assert all(r[i] == 100000 and r[i+1] == 10000000 for i in range(526, 534, 2))
+    # Each measurement node also sees two 10.1 MOhm loads, one to each rail.
+    rt = (r[461] + r[462]) / bus
+    def external(x):
+        return bus * (x + rt * (2*x - 2.5) / (r[526] + r[527]))
+    print(f"Gross mismatch trip {external(.025) - external(0):.3f} V")
     for j, volts in enumerate((12, 24, 36, 48, 60, 72, 85)):
         v = divider(p, r, dc, "J10", 2*j+1)
-        lo, hi = src*v["IN_MIN"], src*v["RAW_REF"]
-        low, high = bus*v["RD_REF"], bus*v["DREF"]
+        lo, hi = external(v["DVM"]), external(v["RAW_REF"])
+        low, high = external(v["RD_REF"]), external(v["DREF"])
         assert v["RDMIN"] < v["DREF"]
         assert lo < volts < hi < high < 100 and low < volts
         print(f"J10  {volts:2} V     J6 {lo:5.2f}..{hi:5.2f} V   J1 {low:5.2f}..{high:5.2f} V")
@@ -119,7 +145,7 @@ def logic(p):
                 gates.append((wires[output], truth, [wires[i] for i in inputs]))
 
     quad = [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]
-    for chip in (20, 21, 28):
+    for chip in (20, 21, 28, 43):
         add(chip, all, quad)
     for chip in (22, 27, 31):
         add(chip, any, quad)
@@ -127,17 +153,17 @@ def logic(p):
         add(chip, lambda x: x[0] != x[1], quad)
     for chip in (24, 29, 34, 39):
         add(chip, all, [(1, 2, 4, 5, 6), (9, 10, 12, 13, 8)])
-    for chip in (30, 37):
+    for chip in (30, 37, 42):
         add(chip, lambda x: not x[0], [(1, 2), (3, 4), (5, 6), (9, 8), (11, 10), (13, 12)])
     add(18, all, [(3, 14), (4, 13), (5, 12), (6, 11)])
     add(35, all, [(3, 6), (7, 2)])
     good = ("UVA UVB VWA VWB WUA WUB DC_SEL PG_5P WIN_LO WIN_HI "
-            "AUX_OK DC_OK BUS_OK RAW_OK RAW_UP PRE_OK CTRL_OK RST_N").split()
+            "AUX_OK DC_OK BUS_OK RAW_OK RAW_UP LO_OK HI_OK PRE_OK CTRL_OK RST_N").split()
     normal = dict.fromkeys(good + ["+5V", "5P", "T_WAIT", "REQ"], 1)
     normal.update(dict.fromkeys(["GND", "PV-", "F_BAD", "EF_OFF", "ARM_N", "SHOT",
                                  "REQ_U", "REQ_V", "REQ_W"], 0))
     order, pending = [], gates.copy()
-    known = set(normal) | {"MD_I", "MD_B", "MD_3"}
+    known = set(normal) | {"MD_I", "MD_B", "MD_3", "SEEN_INV"}
     while pending:
         gate = next(g for g in pending if set(g[2]) <= known)
         assert gate[0] not in known
@@ -147,6 +173,7 @@ def logic(p):
 
     def evaluate(code, **changes):
         v = dict(normal, **changes)
+        v["SEEN_INV"] = changes.get("SEEN_INV",code[0]) and v["RST_N"]
         v.update(zip(("MD_I", "MD_B", "MD_3"), code))
         for out, fn, nets in order:
             v[out] = fn([v[n] for n in nets])
@@ -163,11 +190,13 @@ def logic(p):
                 changes[fault] = 1 - normal[fault]
             v = evaluate(mode, **changes)
             block = {"PG_5P", "AUX_OK", "DC_OK", "DC_SEL", "CTRL_OK", "RST_N"}
+            block.update("PRE_OK WIN_LO WIN_HI UVA UVB".split())
+            if three:
+                block.update("VWA VWB WUA WUB".split())
             if inv:
-                block.update("PRE_OK RAW_UP RAW_OK BUS_OK WIN_LO WIN_HI UVA UVB EF_OFF F_BAD".split())
-                if three:
-                    block.update("VWA VWB WUA WUB".split())
-            run = valid and fault not in block
+                block.update("RAW_UP RAW_OK LO_OK HI_OK BUS_OK EF_OFF F_BAD".split())
+            phases = not (requests[0] or requests[1] or (three and requests[2]))
+            run = valid and phases and fault not in block
             assert v["RUN_BUF"] == v["RUN"] == run, (mode, fault)
             for i, leg in enumerate("UVW"):
                 assert v["KD_"+leg] == (not run or requests[i] or (i == 2 and not three))
@@ -180,6 +209,12 @@ def logic(p):
             assert evaluate(mode, REQ=0, SHOT=1, F_BAD=1)["DUMP"] == 0
             assert evaluate(mode, REQ=0, SHOT=1, RST_N=0)["DUMP"] == 0
             assert evaluate(mode)["EF_IN"] == inv
+            assert not evaluate(mode, REQ=0, SEEN_INV=0, SHOT=1)["DUMP"]
+            # An inverter that has already run must not discard a pending
+            # pulse merely because the power-side permissive dropped.
+            for lost in ("PG_5P", "AUX_OK", "DC_SEL", "WIN_LO"):
+                assert evaluate(mode, REQ=0, SHOT=1, **{lost:0})["DUMP"] == inv
+            assert evaluate((0,0,0), SEEN_INV=inv, REQ=0, SHOT=1, PG_5P=0)["DUMP"] == inv
     print(f"{cases} mode / fault / phase cases passed. Static gates only.")
 
 

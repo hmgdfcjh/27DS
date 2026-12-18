@@ -126,6 +126,12 @@ if withTrip || any(strcmp(event,{'off','isolate','trip','ovp','acTrip','absorb'}
             if withTrip, threshold=study.Threshold_V; td=study.Delay_us*1e-6; end
         else
             chan={'Vdc'}; threshold=110; td=20e-6;
+            % Optional P2 rectifier test. Keep legacy event reports reproducible.
+            if nargin>=6 && ~isempty(study) && strcmp(event,'ovp')
+                threshold=study.BusTrip_V; td=study.BusDelay_us*1e-6;
+                assert(isscalar(threshold) && isfinite(threshold) && threshold>Vset)
+                assert(isscalar(td) && isfinite(td) && td>=dt)
+            end
         end
         for j=1:numel(chan)
             input=block('simulink/Signal Routing/From',['Sense' chan{j}],'GotoTag',chan{j});

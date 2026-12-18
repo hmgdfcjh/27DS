@@ -1,5 +1,7 @@
 # 27AC 功率板 · 四模式开关仿真
 
+**2026-12-19 三轮审图**　[Gemini 4 Carbon High 反馈、处理及复验](REVIEW.md) · [32 组逆变](results/review.csv) · [8 组整流](results/review_rect.csv) · [2 组滤波备选](results/review_alt.csv)。P2 R3 采用跨输入差分滤波、逆变压差窗与四模式联锁。6 V 交流仅按 12 V 母线、4 W 降额验证。模型中的动作时延和吸能脉宽待实测。
+
 **当前原理图**　[27AC P2 接线、选档与验收](P2.md) · [板上物料](p2_bom.csv) · [P2 引脚表](results/p2_net.csv)。逆变从 J6 输入。J1 直接连母线。P2 已保存，J7 模式码及 J9 接口以当前图纸为准。以下历史仿真未覆盖实际电子开关和保护时序。
 
 **低压范围与上游保护**　[交互计算与选型](LOW_VOLTAGE.html) · [64 组数据](results/lowVoltage.csv)。用 `T=checkLowVoltage27ac([13 14 29 30 57:64]);` 复核低压母线环及降容。用 `T=checkLowVoltage27ac;` 重算全部，返回表格，不覆盖已有数据。脚本加载未打开的本地 SLX，设置临时工作区，仿真后关闭。1～4 号模式为单相逆变、三相逆变、单相 PFC、三相整流。电压均为 J2 线有效值和 J1 母线设定值。
