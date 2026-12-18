@@ -48,6 +48,8 @@ vbus=max(u(1),0.6*p.Vdc);
 s(1)=s(1)+vbus;
 if mod(k+1,p.half)==0
     e=p.Vdc-s(1)/p.half;
+    % The low-voltage study only: scale the power PI with nominal DC voltage.
+    if isfield(p,'busGainScale'), e=e*p.busGainScale; end
     s(3)=clamp(s(3)+110*(p.half*p.T)*e,-60,60);
     s(4)=clamp(p.P0+10*e+s(3),0,1.45*p.P);
     if ~p.rect

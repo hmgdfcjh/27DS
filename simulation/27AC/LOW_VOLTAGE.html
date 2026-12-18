@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>27AC · 低压工作范围与输入保护</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18334a;background:#edf3f6;font:16px/1.72 "Microsoft YaHei",sans-serif}
+main{margin:auto;max-width:1180px;background:white;padding:0 44px 48px}header{background:#113448;color:white;padding:32px 44px 28px;margin:0 -44px;border-bottom:5px solid #119987}h1{font-size:31px;margin:4px 0}header p{color:#cde2ee;margin:0}header b{color:#82e2d1;font:600 14px Consolas;letter-spacing:2px}a{color:#056c79;text-underline-offset:4px}nav{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0}h2{margin-top:30px;font-size:22px;border-top:1px solid #d0dbe2;padding-top:20px}h3{font-size:17px;color:#114d61}strong{color:#006a67}aside,.note{background:#fff6e8;padding:13px 18px;border-left:4px solid #d79034;margin:15px 0}.note{background:#edf8f7;border-color:#118c7c}
+.opts,.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}label,.small,footer{font-size:14px;color:#486576}select,input,button{background:white;padding:8px 10px;border:1px solid #9fb9c7;font:inherit;color:#14334c;border-radius:4px}input,.opts select{display:block;width:100%;font-size:17px;margin:3px 0 12px}button{cursor:pointer;font-size:14px;margin:0 5px 10px 0}button:hover{border-color:#008777;background:#edf8fa}.cards div{background:#edf5f8;padding:12px;border-bottom:2px solid #a2cdd1;font-size:14px}.cards b{display:block;font:bold 26px/1.4 Consolas;color:#016762}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #d8e2e7}th{background:#16435b;color:white;white-space:nowrap}tr:nth-child(even){background:#f4f8fa}#data td{white-space:nowrap}code,pre{font:15px/1.7 Consolas,monospace;overflow-wrap:anywhere;color:#184760}pre{background:#f2f7fa;padding:14px;white-space:pre-wrap}footer{margin-top:25px;border-top:1px solid #ccc;padding-top:14px}
+@media(max-width:760px){main{padding:0 16px 25px}header{margin:0 -16px;padding:22px 16px}h1{font-size:23px}.opts,.cards{grid-template-columns:1fr 1fr}.cards b{font-size:21px}nav{gap:10px}}
+@media print{body,main{background:white;font-size:10pt;padding:0}header{margin:0}nav,button{display:none}thead{display:table-header-group}tr,h2,.cards{break-inside:avoid}th,td{font-size:8pt;padding:4px}*{print-color-adjust:exact}}
+</style></head><body><main>
+<header><b>27AC &nbsp; / &nbsp; 2026.12.18 &nbsp; / &nbsp; 评审补充</b><h1>低压工作范围与上游电子关断</h1><p>200 W 整板　·　直流母线上限 100 V　·　50 kHz PWM　·　50 Hz 基波　·　64 组开关仿真</p></header>
+<nav><a href="#calc">工作点估算</a><a href="#limits">满功率下限</a><a href="#protect">保护与采样</a><a href="#fuse">电子保险丝</a><a href="#runs">仿真记录</a></nav>
+<p><strong>建议满功率维持 85 V 直流、24～48 V 交流。</strong>若要覆盖低压，优先验证 85 V 直流与 12 V 交流之间的 50 W 双向变换。若两端同时降低，单相可用功率首先受到母线纹波限制。6 V 交流与 12 V 直流之间的 4 W 是本轮最低电压仿真点，尚无法当作实物保证值。</p>
+<h2 id="calc">01　工作点估算</h2>
+<div class="opts"><label>模式<select id="mode"><option value="1">单相逆变</option><option value="2">三相逆变</option><option value="3">单相 PFC</option><option value="4">三相有源整流</option></select></label>
+<label>交流线间有效值 / V<input id="ac" type="number" min="1" max="48" step="any" value="24"></label>
+<label>直流母线设定 / V<input id="dc" type="number" min="5" max="100" step="any" value="85"></label>
+<label>目标输出功率 / W<input id="power" type="number" min="1" max="200" step="any" value="200"></label></div>
+<div id="presets"></div>
+<div class="cards"><div>交流峰流预算¹<b id="apk"></b></div><div>所需母线设定²<b id="mod"></b></div><div>再计单相纹波目标<b id="both"></b></div><div>电流、纹波功率上限³<b id="watts"></b></div></div>
+<div id="result" class="note" aria-live="polite"></div>
+<div class="small">¹ 预算含 0.5 A 半纹波。² 按基波、串联压降、单相母线谷值和 0.90 调制度估算。³ 按 14 A 磁件核查点、12 A 热额定目标、200 W 设计上限和 5% 纹波估算。若母线调制余量不足，显示的功率上限不可直接采用。实际能力还取决于电源、保护、散热和采样。输入框计算不运行 Simulink。</div>
+<h2 id="limits">02　200 W 时最低需要多高的电压</h2>
+<p>逆变时直流为输入，交流为输出。整流时相反。单相为 U–V，三相为平衡三线制线间有效值。两种整流均采用升压型有源桥，母线波谷需要高于交流线间峰值。例子中 24 V 交流的峰值约 33.94 V，不能直接稳压整流至 12 V。需要后级降压时另配 DC/DC。<a href="https://imperix.com/doc/implementation/active-front-end">AFE 电压条件</a></p>
+<div class="scroll"><table><thead><tr><th>交流有效值</th><th>理想峰值</th><th>单相母线估算²</th><th>三相母线估算²</th><th>实跑母线</th><th>单相纹波，逆变 / PFC</th></tr></thead><tbody>
+<tr><td>24 V</td><td>33.94 V</td><td>43.12 V</td><td>38.39 V</td><td>44 V</td><td>12.51% / 12.09%</td></tr>
+<tr><td>36 V</td><td>50.91 V</td><td>60.26 V</td><td>57.01 V</td><td>62 V</td><td>6.17% / 6.10%</td></tr>
+<tr><td>48 V</td><td>67.88 V</td><td>78.21 V</td><td>75.75 V</td><td>80 V</td><td>3.69% / 3.67%</td></tr>
+</tbody></table></div>
+<p>以上单相估算只留出正常调制所需的谷值。若沿用 5% 母线峰峰纹波目标，按 90% 效率、0.99 功率因数的保守功率摆幅与电解 −20% 容差估算，200 W 三个交流档的单相母线都需约 <strong>81.04 V</strong>。这是条件估算，硬直流源的端口电流和母线纹波会不同。三相平衡运行没有同等的二倍频摆幅。36 V 母线配 24 V 交流时，单相逆变在最后 2,000 个载波周期中有 249 个到达占空边界，三相逆变有 106 个。单相 PFC 母线最低 32.67 V，低于 33.94 V，不能把平均功率接近目标视为足够裕量。</p>
+<div class="scroll"><table><thead><tr><th>模式</th><th>按电流推算的交流低边</th><th>85 V 母线补测点</th><th>峰流</th><th>12 V 交流、200 W 时峰流</th></tr></thead><tbody id="bounds"></tbody></table></div>
+<p>单相 22 V 的名义仿真仍能传功，但 PFC 缺少效率和磁件偏差余量。三相 14 V 值得作为试验档，前提是修改保护范围和验证电流测量。12 V 单相 200 W 已远超电感核查范围，电路仿真未包含磁饱和，数值只说明应力风险。</p>
+<details><summary>展开计算假设和公式</summary>
+<p>k 单相为 1，三相为 √3。I限取 min(12, (14−0.5)/√2)＝9.55 A。电流估算按阻性逆变 I=P/(kU)，整流 I=P/(0.90×0.99×kU)。为给正反向留相同压降预算，母线计算都用后者。14 A 是要求热态增量感量至少 270 µH 的偏置核查点，未测得饱和电流。1 A 峰峰纹波是先前分配值，实际热设计和动态限流另核。</p>
+<pre>ω = 2π × 50 rad/s     C = 4 × 680 µF × 0.8
+S = P / (0.90 × 0.99)     I预算 = S / (kU)
+b = 2（单相）或 √3（三相）
+V谷要求 ≈ √2 × hypot(U + b × 0.044 × I预算, b × ω × 330 µH × I预算) / 0.90
+单相 V设定 ≈ √(V谷要求² + S/(ωC))     平衡三相 V设定 ≈ V谷要求
+单相 V纹波要求 ≈ √(S/(ωC × 0.05))</pre>
+<p>前两项串联阻抗按每臂 MOSFET 24 mΩ、电感 DCR 20 mΩ、330 µH。用正弦同相电流估计逆变压降，整流用同一包络作预留。C 计算忽略旁路电容，估计单相二倍频功率由电容承担，母线设定近似取电压平方平均值的平方根。未计 ESR、线损、负载无功、纹波相位与控制动态。实际仿真按标称 2723 µF 或降容 2179 µF，无人为 90% 效率设置。<a href="https://www.ti.com/document-viewer/lit/html/SSZTB75/GUID-ADA32BBC-4B2E-4FD2-8A24-7A29C9FFDEDA">TI 母线电容纹波分析</a></p></details><h2 id="protect">03　低压运行前需改哪些地方</h2>
+<p><strong>辅助供电要独立。</strong> P1 的 CN1 为 5 V 逻辑，CN2 为 12 V 栅极驱动，高侧由三颗 B1212S-1WR3 独立供电。<a href="https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfb4227-datasheet-en.pdf">IRFB4227</a> 的低导通电阻条件是栅源 10 V。主母线降低时仍维持驱动电压。拟议 P2 的 12 V 监控约 11.58 V 下禁止启动，<a href="https://item.szlcsc.com/2978098.html">IF1212S-1WR3</a> 需要 11.4～12.6 V，建议 12 V ±2%。项目中 PSU-27 V2.2 设计输入为隔离 24～50 VAC 或 30～60 VDC，不能直接依赖 6 VAC、12 VDC 或 85 VDC 给它供电。</p>
+<p><strong>低压要同步降低交流保护门限。</strong> <a href="PROTECTION.html#sense">P2 评审稿</a>固定最低档 24 V，ADJ 的 BH 窗口下限约 1.577 V，BL 约 1.235 V，以 1.15 倍正常峰值配置时下限约 21 V，边缘无公差余量。6 / 12 / 14 V 档的线间触发目标分别约 9.76 / 19.52 / 22.77 V，BH 约 1.333 / 1.431 / 1.463 V。建议加低压量程和档位联锁，复核偏移、失效检测及低压断载。P2 的 5 Ω 是原高压档吸能预案，未覆盖新增低压档断载。整流模式继续物理断开该支路。</p>
+<p><strong>采样必须匹配。</strong>若沿用 SMP-27AD 现有 25 mΩ 采样支路，<a href="https://www.ti.com/lit/ds/symlink/amc1301.pdf">AMC1301</a> ±250 mV 对应 ±10 A 线性峰值，无法覆盖单相 24 V 的 12 A 级峰流。双极交流电压还需核实 <a href="https://www.ti.com/lit/ds/symlink/amc1311.pdf">AMC1311</a> 前端偏置与负半波量程。仿真使用理想测量，实物须评估分辨率、过零噪声、隔离和硬件过流。</p>
+<h2 id="fuse">04　直流源侧电子保险丝候选</h2>
+<pre>逆变供电正端 → 直流熔断器 → 3 mΩ 四线取样 → Q8（D–S）─（S–D）Q9 → J1 DC+
+                                          共源点接 TS
+源侧电压 → OVLO     板侧 DC+ → 独立 94.91 V 比较器 → 故障锁存 → 撤销 INP、DIS 关桥</pre>
+<div class="scroll"><table><thead><tr><th>候选器件</th><th>数量</th><th>设计值及限制</th></tr></thead><tbody>
+<tr><td><a href="https://item.szlcsc.com/720799.html">LTC7000IMSE#TRPBF · C690081</a></td><td>1</td><td>完整型号带 OVLO，3.5～135 V 工作，150 V 是绝对最大值。用内部 LDO，不能把外部 12 V 硬接 VCC 而让 VIN 低于 VCC。</td></tr>
+<tr><td><a href="https://www.lcsc.com/product-detail/C2652.html">IRFB4227PBF · C2652</a></td><td>2</td><td>沿用 P1 管型，共源反串，硬开关使用。关断后阻断两个方向，导通后可双向流动。必须验证源极浮动时的栅压、双管总栅电荷、SOA、线缆尖峰和热设计。</td></tr>
+<tr><td><a href="https://item.szlcsc.com/5707139.html">LRBN25GFER003S · C5121073</a></td><td>1</td><td>3 mΩ ±1% 3 W，焊盘开尔文取样。SNS+ 直取，SNS− 按手册串至少 100 Ω。ISET 悬空时标称正向过流约 10 A。</td></tr>
+<tr><td><a href="https://item.szlcsc.com/55551266.html">PTFR0805B255KN9 · C52677571</a></td><td>3</td><td>上臂三只 255 kΩ 串联，下臂一只 <a href="https://item.szlcsc.com/96405.html">10 kΩ 0.1% · C95204</a>。源端 OVLO 典型 1.21 × 77.5 = 93.78 V。</td></tr></tbody></table></div>
+<p>源端 OVLO 以 1.16～1.26 V、电阻 ±0.1% 和引脚漏电 ±100 nA 估算约 89.65～97.92 V，典型响应约 2.5 µs。器件门限表中部分数值仅适用 25 ℃，留给动态尖峰的余量有限，需按温度和实测收紧。TIMER 接 VCC 且高于 3.5 V 时，正向过流快锁断，需 INP 低再高才能解除。按 22～36 mV 与分流器公差，约 7.26～12.12 A，未计滤波阻值、偏流、焊盘及温漂。70 ns 是指定阶跃下的典型传输延迟。<a href="https://www.analog.com/media/en/technical-documentation/data-sheets/ltc7000-7000-1.pdf#page=9">ADI 手册第 6、9、17、20 页</a></p>
+<p><strong>过压恢复时要防止自动再上电。</strong>额外监测源侧与板侧电压，用独立锁存和掉电默认低的隔离许可控制 INP。OVLO 本身可自动恢复。不可只靠该模式下的 FAULT 判别所有故障。RUN 的欠压门限还要按实际工作档和上游源压降确定。85 V、200 W、效率 90% 时输入平均 2.61 A，44 V 时约 5.05 A。硬直流源供单相时瞬时电流可能接近均值两倍，低母线时该分流器会有误动作风险。直流支路快断不能取代桥臂限流。</p>
+<aside><strong>只作上游关断候选。</strong> 2723 µF 在 85 V 储能约 9.84 J，必须预充并确保故障时预充支路一起断开。断开 J1 输入后电容仍带电，J2 仍需独立吸能。整流的上游在 J2 交流侧，不能以断开 J1 负载代替切断交流源。需单独设计双向交流断开与续流保护，核对过流、失电、复位、预充、放电和后备熔断。新增电子保险丝未进入下表模型。</aside>
+<h2 id="runs">05　64 组 MATLAB / Simulink 结果</h2>
+<p>预充、阻性负载、理想同步、50 ns 步长、100 ns 死区，每组 160 ms，取末 40 ms。逆变直流端为受控电流源，整流端为电阻。倍率作用于仿真母线功率 PI 的误差。1 为旧参数，低压对照用 Vdc/85。仅在低压实验脚本里启用。单相与三相 12 V 直流、6 V 交流、12 W 时，原增益下两次逆变的母线相邻周期均值差为 1.67 和 4.19 V，调整后为 0.006 和 0.005 V。</p>
+<p>表中峰流为电感电流，纹波为母线总峰峰值除以设定值。触边记录占空比接近限制的载波周期数。失真率只计第 2～40 次谐波，逆变为 UV 电压，整流为 U 相电流。结果含超限反例。未模拟启动、磁饱和、实际采样、温升及低压断载保护。<a href="results/lowVoltage.csv">下载完整数据</a></p>
+<label>筛选模式　<select id="filter"><option value="0">全部</option><option value="1">单相逆变</option><option value="2">三相逆变</option><option value="3">单相 PFC</option><option value="4">三相整流</option></select></label>
+<div class="scroll"><table><thead><tr><th>编号</th><th>模式</th><th>AC / DC (V)</th><th>PI 倍率</th><th>µF</th><th>输出 W</th><th>峰流 A</th><th>纹波 %</th><th>失真 %</th><th>触边</th></tr></thead><tbody id="data"></tbody></table></div>
+<footer>27AC 评审补充 · 无实物验证 · 原理图和 PCB 未改动。低电压下应重新评估实际门极驱动、辅助源、源阻抗及测量误差。不得用计算页直接确定上电参数。</footer></main><script>
+const rows=[[1,1,24,44,1.0,2723,200.0000002,11.8415018,12.5090997,0.024657,0],[2,2,24,44,1.0,2723,199.9997272,6.9051516,0.2004797,0.0098816,0],[3,3,24,44,1.0,2723,200.1967814,12.2633628,12.091343,0.0084666,0],[4,4,24,44,1.0,2723,200.0517799,7.0233134,0.0162785,0.0108173,0],[5,1,48,80,1.0,2723,199.99999,5.9757152,3.6864088,0.0858247,0],[6,2,48,80,1.0,2723,200.0001465,3.5713517,0.0082017,0.1461297,0],[7,3,48,80,1.0,2723,200.0728022,6.0472071,3.6717385,0.087257,0],[8,4,48,80,1.0,2723,200.1256602,3.5954791,0.0131057,0.2628563,0],[9,1,12,24,1.0,2723,49.9999348,5.9290835,11.1198539,0.0490641,0],[10,2,12,24,1.0,2723,50.0004831,3.461263,2.2738743,0.0832692,0],[11,3,12,24,1.0,2723,50.0486736,6.1389554,10.1761568,0.0221334,0],[12,4,12,24,1.0,2723,50.006169,3.5213125,0.0286159,0.0544866,0],[13,1,6,12,1.0,2723,11.9989485,2.8512914,39.6989894,0.1394258,0],[14,2,6,12,1.0,2723,11.6954578,1.6689209,53.1971666,1.4202867,475],[15,3,6,12,1.0,2723,12.01021,2.9650046,10.0058044,0.1086457,0],[16,4,6,12,1.0,2723,12.0224665,1.7969369,1.8432422,0.7123566,0],[17,1,24,36,1.0,2723,200.0167178,11.802176,18.5889654,0.4919856,249],[18,2,24,36,1.0,2723,200.0447251,6.8638651,1.0932427,0.0155316,106],[19,3,24,36,1.0,2723,200.4635387,12.2337674,17.9451631,0.0089475,0],[20,4,24,36,1.0,2723,200.058048,6.9819976,0.0148564,0.0082876,0],[21,1,12,85,1.0,2723,199.9999638,23.6861809,3.7969551,0.010919,0],[22,2,12,85,1.0,2723,200.0066934,13.7400171,0.028503,0.0163566,0],[23,3,12,85,1.0,2723,199.0256389,27.6260306,3.5632018,0.0069475,0],[24,4,12,85,1.0,2723,199.8460074,14.7347146,0.021243,0.0059845,0],[25,1,12,24,0.2823529,2723,49.9999137,5.9290745,10.5948115,0.0488514,0],[26,2,12,24,0.2823529,2723,50.0002171,3.4611831,0.116678,0.0823965,0],[27,3,12,24,0.2823529,2723,50.0128256,6.1348619,10.1768828,0.0227058,0],[28,4,12,24,0.2823529,2723,50.017304,3.5212768,0.0159886,0.0542217,0],[29,1,6,12,0.1411765,2723,11.9999959,2.8466884,10.1444188,0.1417492,0],[30,2,6,12,0.1411765,2723,12.0000721,1.6625122,0.0879471,0.2069679,0],[31,3,6,12,0.1411765,2723,12.0033313,2.9417564,9.7715172,0.064396,0],[32,4,6,12,0.1411765,2723,12.0042011,1.6904281,0.0154156,0.1311859,0],[33,1,6,85,1.0,2723,12.0000134,2.8931337,0.2014171,1.0458187,0],[34,2,6,85,1.0,2723,12.000002,1.7078661,0.0008019,1.285043,0],[35,3,6,85,1.0,2723,11.9996772,3.1794473,0.2091093,0.403649,0],[36,4,6,85,1.0,2723,11.9999714,1.8431819,0.0007625,0.7812701,0],[37,1,12,85,1.0,2723,50.0000824,6.0017279,0.839365,0.2297127,0],[38,2,12,85,1.0,2723,50.000669,3.53163,0.0026244,0.280488,0],[39,3,12,85,1.0,2723,49.9986817,6.2898572,0.8274303,0.0879594,0],[40,4,12,85,1.0,2723,50.0019425,3.6397687,0.0031387,0.1759536,0],[41,1,22,85,1.0,2723,200.0001146,13.0088796,3.3814572,0.0332801,0],[42,2,14,85,1.0,2723,200.0025638,11.8099143,0.0199464,0.0172916,0],[43,3,22,85,1.0,2723,199.9757162,13.5690812,3.2729529,0.0104166,0],[44,4,14,85,1.0,2723,199.939384,12.4281403,0.0132894,0.0094127,0],[45,1,36,62,1.0,2723,199.9999965,7.925741,6.1730214,0.0473322,0],[46,2,36,62,1.0,2723,199.9994005,4.6703374,0.0086213,0.0486648,0],[47,3,36,62,1.0,2723,200.0907537,8.0611552,6.0992034,0.0332246,0],[48,4,36,62,1.0,2723,200.0911866,4.7139151,0.0120138,0.0529719,0],[49,1,6,12,0.1411765,2723,4.000001,0.96261,3.2914435,0.5074687,0],[50,2,6,12,0.1411765,2723,3.9999994,0.5736616,0.0050592,0.4030188,0],[51,3,6,12,0.1411765,2723,4.0008887,0.9757861,3.2690206,0.4483796,0],[52,4,6,12,0.1411765,2723,4.0009502,0.5783358,0.008754,0.701148,0],[53,1,12,24,0.2823529,2723,15.9999961,1.9248036,3.2871548,0.325117,0],[54,2,12,24,0.2823529,2723,16.0000495,1.1487782,0.0074362,0.2278398,0],[55,3,12,24,0.2823529,2723,16.0041291,1.9523382,3.2668271,0.2854124,0],[56,4,12,24,0.2823529,2723,16.0066725,1.1591029,0.0100262,0.3873829,0],[57,1,6,12,0.1411765,2179,3.9999993,0.9625574,4.1125726,0.5042984,0],[58,2,6,12,0.1411765,2179,4.0000093,0.5737704,0.0062973,0.4023313,0],[59,3,6,12,0.1411765,2179,4.0011002,0.9764967,4.0836083,0.4478689,0],[60,4,6,12,0.1411765,2179,4.0008745,0.578287,0.0094726,0.7036773,0],[61,1,12,24,0.2823529,2179,15.9999979,1.9249921,4.1062107,0.3232105,0],[62,2,12,24,0.2823529,2179,16.0000791,1.1485766,0.0070513,0.2296949,0],[63,3,12,24,0.2823529,2179,16.0048785,1.9508368,4.0811129,0.2861157,0],[64,4,12,24,0.2823529,2179,16.0064918,1.1589129,0.0115247,0.3849644,0]], el=id=>document.getElementById(id);
+const names=['','单相逆变','三相逆变','单相 PFC','三相整流'];
+const sqrt=Math.sqrt, rt=Math.SQRT2, w=100*Math.PI, C=.002176, ep=.9*.99, limit=Math.min(12,13.5/rt);
+const num=(v,n=2)=>v.toFixed(n);
+for(let m=1;m<=4;m++){
+ const r=rows[m+39],r2=rows[m+19],min=200/(limit*(m%2?1:sqrt(3))*(m>2?ep:1));
+ el('bounds').insertAdjacentHTML('beforeend','<tr><td>'+names[m]+'</td><td>'+num(min)+' V</td><td>'+r[2]+' V</td><td>'+num(r[7])+' A</td><td>'+num(r2[7])+' A</td></tr>');
+}
+function calculate(){
+ const [m,a,v,p]=['mode','ac','dc','power'].map(k=>+el(k).value);
+ const show=el('result');
+ if(!(a>=1&&a<=48&&v>=5&&v<=100&&p>=1&&p<=200)){
+   show.textContent='请输入 1～48 V 交流、5～100 V 直流、1～200 W 输出。';
+   for(const k of ['apk','mod','both','watts'])el(k).textContent='—';
+   return;
+ }
+ const single=m%2===1,rect=m>2,k=single?1:sqrt(3),b=single?2:k,S=p/ep, i=S/(k*a),pk=rt*(rect?i:p/(k*a))+.5;
+ const need=rt*Math.hypot(a+b*.044*i,b*w*.00033*i)/.9,low=sqrt(need*need+(single?S/(w*C):0));
+ const both=Math.max(low,single?sqrt(S/(w*C*.05)):0);
+ const max=Math.min(200,limit*k*a*(rect?ep:1),single ? .05*w*C*v*v*ep:200);
+ for(const [key,t] of Object.entries({apk:num(pk)+' A',mod:num(low)+' V',both:num(both)+' V',watts:v<rt*a/.9?'余量不足':num(max,1)+' W'}))el(key).textContent=t;
+ const alerts=[];
+ if(pk>14)alerts.push('超过 14 A 偏置核查点');
+ if(v<low)alerts.push('母线调制或谷值余量不足');
+ if(v<both&&single&&v<sqrt(S/(w*C*.05)))alerts.push('单相纹波预算超 5%');
+ if(a<24)alerts.push(rect?'低于原额定范围，需验证电流采样及同步':'需确认低压保护档、采样和失效联锁');
+ if(v<30)alerts.push('需独立辅助源和低压环路复核');
+ if(v>=89.6)alerts.push('已接近或超过保护门限范围');
+ show.textContent=(rect?'交流输入 → 直流输出。':'直流输入 → 交流输出。')+(alerts.length?alerts.join('。')+'。':'在估算边界内，仍需实测。');
+}
+for(const id of ['ac','dc','power','mode'])el(id).oninput=calculate;
+for(const vals of [[24,85,200],[24,44,200],[48,80,200],[12,85,50],[12,24,16],[6,12,4]]){
+ const t=document.createElement('button');t.textContent=vals[0]+' VAC · '+vals[1]+' VDC · '+vals[2]+' W';
+ t.onclick=()=>{['ac','dc','power'].forEach((n,i)=>el(n).value=vals[i]);calculate()};el('presets').append(t);
+}
+function render(){
+ const m=+el('filter').value;
+ el('data').innerHTML=rows.filter(r=>!m||r[1]===m).map(([id,k,a,d,g,c,p,i,v,t,l])=>'<tr><td>'+[id,names[k],a+' / '+d,num(g,3),c,num(p),num(i),num(v),num(t),l].join('</td><td>')+'</td></tr>').join('');
+}
+el('filter').onchange=render;calculate();render()
+</script></body></html>
