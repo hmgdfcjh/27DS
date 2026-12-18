@@ -1,5 +1,7 @@
 # 27AC 功率板 · 四模式开关仿真
 
+> **先看[突发工况与保护对照](EVENTS.md)。** 下文是满载稳态结果。满载时符合纹波目标的 LC 在突然断载时会产生严重输出过压。现有 P1 和示例控制器尚未通过故障保护验证。
+
 本机 MATLAB R2022a、Simulink 10.5、Simscape 5.3、Simscape Electrical 7.7。使用 Specialized Power Systems 的离散电路和 Universal Bridge。四个模型共用控制与测量代码，可独立打开。模型对应嘉立创EDA「27AC功率板」Board1 / Schematic1 / P1 的功率主回路。
 
 **12 个额定工况的负载功率为 199.995～200.117 W。** 单相 24 V PFC 的电流最大，单相 24 V 逆变的母线纹波最大，三相 48 V 逆变的交流滤波余量最小。三者应分别检查。
