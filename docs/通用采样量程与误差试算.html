@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通用采样板 · 量程和误差试算</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f6;color:#183749;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1090px;margin:auto;padding:26px 24px}
+header{padding-bottom:14px;border-bottom:2px solid #213f52}
+h1,h2,p{margin:0} h1{font-size:28px} h2{font-size:17px;margin-bottom:8px}
+small,.hint{font-size:13px;color:#496377}b{font-weight:600}
+header b,section strong{color:#00736a}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
+button,input,select{border:1px solid #bfced8;border-radius:6px;color:inherit;background:white;font:inherit;padding:6px 12px}
+button,select{cursor:pointer} button:hover,button[aria-pressed=true]{background:#134f68;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section,aside{background:white;border:1px solid #d6e0e7;border-radius:11px;padding:18px 21px;min-width:0}
+section{display:flex;flex-direction:column;gap:5px}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr 1fr;gap:15px;padding:13px 18px;margin-bottom:14px}
+label{font-size:13px;font-weight:600;min-width:0}
+select,input{display:block;width:100%;font-size:16px;margin-top:4px;min-width:0;padding:6px 8px}
+input:disabled{background:#eaf0f4;color:#607283}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.row h2{margin-bottom:0}
+strong{font-size:25px;font-variant-numeric:tabular-nums} .wide{grid-column:1/-1}
+progress{width:100%;height:14px;accent-color:#007c70}
+.warn{color:#96360b;accent-color:#ae4124}
+#message{border-left:4px solid #007c70;background:#e0f1ed;padding:10px 14px;margin-top:12px}
+#message.warn{border-color:#b94c1e;background:#fff2df}
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.figures strong{display:block;font-size:21px}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid #e3eaf0;text-align:left}
+th{color:#456078;font-size:13px;background:#edf3f7}
+aside{margin-top:14px}footer{padding:13px 0}.note{margin-top:8px}
+@media(max-width:720px){
+main{padding:15px 12px}h1{font-size:23px}.grid{grid-template-columns:1fr;gap:10px}
+.controls,.figures{grid-template-columns:1fr 1fr;gap:10px}
+.controls label:first-child{grid-column:1/-1}
+button{font-size:13px;padding:6px 8px}section,aside{padding:13px}
+th,td{font-size:12px;padding:6px 3px}strong{font-size:21px}.figures strong{font-size:18px}}
+</style>
+<main>
+<header>
+<b>27DS　/　通用采样板　·　设计讨论</b>
+<h1>量程够不够，小电流能测多准？</h1>
+<p class="hint">单个测点，一路电压与一路双向电流。下面按候选精度计算允许误差，实际误差要用仪表验证。</p>
+</header>
+<nav id="presets" aria-label="试算工况"></nav>
+<section class="controls">
+<label>被测波形<select id="kind"><option value="dc">直流稳态</option><option value="ac">正弦交流</option><option value="pulse">正弦电压与脉冲电流</option></select></label>
+<label>电压 (V)<input id="volt" type="number" step="any" min="-200" max="200"></label>
+<label>电流 (A)<input id="amp" type="number" step="any" min="-50" max="50"></label>
+<label>电流峰值因数<input id="crest" type="number" step="any" min="1" max="20"></label>
+<label>分流器 (mΩ)<input id="res" type="number" step="any" min="0.1" max="30"></label>
+</section>
+<div class="grid" id="result" aria-live="polite">
+<section>
+<div class="row"><h2>电压量程</h2><b id="vr"></b></div>
+<progress id="vbar" max="100" aria-label="电压峰值占量程比例"></progress>
+<div id="vu" class="hint"></div>
+<div class="row"><span>允许误差</span><strong id="ve"></strong></div><p class="hint" id="vf"></p>
+</section>
+<section>
+<div class="row"><h2>电流量程</h2><b id="ir"></b></div>
+<progress id="ibar" max="100" aria-label="电流峰值占量程比例"></progress>
+<div id="iu" class="hint"></div>
+<div class="row"><span>允许误差</span><strong id="ie"></strong></div><p class="hint" id="ifm"></p>
+</section>
+<section class="wide">
+<h2>高端四端分流器</h2>
+<div class="figures">
+<div>峰值压降<strong id="drop"></strong></div>
+<div>平均损耗<strong id="loss"></strong></div>
+<div>1 mA 的信号<strong id="signal"></strong></div>
+<div>5 µV 等效零偏<strong id="offset"></strong></div>
+</div>
+<small>损耗按 I²R 算。5 µV 是用来比较阻值的假设偏移。更换分流器后要重配增益，保持上面的目标量程。</small>
+</section>
+</div>
+<div id="message" role="status"></div>
+<aside><h2>验收时要分别测什么</h2>
+<table>
+<thead><tr><th>题目与工况</th><th>整机要求折算</th><th>采样建议</th></tr></thead>
+<tbody>
+<tr><td>2021 C　30 V 直流</td><td>两工况相差约 30 mV 以内</td><td>差值误差 ≤6 mV</td></tr>
+<tr><td>2023 A　24 V 交流</td><td>空满载相差约 48 mV 以内</td><td>差值误差 ≤10 mV</td></tr>
+<tr><td>2011 A　0.5 A 支路</td><td>分流偏差 ≤10 mA</td><td>读数误差 ≤1.5 mA</td></tr>
+<tr><td>2025 B　非线性电流</td><td>有效值误差 ≤5%</td><td>题设四种工况争取 ≤1%</td></tr>
+</tbody></table>
+<p class="hint note">差值误差 = |(板读数 B − 仪表 B) − (板读数 A − 仪表 A)|。两个工况用同档，期间不重新校零。以上读数目标按室温校准后约 200 ms 计量窗给出，单点误差与差值误差要分别验证。</p></aside>
+<footer class="hint">交流输入填有效值，含直流分量时填总有效值。峰值因数 = 最大绝对瞬时值 ÷ 总有效值。小档到 90% 切换显示大档。只计算测量范围，未核对功率、隔离、保护、温升和 ADC 输入限制。</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const show = (id,value) => { $(id).textContent=value; };
+const fmt = (v,d=2)=>String(Number(v.toFixed(d)));
+const scenarios = [
+  ['2021 C · 直流稳压','dc',30,1.2,1],
+  ['2011 A · 支路分流','dc',8,0.5,1],
+  ['2023 A · 单相逆变','ac',24,2,Math.SQRT2],
+  ['小电流回馈','dc',30,-0.1,1],
+  ['直流上限电流','dc',24,12,1],
+  ['48 V 正弦','ac',48,4,Math.SQRT2],
+  ['脉冲削顶示例','pulse',24,8,3]
+];
+function displayRange(name,peak,low,high,unit) {
+  const range=peak>=low*0.9?high:low, use=100*peak/range;
+  show(name+'r','±'+range+' '+unit+' 瞬时值');
+  $(name+'bar').value=Math.min(100,use);
+  $(name+'bar').classList.toggle('warn',use>90);
+  show(name+'u','峰值 '+fmt(peak,3)+' '+unit+'　·　占该档 '+fmt(use,1)+'%');
+  return range===low;
+}
+function calculate(){
+  const dc=$('kind').value==='dc', pulse=$('kind').value==='pulse';
+  $('crest').disabled=!pulse;
+  if(!pulse) $('crest').value=dc?1:Math.SQRT2.toFixed(4);
+  const [v,i,cf,r]=['volt','amp','crest','res'].map(k=>$(k).valueAsNumber);
+  const bad=['volt','amp','crest','res'].some(k=>!Number.isFinite($(k).valueAsNumber)||!$(k).validity.valid)||(!dc&&(v<0||i<0));
+  $('result').style.display=bad?'none':'grid';
+  if(bad){
+    $('message').className='warn';
+    show('message','请在电压 ±200 V、电流 ±50 A、峰值因数 1～20、阻值 0.1～30 mΩ 内填写。交流有效值不能为负。');
+    return;
+  }
+  const V=Math.abs(v),I=Math.abs(i), vp=V*(dc?1:Math.SQRT2),ip=I*(dc?1:pulse?cf:Math.SQRT2);
+  displayRange('v',vp,60,120,'V');
+  const low=displayRange('i',ip,4,20,'A');
+  const vOk=dc?V<=100:V>=12&&V<=48;
+  const iOk=dc?I<=12:I>=0.1&&I<=10;
+  const bias=dc?(low?1:3):(low?2:5);
+  const verr=dc?0.3*V+3:0.5*V+5;
+  const ierr=(dc?1:2)*I+bias;
+  show('ve',vOk?'± '+fmt(verr,3)+' mV':'范围外');
+  show('ie',ip>20?'超量程':!iOk?'范围外':pulse?'需实测':'± '+fmt(ierr,3)+' mA');
+  show('vf',dc?'读数绝对值 × 0.03% + 3 mV':'电压有效值 × 0.05% + 5 mV');
+  show('ifm',pulse?'脉冲波形单独验收有效值和谐波':(dc?'读数绝对值 × 0.10%':'电流有效值 × 0.20%')+' + '+bias+' mA');
+  show('drop',fmt(ip*r,3)+' mV');show('loss',fmt(I*I*r,4)+' mW');
+  show('signal',fmt(r,3)+' µV');show('offset',fmt(5/r,3)+' mA');
+  const issues=[];
+  if(vp>120) issues.push('电压峰值超过 120 V，可能削顶。');
+  if(ip>20) issues.push('电流峰值超过 20 A，可能削顶，不能据此验收有效值。');
+  if(!vOk) issues.push(dc?'超过 100 V 母线上限。':'交流电压超出 12～48 V 考核区间。');
+  if(!iOk) issues.push(dc?'超过 12 A 直流连续上限。':'交流电流超出 0.1～10 A 考核区间。');
+  if(!dc&&I>6&&I<=10) issues.push('三相每线 6 A 上限已超过。');
+  if(ip>18&&ip<=20) issues.push('电流峰值余量不足 10%，另核纹波。');
+  if(pulse&&ip<=20) issues.push('脉冲电流还要核对采样带宽和峰值。');
+  $('message').className=issues.length?'warn':'';
+  show('message',issues.join(' ')||'该测点在建议范围内。直流按稳定值试算，实际还要核对纹波。交流按 20～100 Hz 正弦验收。');
+}
+function mark(active){Array.from($('presets').children).forEach(el=>el.setAttribute('aria-pressed',String(el===active)));}
+scenarios.forEach(([title,k,v,i,cf])=>{
+  const button=document.createElement('button');button.textContent=title;
+  button.onclick=()=>{
+    $('kind').value=k;$('volt').value=v;$('amp').value=i;$('crest').value=cf;
+    mark(button);calculate();
+  };
+  $('presets').append(button);
+});
+document.querySelector('.controls').addEventListener('input',event=>{
+  if(event.target.id==='kind'&&$('kind').value==='pulse') $('crest').value=3;
+  if(event.target.id!=='res') mark(null);
+  calculate();
+});
+$('res').value=3;$('presets').firstElementChild.click();
+</script>
+</html>
