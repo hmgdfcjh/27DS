@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电源模块额定值试算 | 27DS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#162e41;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1140px;padding:32px 22px;margin:auto}h1,h2,p{margin:0}h1{font-size:28px;margin:4px 0}h2{font-size:17px}
+small,.sub{color:#526a7b;font-size:13px}header{border-bottom:2px solid #253e52;padding-bottom:16px}
+mark{background:none;color:#087465;letter-spacing:1px;font-size:12px;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0}button,select{font:inherit;border:1px solid #c8d4dc;border-radius:6px;background:white;padding:6px 13px;color:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#164d67;color:white}
+.grid{display:grid;grid-template-columns:33% 1fr;gap:16px}
+article,section{background:#fff;border:1px solid #d8e2e8;border-radius:10px;padding:20px;min-width:0}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}label b{font:600 17px Consolas,monospace;color:#006b61}
+input{width:100%;accent-color:#0f786a;cursor:pointer;margin:6px 0 16px}select{font-size:14px}
+.readings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;background:#17364c;color:#fff;padding:18px;border-radius:7px}
+.readings span{font-size:13px;color:#d6e6ed}strong{display:block;font-size:25px;font-variant-numeric:tabular-nums}
+#status{margin:13px 0;padding:11px 13px;color:#005a4d;background:#e6f5ef;border-left:4px solid #128b77}
+#status.bad{color:#823908;background:#fff4e1;border-color:#bf5f22}
+.bar{height:12px;background:#e6edf2;border-radius:4px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:#16786d}
+.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.row b{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #dde5ea}th{color:#365768;background:#f0f5f8}
+section{margin-top:16px}section p{margin-top:8px}a{color:#00655e}
+@media(max-width:760px){main{padding:18px 10px}.grid{grid-template-columns:1fr}article,section{padding:14px}.readings{padding:11px;gap:5px}strong{font-size:19px}th,td{padding:6px 3px;font-size:13px}}
+</style>
+<main>
+<header><mark>27DS　/　整机设计讨论稿</mark><h1>电源模块额定值试算</h1>
+<p class="sub">直流源经双向 DC-DC 向母线送电，再由逆变器驱动电阻负载。仅计算稳态预算，实物能力待验证。</p></header>
+<nav id="presets" aria-label="示例工况"></nav>
+<div class="grid">
+<article>
+<label>输出方式<select id="phase"><option value="1">单相全桥</option><option value="3">三相平衡</option></select></label>
+<div id="sliders" style="margin-top:18px"></div>
+<p class="sub">两级效率可分别调整。交流电压为单相端间或三相线间有效值。示例只借用赛题的负载点，输入和母线是试算设定。</p>
+</article>
+<article aria-live="polite">
+<div class="readings"><div><span>电源端平均电流</span><strong id="src"></strong></div><div><span>前级所需输出</span><strong id="needed"></strong></div><div><span>交流线电流</span><strong id="line"></strong></div></div>
+<div id="status"></div>
+<div id="bars"></div>
+<p class="sub" id="explain"></p>
+</article>
+</div>
+<section><h2>建议的单板连续工作范围</h2>
+<table><thead><tr><th>模块</th><th>电压目标</th><th>电流上限</th><th>连续功率</th></tr></thead><tbody>
+<tr><td>双向 DC-DC</td><td>A 口 6～72 V，B 口 6～85 V</td><td>各口平均 12 A</td><td>两端均≥24 V 时 250 W</td></tr>
+<tr><td>单相逆变</td><td>母线 24～85 V，交流 12～48 V</td><td>10 A 有效值</td><td>24～48 V 共 200 VA</td></tr>
+<tr><td>三相逆变</td><td>同上，交流按线电压</td><td>每线 6 A 有效值</td><td>三相合计 200 VA</td></tr>
+</tbody></table>
+<p><b>电压匹配</b>　优先验证两直流端较高电压与较低电压之比≤4。单相全桥或三相 SVPWM 先按母线≥交流有效值的 1.7 倍筛选，给调制与压降留空间。这是设计取值。</p>
+<p><b>低压降额</b>　直流按两端较低电压取 6、12、18、20、24 V，对应 60、120、180、200、250 W。交流按 12、20、24 V 对应 50、100、200 VA。点间线性插值，再受两侧电流、效率及整板上限约束。</p>
+<p><b>反向整流</b>　单独评估交流 20～不足 24 V 输出至少 100 W 直流、24～48 V 输出 200 W 直流。24 V、效率 90%、PF 0.95 时，输入约 234 VA。若再串一级 DC-DC，需另扣后级损耗。</p>
+<p class="sub">直流母线取标称值，保留 100 V 最高边界。6 A 指逆变器母线端平均电流预算。控制与辅助耗电按包含在效率内处理。开关纹波、单相二倍频、热态、保护与非线性负载峰值未建模。请勿直接用表中电流设置故障门限。　<a href="ref/全国电赛电源题统计.md">赛题依据</a></p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const values=[['inV','电源端 A',6,72,'V'],['bus','母线端 B',24,85,'V'],['outV','交流输出',12,48,'V'],['watts','负载功率',1,250,'W'],['eff1','DC-DC 效率',80,99,'%'],['eff2','逆变效率',80,99,'%']];
+const examples=[['单相 200 W',1,24,85,24,200,90,90],['三相 200 W',3,24,85,48,200,90,90],['2023 A 单机',1,36,48,24,48,90,90],['2025 A 阻性',3,36,60,32,110.85,90,90],['12 V 输入降额',1,12,48,24,200,90,90]];
+el('sliders').innerHTML=values.map(([id,name,lo,hi])=>'<label for="'+id+'">'+name+'<b id="'+id+'val"></b></label><input type="range" id="'+id+'" min="'+lo+'" max="'+hi+'" step="'+(id==='watts'?0.01:1)+'">').join('');
+const buttons=examples.map(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(i);el('presets').appendChild(b);return b});
+function choose(i){let [,phase,...x]=examples[i];el('phase').value=phase;values.forEach(([id],idx)=>el(id).value=x[idx]);calculate(i)}
+function interp(x,pts){for(let i=1;i<pts.length;i++){let [a,b]=pts[i-1],[c,d]=pts[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return pts.at(-1)[1]}
+function calculate(preset=-1){
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===preset?'true':'false'));
+  const [a,b,v,p,eta1,eta2]=values.map(([id,name,lo,hi,unit])=>{let n=Number(el(id).value);el(id+'val').textContent=n+' '+unit;return n});
+  const e=eta1/100,h=eta2/100,t=el('phase').value==='3',k=t?Math.sqrt(3):1;
+  const dc=interp(Math.min(a,b),[[6,60],[20,200],[24,250]]),ac=interp(v,[[12,50],[20,100],[24,200]]);
+  const ratings=[['DC-DC 降额后功率',p/h,dc,'W'],['电源端平均电流',p/(h*e*a),12,'A'],['母线平均电流',p/(h*b),6,'A'],['逆变器视在功率',p,ac,'VA'],['交流线电流有效值',p/(k*v),t?6:10,'A']];
+  const limit=Math.min(dc*h,12*a*e*h,6*b*h,ac,k*v*(t?6:10));
+  el('src').textContent=ratings[1][1].toFixed(2)+' A';el('needed').textContent=(p/h).toFixed(1)+' W';el('line').textContent=ratings[4][1].toFixed(2)+' A';
+  let fail=[];
+  if(Math.max(a/b,b/a)>4)fail.push('直流变比超过 4，暂不承诺此组合');
+  if(b<1.7*v)fail.push('按预留比例，母线至少需 '+(v*1.7).toFixed(1)+' V');
+  const x=el('status');x.className=fail.length||p>limit?'bad':'';
+  x.textContent=fail.length?fail.join('。')+'。以下为目标负载反推的需求。':(p>limit?'超过预算。':'在预算内。')+'当前设置下，末端连续输出估计上限 '+limit.toFixed(1)+' W。';
+  el('bars').innerHTML=ratings.map(([name,n,max,u])=>'<div class="row"><span>'+name+'</span><b>'+n.toFixed(2)+' / '+Number(max.toFixed(2))+' '+u+'</b></div><div class="bar"><i style="width:'+Math.min(100,100*n/max)+'%;background:'+(n>max?'#bf5f22':'#16786d')+'"></i></div>').join('');
+  el('explain').textContent='目标负载需源端输入 '+(p/h/e).toFixed(1)+' W，两级合计损耗 '+(p/h/e-p).toFixed(1)+' W。按正弦波估算，交流线电流峰值为 '+(Math.SQRT2*p/k/v).toFixed(2)+' A，尚未计入开关纹波。';
+}
+document.addEventListener('input',()=>calculate());choose(0);
+</script>
+</html>
