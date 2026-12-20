@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采样线序与电平 · F28379D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#173749;background:#eff3f6;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:22px}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px}
+small,.sub{color:#496374;font-size:13px}
+.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+section{background:white;border:1px solid #d5e0e6;border-radius:10px;padding:16px 18px;margin:12px 0}
+header b,a{color:#026d62}
+.pins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:10px 0}
+.pin{display:grid;justify-items:center;gap:3px;font:600 13px/1.55 Consolas,"Courier New",monospace;background:#526574;color:#fff;padding:7px 0 9px;border-radius:5px;min-width:0}
+.pin span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffffed;color:#15384d;font-size:14px}
+.pin i{font:11px/1.55 "Microsoft YaHei",sans-serif}
+.pwr{background:#a5442b}.v{background:#13628b}.i{background:#087263}.a{background:#685393}
+.tags{display:flex;gap:7px 19px;flex-wrap:wrap;font-size:13px}
+.tags b{font-size:14px}
+nav{justify-content:start}
+input,select,button{font:inherit;padding:6px 10px;border:1px solid #b9cbd7;border-radius:6px;background:white;color:inherit;min-width:0}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#124c66;color:white}
+.settings{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0}
+label{font-size:13px;font-weight:600;min-width:0}
+input,select{width:100%;display:block;font-size:15px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{border:1px solid #d6e0e7;background:#f8fbfc;border-radius:7px;padding:11px 14px}
+h3{margin:0 0 5px;font-size:15px}
+table{width:100%;border-collapse:collapse;text-align:right}
+th{font-size:12px;color:#456071;font-weight:500}
+tr+tr{border-top:1px solid #d6e0e7}
+td,th{padding:4px 1px}td:first-child,th:first-child{text-align:left}
+td b{color:#116b61}
+.info{border-left:4px solid #087263;background:#e4f2ef;padding:8px 12px;margin:11px 0 3px;font-size:14px}
+.warn{color:#943511;background:#fff2de;border-color:#ae4720}
+footer{font-size:13px;margin:12px 0;color:#486070}
+@media(max-width:910px){
+ .pins{grid-template-columns:1fr 1fr 1fr 1.26fr 1fr}
+ .grid,.settings{grid-template-columns:1fr 1fr}
+ .settings label:first-child{grid-column:1/-1}
+ .pin{font-size:11px}.pin i{font-size:10px}
+}
+@media(max-width:680px){
+ main{padding:13px 10px}.grid{grid-template-columns:1fr}h1{font-size:21px}h2{font-size:15px}section{padding:12px}
+ button{font-size:12px;padding:6px}.panel{padding:8px}
+ table{font-size:13px}
+}
+@media(max-width:354px){.pin{font-size:10px}}
+@media print{body{background:white}main{padding:0}.pin,.info,button{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{break-inside:avoid}nav{display:none}}
+</style>
+<main>
+<header>
+<div class="row"><b>27DS　/　F28379D　·　接口建议</b><small>隔离后控制侧　·　未定版</small></div>
+<h1>一根线，电压和电流各一对差分</h1>
+</header>
+<section>
+<div class="row"><h2>JST GH　10 针　1.25 mm</h2><small>按原厂针号直通 1 → 1 … 10 → 10，以下为逻辑顺序</small></div>
+<div class="pins">
+<div class="pin pwr"><span>1</span>+5V_SMP<i>主控送电</i></div>
+<div class="pin"><span>2</span>GND_CTL<i>回流</i></div>
+<div class="pin v"><span>3</span>VS_P<i>电压正</i></div>
+<div class="pin v"><span>4</span>VS_N<i>电压负</i></div>
+<div class="pin"><span>5</span>GND_CTL<i>控制地</i></div>
+<div class="pin i"><span>6</span>IS_P<i>电流正</i></div>
+<div class="pin i"><span>7</span>IS_N<i>电流负</i></div>
+<div class="pin"><span>8</span>GND_CTL<i>控制地</i></div>
+<div class="pin a"><span>9</span>I_RANGE_ID<i>档位回读</i></div>
+<div class="pin a"><span>10</span>SMP_OK<i>高有效</i></div>
+</div>
+<p class="tags"><span><b>线束</b>　15 cm，1/2、3/4、6/7 分别绞合</span><span><b>供电</b>　板端 4.75～5.25 V，每口预算 200 mA</span><span><b>模拟带宽目标</b>　DC～100 kHz</span></p>
+<p class="sub">两端板座 BM10B-GHS-TBT，壳 GHR-10V-S。请对照 <a href="https://www.jst-mfg.com/product/pdf/eng/eGH.pdf">原厂 No.1 circuit</a>，勿按插头正反视图猜针号。三根地共网，差分负线不能接地。</p>
+</section>
+<section>
+<div class="row"><h2>从被测端到 ADC 引脚</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
+<nav id="cases" style="margin-top:10px"></nav>
+<div class="settings">
+<label>波形<select id="mode"><option value="dc">直流</option><option value="ac">正弦交流有效值</option></select></label>
+<label>电压 (V)<input id="v" type="number" step="any" min="-200" max="200"></label>
+<label>电压量程<select id="vr"><option value="60">±60 V</option><option value="120">±120 V</option></select></label>
+<label>电流 (A)<input id="i" type="number" step="any" min="-50" max="50"></label>
+<label>电流量程<select id="ir"><option value="4">±4 A</option><option value="20">±20 A</option></select></label>
+</div>
+<div aria-live="polite">
+<div id="readings" class="grid"></div>
+<div class="info" id="note"></div>
+</div>
+<p class="sub">差模为 P − N。按板端 1.44 V 共模、ADC 端 1.50 V 共模计算。交流负峰时 P、N 互换，电压和电流峰值不一定同时出现。忽略器件误差及线损。</p>
+</section>
+<section>
+<h2>启动前核对</h2>
+<p>9 脚由主控 10 kΩ 上拉至 3.3 V。大档约 1.10 V，小档约 2.20 V，开路或短路均无效。10 脚由主控下拉，采样板确认电源和隔离器正常后主动输出高电平。</p>
+<p class="sub">实际增益和状态需一致。SMP_OK 无法检查全部模拟线，另做断线及故障测试。只允许断电插拔，停机选档。</p>
+</section>
+<footer>量程只限定测量范围。过载时不得使用理论外推值。100 kHz 指模拟链的目标带宽，50 kHz 为快环更新率。硬件保护须独立工作。</footer>
+</main>
+<script>
+const $=x=>document.getElementById(x);
+const ids=['mode','v','vr','i','ir'];
+const presets=[
+ ['直流 30 V / 2 A','dc',30,60,2,4],
+ ['反向电流','dc',24,60,-2,4],
+ ['交流 24 V / 2 A','ac',24,60,2,4],
+ ['交流 48 V / 4 A','ac',48,120,4,20],
+ ['小档超量程','ac',48,60,4,4]
+];
+function display(){
+ const ac=$('mode').value==='ac', f=ac?Math.SQRT2:1;
+ const v=$('v').valueAsNumber,i=$('i').valueAsNumber;
+ const vr=+$('vr').value,ir=+$('ir').value;
+ const notes=[],fail=(t)=>notes.push(t);
+ $('readings').replaceChildren();
+ function panel(name,x,lim,scale,gain){
+   const pk=x*f, d=pk*scale;
+   const bad=Math.abs(pk)>lim;
+   const div=document.createElement('div');
+   div.className='panel';
+   let detail='<h3>'+name+'　'+pk.toFixed(3)+(name==='电压'?' V':' A')+'　·　主控 ×'+gain+'</h3>';
+   if(bad){
+     detail+='<p>超过所选 ±'+lim+(name==='电压'?' V':' A')+' 档。读数无效。</p>';
+     fail(name+'峰值超量程。');
+   }else{
+     function row(id,cm,d){return '<tr><td>'+id+'</td><td><b>'+d.toFixed(3)+'</b></td><td>'+(cm+d/2).toFixed(3)+'</td><td>'+(cm-d/2).toFixed(3)+'</td></tr>'}
+     detail+='<table><tr><th>位置</th><th>差模 / V</th><th>P / V</th><th>N / V</th></tr>'+row('线束',1.44,d)+row('ADC',1.5,d*gain)+'</table>';
+   }
+   div.innerHTML=detail;
+   $('readings').append(div);
+ }
+ if(['v','i'].some(k=>!$(k).validity.valid||$(k).value==='')||(ac&&(v<0||i<0))){
+   fail('请输入电压和电流。交流有效值不能为负。');
+ }else{
+   panel('电压',v,vr,1/75,vr===120?1.5:3);
+   panel('电流',i,ir,1.6/ir,1.5);
+   if(!ac&&(Math.abs(v)>100||Math.abs(i)>12))fail('已超过 100 V 或 12 A 直流限制。');
+   if(ac&&(v>48||i>10))fail('已超过 48 V 或 10 A 交流限制。');
+   else if(ac&&i>6)fail('超过三相每线 6 A 连续上限。');
+ }
+ $('note').textContent=notes.length?notes.join(' '):'测量幅度在所选档位内。9 脚预期约 '+(ir===20?'1.10':'2.20')+' V。功率、温升与保护须另验。';
+ $('note').classList.toggle('warn',!!notes.length);
+}
+function mark(btn){Array.from($('cases').children).forEach(el=>el.setAttribute('aria-pressed',String(btn===el)))}
+for(const [label,...settings] of presets){
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{ids.forEach((key,k)=>$(key).value=settings[k]);mark(b);display()};
+ $('cases').append(b);
+}
+document.querySelector('.settings').addEventListener('input',()=>{mark(null);display()});
+$('cases').firstElementChild.click();
+</script>
+</html>
