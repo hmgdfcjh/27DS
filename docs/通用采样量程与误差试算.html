@@ -45,7 +45,7 @@ th,td{font-size:12px;padding:6px 3px}strong{font-size:21px}.figures strong{font-
 <header>
 <b>27DS　/　通用采样板　·　设计讨论</b>
 <h1>量程够不够，小电流能测多准？</h1>
-<p class="hint">单个测点，一路电压与一路双向电流。下面按候选精度计算允许误差，实际误差要用仪表验证。</p>
+<p class="hint">每板一路电压与一路双向电流，分流器默认 5 mΩ。按设计目标计算允许误差，实际误差待实测。 <a href="采样与闭环时序试算.html">比较控制与计量时延 →</a></p>
 </header>
 <nav id="presets" aria-label="试算工况"></nav>
 <section class="controls">
@@ -164,6 +164,6 @@ document.querySelector('.controls').addEventListener('input',event=>{
   if(event.target.id!=='res') mark(null);
   calculate();
 });
-$('res').value=3;$('presets').firstElementChild.click();
+$('res').value=5;$('presets').firstElementChild.click();
 </script>
 </html>

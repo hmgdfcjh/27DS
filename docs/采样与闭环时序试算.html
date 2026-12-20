@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采样与闭环时序试算 · 27DS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f6;color:#17374b;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:auto;padding:25px 22px}
+header{border-bottom:2px solid #17374b;padding-bottom:14px}
+h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}h3{font-size:15px}
+small,.hint{color:#506979;font-size:13px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:7px;flex-wrap:wrap}
+a,header b{color:#007165}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,select,input{font:inherit;color:inherit;border-radius:6px;border:1px solid #bbccd5;background:white;padding:5px 11px}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{color:white;background:#164d67}
+section,aside{background:white;border:1px solid #d6e0e7;border-radius:11px;padding:16px 20px;min-width:0}
+.controls{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+label{font-size:13px;font-weight:bold;min-width:0}
+input,select{width:100%;font-size:16px;margin-top:5px;display:block}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:14px}
+.wide{grid-column:1/-1}
+.big{font-size:24px;color:#067869;line-height:1.5}
+.warn{color:#a53c14}
+.track{position:relative;height:16px;background:#e6eef2;border-radius:4px;margin:8px 0;display:flex}
+.track i{height:100%;display:block}.a{background:#137d73}.b{background:#41799d}.c{background:#274463}
+.track i:first-child{border-radius:4px 0 0 4px}
+.track i.last{border-radius:4px}
+.track i.hot{background:#b74921}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.leg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.line{padding:9px 0 5px}
+.foot{background:#e5f1ef;border-left:4px solid #00786b;margin-top:10px;padding:8px 10px;font-size:14px}
+.foot.warn{background:#fff1e0;border-color:#b74921}
+footer{padding:12px 0}
+@media(max-width:760px){
+main{padding:16px 12px}h1{font-size:22px}h2{font-size:16px}
+.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr;gap:10px}
+label:last-child{grid-column:1/-1}section,aside{padding:13px}
+button{font-size:13px;padding:6px 8px} .big{font-size:21px}.leg{gap:6px}
+}
+</style>
+<main>
+<header>
+<div class="row"><b>27DS　/　采样与控制</b><a href="通用采样量程与误差试算.html">返回量程与误差试算</a></div>
+<h1>能赶上下一次 PWM 更新吗？</h1>
+<p class="hint">比较主控采样的时间预算和板载 ADC 的滤波、读出代价。所有数字均为设计试算，未代表实测。</p>
+</header>
+<nav id="presets" aria-label="工况预设"></nav>
+<section class="controls">
+<label>PWM 频率 (kHz)<input type="number" id="pwm" min="10" max="200" step="any"></label>
+<label>控制与写入 (µs)<input type="number" id="cpu" min="0" max="50" step="any"></label>
+<label>同一 SPI 上的板数<select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+<label>每路计量 (kS/s)<select id="fs"><option>16</option><option>32</option><option>64</option></select></label>
+<label>SPI 时钟 (MHz)<select id="spi"><option>8</option><option>12</option><option>16</option><option>20</option></select></label>
+</section>
+<p id="err" role="alert" class="warn"></p>
+<div class="grid" id="results" aria-live="polite">
+<section class="wide">
+<div class="row"><h2>01　模拟差分进主控，PWM 同步触发</h2><b id="margin" class="big"></b></div>
+<p class="hint" id="timing"></p>
+<div class="row line"><b>开始采样</b><b id="written"></b><b>装载新占空比</b></div>
+<div class="track"><i class="a" id="ad"></i><i class="b" id="calc"></i></div>
+<div class="leg"><span><i class="a"></i>采集与转换 1.5 µs</span><span><i class="b"></i><span id="work"></span></span><span>浅灰为可用余量</span></div>
+<div class="foot" id="loop"></div>
+</section>
+<section>
+<h2>02　板载 ΔΣ 的滤波延迟</h2>
+<div class="row line"><b id="delay" class="big"></b><b id="cycles"></b></div>
+<p class="hint" id="delta"></p>
+<div class="foot" id="dnote"></div>
+</section>
+<section>
+<h2>03　计量 SPI 占用</h2>
+<div class="row line"><b class="big" id="use"></b><b id="rate"></b></div>
+<div class="track"><i id="busy" class="last a"></i></div>
+<p class="hint" id="read"></p>
+<div class="foot" id="bus"></div>
+</section>
+<aside class="wide">
+<div class="row"><h2>数字快环备选　低延迟同步 SAR</h2><b id="sar"></b></div>
+<p id="sarcalc" class="hint"></p>
+<p class="foot" id="sarnote"></p>
+</aside>
+</div>
+<footer class="hint">计量按每板两颗 <a href="https://www.ti.com/lit/ds/symlink/amc131m02.pdf">AMC131M02</a>，每颗默认完整帧 4 × 24 位。调制频率 4.096 MHz，正常连续采样，理想 sinc³ 群延迟按 3 × (OSR − 1) / (2 × 调制频率) 估算。SPI 用同一根数据线串行读各片，未计片选间隔、隔离与 DMA 争用。70% 为本页预警线。模拟前端、门驱与功率级延迟另计，保护需单独验收。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=x=>Number(x.toFixed(2)).toString();
+const show=(id,text,warn=false)=>{ $(id).textContent=text;$(id).classList.toggle('warn',warn); };
+const bar=(id,frac,warn=false)=>{ $(id).style.width=100*Math.max(0,Math.min(1,frac))+'%';$(id).classList.toggle('hot',warn); };
+const fields=['pwm','cpu','n','fs','spi'];
+function update(){
+ const [p,c,n,f,s]=fields.map(k=>Number($(k).value));
+ const good=fields.every(k=>$(k).value!==''&&$(k).validity.valid);
+ show('err',good?'':'请填写 10～200 kHz 和 0～50 µs 范围内的数值。',!good);
+ $('results').style.display=good?'grid':'none';
+ if(!good) return;
+ const T=1000/p, limit=T/2, adc=1.5, written=adc+c, spare=limit-written;
+ show('margin',spare>0?'余量 '+fmt(spare)+' µs':spare===0?'无余量':'超时 '+fmt(-spare)+' µs',spare<=0);
+ show('timing','假设每周期 '+fmt(T)+' µs 更新一次，采样触发至装载窗口为半周期 '+fmt(limit)+' µs。');
+ show('written',fmt(written)+' µs 写完',spare<=0);
+ bar('ad',adc/limit);bar('calc',Math.min(limit-adc,c)/limit,spare<=0);
+ show('work','控制与写入 '+fmt(c)+' µs');
+ show('loop',spare>0?'有望赶上装载点。写完后仍需等待 '+fmt(spare)+' µs 才装载，模拟前端延迟另计。':'没有装载前余量。应缩短计算或前移触发，漏过装载点会再等至少一个周期。',spare<=0);
+ const osr=4096/f, tg=3*(osr-1)/(2*4.096), frame=1000/f;
+ show('delay',fmt(tg)+' µs');show('cycles','约 '+fmt(tg/T)+' 个 PWM 周期');
+ show('delta','OSR '+osr+'，每 '+fmt(frame)+' µs 有一个新结果。这里的群延迟表示信号经过数字滤波后的等效滞后，不含 SPI 读出。');
+ show('dnote',tg>=limit?'仅滤波滞后已达到或超过本例的半周期窗口。保留作端口计量。':'滤波滞后小于窗口，还须核对同步、读出和控制时序。',tg>=limit);
+ const read=n*192/s, use=read/frame, mb=n*192*f/1000;
+ show('rate',mb.toFixed(3)+' Mbit/s');show('use',(100*use).toFixed(1)+'%',use>=0.7);
+ bar('busy',use,use>=0.7);
+ show('read','每组 '+n*192+' 位，需 '+fmt(read)+' µs，可用 '+fmt(frame)+' µs。');
+ show('bus',use>=1?'总线没有余量。建议分总线或在板端汇聚降速。':use>=0.7?'占用偏高，先核片选、时钟裕量和并发。':'净带宽有余量。各片共用采样时钟与同步，独立片选，DMA 读数。',use>=0.7);
+ const sar=n*64/s, min=sar+c;
+ show('sar','仅读数据 '+fmt(sar)+' µs');
+ show('sarcalc','假设每板 4 × 16 位，同步转换后在 '+s+' MHz 单线上依次读完 '+n+' 板再计算。仅读出与控制写入合计 '+fmt(min)+' µs，尚未计 SAR 采集、转换及隔离开销。');
+ show('sarnote',min>=limit?'在当前串行调度下已无余量。优先读关键电流或使用并行接口。':'还剩 '+fmt(limit-min)+' µs 供转换、同步及其余开销。需确认读出结果对应本次触发。',min>=limit);
+}
+function mark(btn){Array.from($('presets').children).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));}
+for(const [name,...vals] of [['单板基准',50,3.5,1,32,16],['两板同步',50,3.5,2,32,16],['三板共用总线',50,3.5,3,32,16],['64 kS/s 计量',50,3.5,1,64,16],['控制计算超时',50,9,1,32,16]]){
+ const b=document.createElement('button');b.textContent=name;
+ b.onclick=()=>{fields.forEach((k,i)=>$(k).value=vals[i]);mark(b);update()};
+ $('presets').append(b);
+}
+document.querySelector('.controls').addEventListener('input',()=>{mark(null);update()});
+$('presets').firstElementChild.click();
+</script>
+</html>
