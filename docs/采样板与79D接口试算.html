@@ -37,6 +37,19 @@ td b{color:#116b61}
 .info{border-left:4px solid #087263;background:#e4f2ef;padding:8px 12px;margin:11px 0 3px;font-size:14px}
 .warn{color:#943511;background:#fff2de;border-color:#ae4720}
 footer{font-size:13px;margin:12px 0;color:#486070}
+#scan{scroll-margin-top:12px}
+#ports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+#ports .panel{min-width:0;padding:10px}
+#ports .selected{background:#ebf9f5;border-color:#087263;box-shadow:0 0 0 1px #087263 inset}
+#ports select{padding:5px 3px;font-size:14px}
+#ports output{display:block;color:#476277;font-size:13px;margin-top:6px}
+#ports strong{display:block;font-size:17px;color:#066b5c}
+#ports .invalid strong{color:#9e3d19}
+#scan code{font:14px Consolas,monospace}
+#scan .readout{background:#16384c;color:#fff;padding:10px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+#scan .readout small{color:#c6e2ea;display:block}
+#adcNext{background:#087263;color:white;border-color:#087263}
+@media(max-width:810px){#ports{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
 @media(max-width:910px){
  .pins{grid-template-columns:1fr 1fr 1fr 1.26fr 1fr}
  .grid,.settings{grid-template-columns:1fr 1fr}
@@ -53,11 +66,11 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 </style>
 <main>
 <header>
-<div class="row"><b>27DS　/　F28379D　·　控制侧</b><small>针序已确认　·　器件及电平待验证</small></div>
+<div class="row"><b>27DS　/　F28379D　·　控制侧</b><small>第 10 脚暂留空　·　器件及电平待验证</small></div>
 <h1>采样主座与测试排针</h1>
 </header>
 <section>
-<div class="row"><h2>J 锁扣座　↕　H 排针　·　同号并联</h2><small>两排各 1 × 10　·　2.54 mm 间距　·　按逻辑针号排列</small></div>
+<div class="row"><h2>J 锁扣座　↕　H 排针　·　1～9 同号并联</h2><small>两排各 1 × 10　·　2.54 mm 间距　·　按逻辑针号排列</small></div>
 <div class="pins">
 <div class="pin pwr"><span>J1</span>+5V_SMP<i>主控送电</i><b>H1</b></div>
 <div class="pin"><span>J2</span>GND_CTL<i>回流</i><b>H2</b></div>
@@ -68,11 +81,19 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <div class="pin i"><span>J7</span>IS_N<i>电流负</i><b>H7</b></div>
 <div class="pin"><span>J8</span>GND_CTL<i>控制地</i><b>H8</b></div>
 <div class="pin a"><span>J9</span>I_RANGE_ID<i>档位回读</i><b>H9</b></div>
-<div class="pin a"><span>J10</span>SMP_OK<i>高有效</i><b>H10</b></div>
+<div class="pin"><span>J10</span>NC<i>预留不接</i><b>H10</b></div>
 </div>
 <p class="tags"><span><b>线束</b>　15 cm，1/2、3/4、6/7 分别绞合</span><span><b>供电</b>　板端 4.75～5.25 V，每口预算 200 mA</span><span><b>模拟带宽目标</b>　DC～100 kHz</span></p>
 <p class="info">插着主线时只做高阻测量。跨 H3、H4 测电压信号，跨 H6、H7 测电流信号，两者均用电压档。差分负端不可接示波器地夹。</p>
 <p class="sub">建议两端使用 <a href="https://www.molex.com/en-us/products/part-detail/705430009">Molex SL 70543-0009</a> 和 <a href="https://www.molex.com/en-us/products/part-detail/50579410">50-57-9410 线壳</a>，按原厂针号直通。改用 H 接线前先断电并拔下主线，核准 1 脚，禁止两路电源或有源输出并接。</p>
+</section>
+<section id="scan">
+<div class="row"><h2>一颗 ADS1115 轮读四个采样口</h2><small>主控板 · I²C-A 0x48 · 128 SPS · 单次转换</small></div>
+<p class="sub">每个 9 脚独立用 10 kΩ 上拉到 3.3 V，分压值送到对应 AIN。可更换下拉电阻，再逐路查看芯片选通和返回的原码。更改后清空本轮结果。</p>
+<div id="ports"></div>
+<div class="row"><nav aria-label="档位轮读"><button id="adcNext">读下一路</button><button id="adcAll">读完四路</button><button id="adcReset">恢复示例</button></nav><small id="adcTime"></small></div>
+<div class="readout" role="status" id="adcStatus"></div>
+<p class="sub">0.85～1.35 V 对应 ±20 A，1.95～2.45 V 对应 ±4 A。其余为未知。仅模拟理想分压，未计唤醒与总线用时。读档不能确认供电，不能替代硬件跳闸。<a href="采样板与79D接口建议.md#id-scan">接线和寄存器说明</a></p>
 </section>
 <section>
 <div class="row"><h2>从被测端到 ADC 引脚</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
@@ -98,9 +119,9 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 </div>
 </section>
 <section>
-<h2>启动前核对</h2>
-<p>9 脚由主控 10 kΩ 上拉至 3.3 V。大档约 1.10 V，小档约 2.20 V，开路或短路均无效。10 脚由主控下拉，采样板确认电源和隔离器正常后主动输出高电平。</p>
-<p class="sub">实际增益和状态需一致。SMP_OK 无法检查全部模拟线，另做断线及故障测试。只允许断电插拔，停机选档。</p>
+<h2>停机时人工核对</h2>
+<p>断电插拔并选档。人工确认接线、供电和前放增益。9 脚只读档，10 脚留空。读到合法编码也可能出现断电、跳帽不一致或模拟线断开。</p>
+<p class="sub">功率板独立保护，硬件跳闸经 PWM 接口回传。读档无需改变实际增益。上方的档位演示与波形试算可分别操作。</p>
 </section>
 <footer>量程只限定测量范围。过载时不得使用理论外推值。100 kHz 指模拟链的目标带宽，50 kHz 为快环更新率。硬件保护须独立工作。</footer>
 </main>
@@ -156,5 +177,47 @@ for(const [label,...settings] of presets){
 }
 document.querySelector('.settings').addEventListener('input',()=>{mark(null);display()});
 $('cases').firstElementChild.click();
+const adcChoices=[['4.99 kΩ',4990],['20 kΩ',20000],['开路',Infinity],['对地短路',0],['10 kΩ（异常）',10000]];
+const adcInputs=Array.from({length:4},(_,i)=>{
+ const card=document.createElement('div');
+ card.className='panel';
+ card.innerHTML='<label>口 '+(i+1)+' · AIN'+i+'<select aria-label="口 '+(i+1)+' 编码电阻"></select></label><output></output>';
+ $('ports').append(card);
+ const input=card.querySelector('select');
+ for(const [label,r] of adcChoices)input.add(new Option(label,String(r)));
+ input.onchange=()=>clearScan(false);
+ return {card,input,result:card.querySelector('output')}
+});
+let cursor=0;
+function clearScan(reset){
+ cursor=0;
+ adcInputs.forEach(({card,input,result},i)=>{
+  if(reset)input.selectedIndex=i;
+  card.className='panel';result.textContent='等待读取';
+ });
+ $('adcNext').textContent='读取口 1';
+ $('adcTime').textContent='本轮 0 / 4';
+ $('adcStatus').textContent='点击“读取口 1”开始。每次只选一个输入，四个通道共用一个转换器。'
+}
+function readOne(){
+ if(cursor===4)clearScan(false);
+ const i=cursor++,{card,input,result}=adcInputs[i],r=Number(input.value);
+ const v=Number.isFinite(r)?3.3*r/(10000+r):3.3;
+ const code=Math.round(v/0.000125),volts=code*0.000125;
+ const range=code>=6800&&code<=10800?'±20 A':code>=15600&&code<=19600?'±4 A':'未知';
+ for(const other of adcInputs)other.card.classList.remove('selected');
+ card.classList.add('selected');
+ card.classList.toggle('invalid',range==='未知');
+ result.innerHTML='<strong>'+volts.toFixed(3)+' V</strong>原码 '+code+'<br>档位 '+range;
+ const high=(0xC3+(i<<4)).toString(16).toUpperCase();
+ const hex=code.toString(16).toUpperCase().padStart(4,'0');
+ $('adcStatus').innerHTML='口 '+cursor+' · AIN'+i+'　写 <code>01 '+high+' 83</code> → 等待转换完成 → 读 <code>00</code> 得 <code>'+hex.slice(0,2)+' '+hex.slice(2)+'</code><small>'+code+' × 125 µV ≈ '+volts.toFixed(3)+' V　'+(range==='未知'?'窗外，请核对接线与档位。':'对应 '+range+'。')+'</small>';
+ $('adcTime').textContent='本轮 '+cursor+' / 4　纯转换 '+(cursor*1000/128).toFixed(2)+' ms';
+ $('adcNext').textContent=cursor===4?'再读口 1':'读取口 '+(cursor+1)
+}
+$('adcNext').onclick=readOne;
+$('adcAll').onclick=()=>{clearScan(false);for(let i=0;i<4;i++)readOne()};
+$('adcReset').onclick=()=>clearScan(true);
+clearScan(true);
 </script>
 </html>
