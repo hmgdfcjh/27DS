@@ -32,6 +32,13 @@ tr:hover{background:#f3f9f9}.badge{background:#edf1f4;border-radius:4px;color:#2
 code{font:13px Consolas,monospace;display:inline-block;white-space:nowrap;margin-right:10px}
 code b{color:#477388;font-weight:400}code.active{font-weight:bold;color:#0a6660}
 #empty{padding:16px;text-align:center}footer{margin-top:12px}
+.plan{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:10px}
+.plan label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.plan input{flex:none;height:16px;width:16px;accent-color:#0b6c65;margin:0}
+.plan button{padding:4px 10px;font-size:13px}
+.trial{background:#dceaff;color:#1e4c8a}
+#groups{border-top:1px solid #dce5ea;padding-top:12px}
+#remaining{overflow-wrap:anywhere}
 @media(max-width:770px){
 main{padding:12px}h1{font-size:21px}section{padding:12px}section.summary{padding:12px}.summary .row{display:grid;grid-template-columns:1fr 1fr}.summary b{font-size:19px}
 button,select{font-size:13px;padding:6px 8px}.filters input{flex-basis:100%}.wrap{max-height:none;border:0}
@@ -44,13 +51,21 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
 <h1>GPIO 逐脚资源表</h1>
-<p class="muted">人机板采用 2×10P 排线。SPI-B 暂留给数据 Flash，GPIO66 软件片选。时钟源用专用脚，可选 RTC 共用 I2CA。新主控尚未定版。</p>
+<p class="muted">20 MHz 有源晶振接 X1，RTC 预留在 I2CA。SPI-B 接 128 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 8 × 1 MiB</a>。四个采样口的八对差分输入另计。</p>
 <section class="summary">
-<div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b>4</b>Flash 预留</span><span><b class="green">40</b>待分配</span></div>
-<div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:4;--c:#e8b674"></i><i style="--n:40;--c:#53d7c3"></i></div>
-<p>待分配　28～30、36～41、44～47、52～62、67～71、85、87～94、99、133</p>
+<div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b>4</b>Flash 预留</span><span><b id="extra">0</b>试分配</span><span><b class="green" id="free">40</b>待分配</span></div>
+<div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:4;--c:#e8b674"></i><i id="trialBar" style="--n:0;--c:#4686ed"></i><i id="freeBar" style="--n:40;--c:#53d7c3"></i></div>
+<p id="remaining" aria-live="polite"></p>
 </section>
 <section>
+<div class="plan" role="group" aria-label="候选引脚试分配">
+<b>试分配</b>
+<label><input type="checkbox" id="ready">就绪输入 × 4</label>
+<label><input type="checkbox" id="supply">供电使能 × 4</label>
+<label><input type="checkbox" id="trip">汇总跳闸 × 1</label>
+<button id="preview">试选全部</button>
+<small>仅用于预览，导出会保留试选标记。</small>
+</div>
 <nav id="groups" aria-label="按用途筛选"></nav>
 <div class="filters">
 <input type="search" id="q" placeholder="查 GPIO、网络名、复用功能、旧排针或 PTP:118" aria-label="搜索 GPIO">
@@ -60,13 +75,13 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
 </section>
 <footer>
-<p>“待分配”尚未扣除采样状态、配电和保护。旧排针列按 J10～J13 与物理针号表示，不能视作新增 GPIO。20 根模拟输入另计。</p>
+<p>基线余 40 个。试分配按主控侧档位窗口比较器共用 I2CA 读回估算。通信扩展和分板故障反馈另计。旧排针与 GPIO 同网，20 根模拟输入另计。</p>
 <p>普通 GPIO 选择 0，外设合并值为 4 × GMUX + MUX。OD 表示开漏。表中省略 PTP 不具备的 EMIF2。GPIO42/43 的 USB 功能和 GPIO133 的辅助时钟另列在说明中。</p>
 <p>可核对 <a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=18">TI 手册表 5-1</a>、<a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=40">表 5-3</a> 和 <a href="boards/MCU-27TI_27电赛TI79D主控板/SCH_MCU-27TI_P1-P6_A3_2026-12-13.pdf#page=4">旧 27TI 原理图 P4</a>。</p>
 </footer>
 </main>
 <script>
-const data=[
+const basePins=[
 [0,160,"PWM","EPWM1A","输出",1,"旧 J14-1 · PH","J13-13",[[1,"EPWM1A"],[6,"SDAA"]],18],
 [1,161,"PWM","EPWM1B","输出",1,"旧 J14-2 · PL","J13-14",[[1,"EPWM1B"],[3,"MFSRB"],[6,"SCLA"]],18],
 [2,162,"PWM","EPWM2A","输出",1,"旧 J15-1 · PH","J13-15",[[1,"EPWM2A"],[5,"OUTPUTXBAR1"],[6,"SDAB"]],18],
@@ -166,8 +181,56 @@ const data=[
 [133,118,"待分配","—","—","—","兼 AUXCLKIN","J12-11",[[7,"SD2_C2"]],32]
 ];
 const $=s=>document.querySelector(s);
-let group='全部',visible=[];
-const options=['全部','待分配','人机','Flash','PWM','关断','调试','启动'];
+let group='全部',visible=[],data=basePins;
+const options=['全部','待分配','试分配','人机','Flash','PWM','关断','调试','启动'];
+const plans=[
+ {id:'ready',pins:[44,45,67,68],signal:'SMP_OK',dir:'输入',note:'10 脚 · 高有效 · 下拉'},
+ {id:'supply',pins:[88,89,90,91],signal:'SMP_EN',dir:'输出',note:'本地 5 V 限流开关 · 默认关'},
+ {id:'trip',pins:[99],signal:'TRIP_N',dir:'输入',note:'汇总许可失效拉低 · INPUT1 → TZ1'}
+];
+function pinRanges(pins){
+ const ranges=[];
+ for(const n of pins){
+  const last=ranges[ranges.length-1];
+  if(last&&n===last[1]+1)last[1]=n;
+  else ranges.push([n,n]);
+ }
+ return ranges.map(([a,b])=>a===b?String(a):a+'～'+b).join('、')
+}
+function applyPlan(){
+ const selected=plans.filter(x=>$('#'+x.id).checked);
+ data=basePins.map(r=>{
+  const plan=selected.find(x=>x.pins.includes(r[0]));
+  if(!plan)return r;
+  const port=plan.pins.length===1?'':plan.pins.indexOf(r[0])+1;
+  return [r[0],r[1],'试分配',plan.signal+port,plan.dir,0,plan.note,...r.slice(7)]
+ });
+ const remaining=data.filter(r=>r[2]==='待分配').map(r=>r[0]);
+ const extra=data.filter(r=>r[2]==='试分配').length;
+ $('#free').textContent=remaining.length;
+ $('#extra').textContent=extra;
+ $('#remaining').textContent='待分配　'+pinRanges(remaining);
+ $('#trialBar').style.setProperty('--n',extra);
+ $('#trialBar').hidden=!extra;
+ $('#freeBar').style.setProperty('--n',remaining.length);
+ $('#preview').textContent=selected.length===plans.length?'取消试选':'试选全部';
+ if(!extra&&group==='试分配')group='全部';
+ for(const button of $('#groups').children){
+  const g=button.dataset.g;
+  const n=data.filter(r=>g==='全部'||r[2]===g).length;
+  button.hidden=!n;
+  button.textContent=g+' '+n
+ }
+ show()
+}
+for(const p of plans)$('#'+p.id).onchange=applyPlan;
+$('#preview').onclick=()=>{
+ const enable=plans.some(p=>!$('#'+p.id).checked);
+ for(const p of plans)$('#'+p.id).checked=enable;
+ group=enable?'试分配':'全部';
+ $('#q').value='';
+ applyPlan()
+};
 const fns=r=>r[8].map(([k,f])=>k+' '+f).join(' / ');
 const clean=s=>String(s).trim().toUpperCase().replace(/\s+/g,'');
 function show(){
@@ -185,22 +248,22 @@ function show(){
  $('#csv').disabled=!visible.length;
  $('#groups').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===group));
  $('tbody').innerHTML=visible.map(([n,p,g,name,dir,m,note,j,alt])=>{
- const style=g==='人机'?'hm':g==='待分配'?'free':g==='关断'||g==='启动'?'power':'';
+ const style=g==='试分配'?'trial':g==='人机'?'hm':g==='待分配'?'free':g==='关断'||g==='启动'?'power':'';
  const tags=alt.map(([x,v])=>'<code class="'+(m===x?'active':'')+'"><b>'+x+'</b> '+v+'</code>').join(' ');
  return '<tr><td>GPIO'+n+'</td><td>'+p+'</td><td><span class="badge '+style+'">'+g+'</span></td><td><b>'+name+'</b><small>'+note+'</small></td><td>'+dir+'</td><td>'+m+'</td><td>'+j+'</td><td>'+tags+'</td></tr>'
  }).join('');
  $('.wrap').scrollTop=0
 }
 for(const g of options){
- const b=document.createElement('button');b.dataset.g=g;b.textContent=g+' '+data.filter(r=>g==='全部'||r[2]===g).length;b.onclick=()=>{group=g;show()};$('#groups').append(b)
+ const b=document.createElement('button');b.dataset.g=g;b.onclick=()=>{group=g;show()};$('#groups').append(b)
 }
 $('#q').oninput=show;$('#sort').onchange=show;
-$('#clear').onclick=()=>{group='全部';$('#q').value='';$('#sort').value='0';show()};
+$('#clear').onclick=()=>{group='全部';$('#q').value='';$('#sort').value='0';for(const p of plans)$('#'+p.id).checked=false;applyPlan()};
 $('#csv').onclick=()=>{
  const rows=[['GPIO','PTP管脚','分类','信号','方向','MUX','备注','旧27TI排针','复用候选','TI页码'],...visible.map(r=>['GPIO'+r[0],...r.slice(1,8),fns(r),r[9]])];
  const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+(plans.some(p=>$('#'+p.id).checked)?'含试选_':'')+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
-show();
+applyPlan();
 </script>
 </html>
