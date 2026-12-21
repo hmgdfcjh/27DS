@@ -47,11 +47,11 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
 <h1>GPIO 逐脚资源表</h1>
-<p class="muted">方案 A　4 口片内差分 + 6 口外扩。20 MHz 接 X1，RTC 预留在 I2C-A。SPI-B 接 256 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 20 × 1 MiB</a>。</p>
-<div class="filters"><label for="adc">扩展口 ADC</label><select id="adc"><option value="base">ADS8686S × 1（预留）</option><option value="dual">ADS8688 × 2（备选）</option></select><small id="note" role="status"></small></div>
+<p class="muted">4 口片内差分，ADS8688 单片扩 4 口、双片按扩 6 口试算。20 MHz 接 X1，RTC 预留在 I2C-A。SPI-B 接 256 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 20 × 1 MiB</a>。</p>
+<div class="filters"><label for="adc">扩展口 ADC</label><select id="adc"><option value="base">ADS8688 × 1（八口试算）</option><option value="dual">ADS8688 × 2（十口试算）</option></select><small id="note" role="status"></small></div>
 <section class="summary">
-<div class="row"><span><b>97</b>数字 GPIO</span><span><b id="used">67</b>已分配或预留</span><span><b class="green" id="free">30</b>待分配</span></div>
-<div class="bar" aria-hidden="true"><i id="usedbar" style="--n:67;--c:#90bddd"></i><i id="freebar" style="--n:30;--c:#53d7c3"></i></div>
+<div class="row"><span><b>97</b>数字 GPIO</span><span><b id="used">65</b>已分配或预留</span><span><b class="green" id="free">32</b>待分配</span></div>
+<div class="bar" aria-hidden="true"><i id="usedbar" style="--n:65;--c:#90bddd"></i><i id="freebar" style="--n:32;--c:#53d7c3"></i></div>
 <p id="remaining" aria-live="polite"></p>
 </section>
 <section>
@@ -65,7 +65,7 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
 </section>
 <footer>
-<p><a href="79D十口采样扩展评估.md#ads8688">双 ADS8688 备选</a>可共用片选和复位，释放 GPIO28、44，余 32 个。切换上方选型可查看并导出各自的逐脚表。旧排针与 GPIO 同网，20 根片内模拟输入另计。</p>
+<p><a href="79D十口采样扩展评估.md#ads8688">双 ADS8688</a>共用片选和复位，和单片一样余 32 个 GPIO。切换上方选型可查看并导出各自的逐脚表。旧排针与 GPIO 同网，20 根片内模拟输入另计。</p>
 <p>普通 GPIO 选择 0，外设合并值为 4 × GMUX + MUX。OD 表示开漏。表中省略 PTP 不具备的 EMIF2。GPIO42/43 的 USB 功能和 GPIO133 的辅助时钟另列在说明中。</p>
 <p>可核对 <a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=18">TI 手册表 5-1</a>、<a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=40">表 5-3</a> 和 <a href="boards/MCU-27TI_27电赛TI79D主控板/SCH_MCU-27TI_P1-P6_A3_2026-12-13.pdf#page=4">旧 27TI 原理图 P4</a>。</p>
 </footer>
@@ -100,7 +100,7 @@ const data=[
 [25,25,"人机","ENC_B","输入",2,"HMI 6 脚 · eQEP2B","J10-21",[[1,"OUTPUTXBAR2"],[2,"EQEP2B"],[3,"MDRB"],[6,"SPISOMIB"],[7,"SD2_C1"]],22],
 [26,27,"人机","ENC_KEY","输入",0,"HMI 8 脚 · 旋钮按下","J10-22",[[1,"OUTPUTXBAR3"],[2,"EQEP2I"],[3,"MCLKXB"],[5,"OUTPUTXBAR3"],[6,"SPICLKB"],[7,"SD2_D2"]],22],
 [27,28,"人机","BUZZ","输出",0,"HMI 17 脚 · 蜂鸣使能","J10-23",[[1,"OUTPUTXBAR4"],[2,"EQEP2S"],[3,"MFSXB"],[5,"OUTPUTXBAR4"],[6,"SPISTEB"],[7,"SD2_C2"]],22],
-[28,64,"扩展ADC","ADS_CONVST","输出",5,"OUTPUTXBAR5 · ePWM1 SOCA 触发转换","J10-25",[[1,"SCIRXDA"],[2,"EM1CS4"],[5,"OUTPUTXBAR5"],[6,"EQEP3A"],[7,"SD2_D3"]],22],
+[28,64,"待分配","—","—","—","","J10-25",[[1,"SCIRXDA"],[2,"EM1CS4"],[5,"OUTPUTXBAR5"],[6,"EQEP3A"],[7,"SD2_D3"]],22],
 [29,65,"待分配","—","—","—","","J10-26",[[1,"SCITXDA"],[2,"EM1SDCKE"],[5,"OUTPUTXBAR6"],[6,"EQEP3B"],[7,"SD2_C3"]],22],
 [30,63,"待分配","—","—","—","","J10-24",[[1,"CANRXA"],[2,"EM1CLK"],[5,"OUTPUTXBAR7"],[6,"EQEP3S"],[7,"SD2_D4"]],22],
 [31,66,"人机","LED_RUN","输出",0,"HMI 13 脚 · 运行 · 蓝","J11-3",[[1,"CANTXA"],[2,"EM1WE"],[5,"OUTPUTXBAR8"],[6,"EQEP3I"],[7,"SD2_C4"]],22],
@@ -116,8 +116,8 @@ const data=[
 [41,89,"量程","SCLB","双向",6,"I2C-B · TCA6424A 时钟，兼休眠唤醒","J11-13",[[2,"EM1A3"],[6,"SCLB"]],23],
 [42,130,"调试","SCITXDA","输出",15,"隔离串口 TX · 与 USB0DM 复用","J12-14",[[6,"SDAA"],[15,"SCITXDA"]],23],
 [43,131,"调试","SCIRXDA","输入",15,"隔离串口 RX · 与 USB0DP 复用","J12-15",[[6,"SCLA"],[15,"SCIRXDA"]],24],
-[44,113,"扩展ADC","ADS_BUSY","输入",0,"高电平忙 · INPUT4 → XINT1 下降沿","J12-9",[[2,"EM1A4"]],24],
-[45,115,"扩展ADC","ADS_RESET_N","输出",0,"外置 ADC 硬件复位，低有效","J12-10",[[2,"EM1A5"]],24],
+[44,113,"待分配","—","—","—","","J12-9",[[2,"EM1A4"]],24],
+[45,115,"扩展ADC","ADS_RST_PD_N","输出",0,"RST/PD · 低脉冲宽度区分复位和掉电","J12-10",[[2,"EM1A5"]],24],
 [46,128,"待分配","—","—","—","","J12-12",[[2,"EM1A6"],[6,"SCIRXDD"]],24],
 [47,129,"待分配","—","—","—","","J12-13",[[2,"EM1A7"],[6,"SCITXDD"]],24],
 [48,90,"人机","KEY_L","输入",0,"HMI 9 脚 · 左键","J11-14",[[1,"OUTPUTXBAR3"],[2,"EM1A8"],[6,"SCITXDA"],[7,"SD1_D1"]],24],
@@ -131,9 +131,9 @@ const data=[
 [56,101,"待分配","—","—","—","","J11-22",[[1,"SPICLKA"],[2,"EM1D28"],[5,"EQEP2S"],[6,"SCITXDC"],[7,"SD2_D1"]],25],
 [57,102,"待分配","—","—","—","","J11-23",[[1,"SPISTEA"],[2,"EM1D27"],[5,"EQEP2I"],[6,"SCIRXDC"],[7,"SD2_C1"]],25],
 [58,103,"扩展ADC","SPISIMOA","输出",15,"SPI-A · MOSI → SDI","J11-24",[[1,"MCLKRA"],[2,"EM1D26"],[5,"OUTPUTXBAR1"],[6,"SPICLKB"],[7,"SD2_D2"],[15,"SPISIMOA"]],25],
-[59,104,"扩展ADC","SPISOMIA","输入",15,"SPI-A · MISO ← SDOA","J11-25",[[1,"MFSRA"],[2,"EM1D25"],[5,"OUTPUTXBAR2"],[6,"SPISTEB"],[7,"SD2_C2"],[15,"SPISOMIA"]],26],
+[59,104,"扩展ADC","SPISOMIA","输入",15,"SPI-A · MISO ← SDO","J11-25",[[1,"MFSRA"],[2,"EM1D25"],[5,"OUTPUTXBAR2"],[6,"SPISTEB"],[7,"SD2_C2"],[15,"SPISOMIA"]],26],
 [60,105,"扩展ADC","SPICLKA","输出",15,"SPI-A · SCLK","J11-26",[[1,"MCLKRB"],[2,"EM1D24"],[5,"OUTPUTXBAR3"],[6,"SPISIMOB"],[7,"SD2_D3"],[15,"SPICLKA"]],26],
-[61,107,"扩展ADC","ADC_CS_N","输出",0,"外置 ADC 软件片选，低有效，外拉高","J12-3",[[1,"MFSRB"],[2,"EM1D23"],[5,"OUTPUTXBAR4"],[6,"SPISOMIB"],[7,"SD2_C3"],[15,"SPISTEA"]],26],
+[61,107,"扩展ADC","ADC_CS_N","输出",0,"片选外拉高，下降沿采一个量，32 时钟","J12-3",[[1,"MFSRB"],[2,"EM1D23"],[5,"OUTPUTXBAR4"],[6,"SPISOMIB"],[7,"SD2_C3"],[15,"SPISTEA"]],26],
 [62,108,"待分配","—","—","—","","J12-4",[[1,"SCIRXDC"],[2,"EM1D22"],[5,"EQEP3A"],[6,"CANRXA"],[7,"SD2_D4"]],26],
 [63,109,"Flash","SPISIMOB","输出",15,"Flash · MOSI → DI","J12-5",[[1,"SCITXDC"],[2,"EM1D21"],[5,"EQEP3B"],[6,"CANTXA"],[7,"SD2_C4"],[15,"SPISIMOB"]],26],
 [64,110,"Flash","SPISOMIB","输入",15,"Flash · MISO ← DO","J12-6",[[2,"EM1D20"],[5,"EQEP3S"],[6,"SCIRXDA"],[15,"SPISOMIB"]],27],
@@ -183,8 +183,6 @@ function pinRanges(pins){
  return ranges.map(([a,b])=>a===b?String(a):a+'～'+b).join('、')
 }
 const alternate=new Map([
- [28,['待分配','—','—','—','']],
- [44,['待分配','—','—','—','']],
  [45,['扩展ADC','ADS_RST_PD_N','输出',0,'两片共用 RST/PD · 复位和掉电时序不同']],
  [58,['扩展ADC','SPISIMOA','输出',15,'SPI-A · MOSI → 两片 SDI']],
  [59,['扩展ADC','SPISOMIA','输入',15,'SPI-A · MISO ← 电流片 SDO · 先 I 后 V']],
@@ -201,7 +199,7 @@ function selectADC(){
  $('#freebar').style.setProperty('--n',remaining.length);
  $('#usedbar').style.setProperty('--n',pins.length-remaining.length);
  $('#remaining').textContent='待分配　'+pinRanges(remaining);
- $('#note').textContent=dual?'两片菊花链共用 CS，释放 GPIO28、44。每对 48 时钟。':'GPIO28 触发，GPIO44 读 BUSY。每对 32 时钟。';
+ $('#note').textContent=dual?'两片共用 CS。每对 48 时钟，同口 V/I 同采。':'每量 32 时钟，同口 V/I 按顺序采集。';
  $('#trial').href='采样板与79D接口试算.html'+(dual?'?adc=dual':'')+'#scan';
  for(const b of $('#groups').children){
   const g=b.dataset.g;
@@ -240,7 +238,7 @@ $('#clear').onclick=()=>{group='全部';$('#q').value='';$('#sort').value='0';sh
 $('#csv').onclick=()=>{
  const rows=[['GPIO','PTP管脚','分类','信号','方向','MUX','备注','旧27TI排针','复用候选','TI页码'],...visible.map(r=>['GPIO'+r[0],...r.slice(1,8),fns(r),r[9]])];
  const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+($('#adc').value==='dual'?'双ADS8688_':'')+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+($('#adc').value==='dual'?'双ADS8688_':'单ADS8688_')+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
 $('#adc').onchange=selectADC;
 if(new URLSearchParams(location.search).get('adc')==='dual')$('#adc').value='dual';
