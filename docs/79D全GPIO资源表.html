@@ -50,6 +50,18 @@ td{border:0;padding:4px 0}td:nth-child(4),td:last-child{grid-column:1/-1;min-wid
 td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 "}td:nth-child(6):before{content:"MUX "}td:nth-child(7):before{content:"旧 "}thead{display:none}
 }
 @media print{main{max-width:none;padding:0}section{padding:0;border:0}section.summary,nav,.filters,header a{display:none}.wrap{overflow:visible;max-height:none}th{position:static}th,td{padding:4px}tr{break-inside:avoid}code,table{font-size:11px}}
+#overview{margin-top:14px;border:1px solid #c9dce5;border-radius:10px;background:white;padding:12px 16px}
+#overview summary{cursor:pointer;font-weight:700;color:#105476}
+#overview>p{font-size:13px;color:#486474;margin:8px 0}
+.family{display:grid;grid-template-columns:195px 1fr;gap:14px;padding:10px 0;border-top:1px solid #dae5eb;break-inside:avoid}
+.family p{font-size:12px;color:#486474;margin:3px 0}
+.signalset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-content:start}
+.signalset button{display:flex;align-items:center;gap:5px;padding:5px 7px;font-size:12px;color:#244356;border:1px solid #d7e2eb;background:#f3f7fa;font-variant-numeric:tabular-nums}
+.signalset b{font-size:14px;color:#104b75}.signalset small{margin-left:auto;font-size:12px}
+.family:nth-child(6) button{background:#fff5e3}.family:nth-child(7) button{background:#e0f6f1}
+.signalset button:is(:focus,:hover){border-color:#007367;box-shadow:inset 0 0 0 1px #007367}
+@media(min-width:1110px){.signalset{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:830px){.family{grid-template-columns:1fr;gap:6px}#overview{padding:10px}.signalset{grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))}}
 </style>
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
@@ -70,7 +82,12 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <div class="row"><strong>从剩余 32 根中试选外设</strong><nav><button id="basic">仅基础分配</button><button id="recommended">套用建议</button></nav></div>
 <nav id="addons" aria-label="切换建议外设"></nav>
 <small>深色为本次试选，数字为占用脚数。只改变本页的分配和导出结果。GPIO99 保留给 PWM 硬件跳闸。</small></section>
-<section>
+<details id="overview">
+<summary>97 根 GPIO 分类总览　·　用途与物理脚号</summary>
+<p>每格左侧粗体为 GPIO 编号，右侧为 PTP 物理脚号。点击任一格可查看方向、MUX 和复用选项。下方筛选不改变总览。</p>
+<div id="families"></div>
+</details>
+<section id="detail">
 <nav id="groups" aria-label="按用途筛选"></nav>
 <div class="filters">
 <input type="search" id="q" placeholder="查 GPIO、网络名、复用功能、旧排针或 PTP:118" aria-label="搜索 GPIO">
@@ -78,6 +95,7 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <button id="clear">清除筛选</button><button id="csv">导出筛选结果 CSV</button></div>
 <div id="status" class="row"><span id="count" aria-live="polite"></span><small>复用项前的数字是合并选择值。每脚同一时刻只能选择一种功能。</small></div>
 <div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
+<p style="margin-top:10px"><a href="#overview">返回分类总览</a></p>
 </section>
 <footer>
 <p>GPIO87～94 连续八位留作扩展。28/29 可选 eQEP3 A/B 或 SD2_D3/C3，52/53 可选 SD1_D3/C3。旧排针与 GPIO 同网，20 根片内模拟输入另计。</p>
@@ -206,6 +224,32 @@ const proposed=[["CAN-A","CAN",[[36,83,"CANRXA","输入",6,"模块间通信"],[3
 ["eCAP1","捕获",[[44,113,"CAP_IN1","输入",0,"INPUT7 → eCAP1 · 过零参考"]]],
 ["eCAP2","捕获",[[68,133,"CAP_IN2","输入",0,"INPUT8 → eCAP2 · 外部脉冲"]]]];
 let pins=data;
+const families=[
+ ['功率控制与保护',['PWM','关断','跳闸'],'12 对 A/B 输出、12 路独立关断请求和 1 路汇总跳闸。DIS 极性待核。'],
+ ['人机交互与 RTC',['人机'],'旋钮、按压、四键、蜂鸣器和三灯。两个 OLED 和可选 RTC 共用 I²C-A。'],
+ ['采样与量程',['量程','扩展ADC'],'I²C-B 选档，SPI-A 读取 ADS8688。四组高速口的模拟输入另计。'],
+ ['波形与故障存储',['Flash'],'SPI-B 独占，外接 256 Mbit Flash。采样和存储的时钟、数据、片选全部分开。'],
+ ['调试与启动',['调试','启动'],'SCI-A 供隔离调试。GPIO72、84 用于默认启动选择。'],
+ ['扩展建议',['CAN','串口','SPI-C','捕获'],'此区随上方试选联动。CAN 和串口仅预留逻辑侧信号。'],
+ ['待分配',['待分配'],'保留 GPIO87～94 连续八位。每个脚号只计一次。']
+];
+function renderOverview(){
+ const labels={24:'旋钮 A',25:'旋钮 B',26:'旋钮按压',27:'蜂鸣器',31:'蓝灯',32:'SDA-A',33:'SCL-A',34:'红灯',35:'绿灯',40:'SDA-B',41:'SCL-B',42:'SCI-A TX',43:'SCI-A RX',44:'eCAP1',45:'RST/PD',48:'左键',49:'上键',50:'下键',51:'右键',58:'A MOSI',59:'A MISO',60:'A SCLK',61:'A CS',63:'B MOSI',64:'B MISO',65:'B SCLK',66:'B CS',67:'C CS',68:'eCAP2',69:'C MOSI',70:'C MISO',71:'C SCLK',72:'BOOT',84:'BOOT'};
+ $('#families').innerHTML=families.map(([name,groups,desc])=>{
+  const subset=groups.flatMap(g=>pins.filter(r=>r[2]===g));
+  const items=subset.map(([n,p,g,s,d,m,note])=>{
+   const label=g==='待分配'?'':g==='PWM'?s.slice(1):g==='关断'?'DIS'+s.match(/\d+/)[0]:labels[n]||s;
+   return '<button data-pin="'+n+'" title="GPIO'+n+' · PTP '+p+' · '+d+' · '+note+'" aria-label="GPIO'+n+' '+label+' 物理脚 '+p+'"><b>'+n+'</b>'+label+'<small>'+p+'</small></button>';
+  }).join('');
+  return '<div class="family"><div><strong>'+name+'　'+subset.length+' 根</strong><p>'+desc+'</p></div><div class="signalset">'+items+'</div></div>';
+ }).join('');
+}
+$('#families').onclick=e=>{
+ const btn=e.target.closest('[data-pin]');
+ if(!btn)return;
+ group='全部';$('#q').value='GPIO'+btn.dataset.pin;show();
+ $('#q').focus({preventScroll:true});$('#detail').scrollIntoView();
+};
 function applyGroups(){
  const routes=new Map();
  for(const b of $('#addons').children){
@@ -230,6 +274,7 @@ function applyGroups(){
   const g=b.dataset.g;
   b.textContent=g+' '+pins.filter(r=>g==='全部'||r[2]===g).length;
  }
+ renderOverview();
  show();
 }
 function usePreset(enabled){
@@ -283,5 +328,13 @@ proposed.forEach(([name,g,rows],i)=>{
 $('#basic').onclick=()=>usePreset(false);
 $('#recommended').onclick=()=>usePreset(true);
 usePreset(true);
+function openOverview(){
+ if(location.hash==='#overview'){
+  $('#overview').open=true;
+  $('#overview').scrollIntoView();
+ }
+}
+window.addEventListener('hashchange',openOverview);
+openOverview();
 </script>
 </html>
