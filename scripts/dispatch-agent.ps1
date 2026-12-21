@@ -46,9 +46,6 @@ try { chcp 65001 | Out-Null } catch {}
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $LogsDir = Join-Path $RepoRoot '.ai\logs'
-if (-not (Test-Path $LogsDir)) {
-    New-Item -ItemType Directory -Force -Path $LogsDir | Out-Null
-}
 
 # 读取任务文本
 if ([string]::IsNullOrWhiteSpace($Task) -and -not [string]::IsNullOrWhiteSpace($TaskFile)) {
@@ -63,18 +60,19 @@ if ([string]::IsNullOrWhiteSpace($Task)) {
     exit 2
 }
 
-# 组装注入上下文后的提示词
-$finalPrompt = $Task
+# 背景提示可以省略，职责和读写边界始终随任务下发。
+$prefixLines = @()
 if (-not $SkipStateHint) {
-    $prefixLines = @(
-        '你正在通过 27DS 统一 CLI 调度脚本执行任务，工作目录为 C:\Users\hmg\Desktop\27DS。',
-        '请先遵守根目录 AGENTS.md 规范；开工前按需核对 .ai/STATE.md 与 docs/HARDWARE_PROFILES.md。',
-        "当前权限模式：$Mode（若为 read-only 请勿尝试修改文件或提交 Git）。",
-        '--- 实际任务 ---',
-        $Task
-    )
-    $finalPrompt = ($prefixLines -join "`n")
+    $prefixLines += "27DS CLI 子任务，工作目录为 $RepoRoot。"
 }
+$prefixLines += '遵守根目录 AGENTS.md。开工必读 .ai/STATE.md 并检查 Git，涉及硬件时核对 docs/HARDWARE_PROFILES.md，涉及任务或架构时核对任务与决策。'
+if ($Mode -eq 'read-only') {
+    $prefixLines += '当前为 read-only，只回报结果，不得写入文件或提交 Git。'
+} else {
+    $prefixLines += '当前为 workspace-write，只修改任务明确分配的文件。'
+}
+$prefixLines += '主调度者统一负责归档、交接和受控提交，子任务不单独提交或重复写交接。'
+$finalPrompt = ($prefixLines + @('--- 实际任务 ---', $Task)) -join "`n"
 
 # 记录执行前 Git 状态
 Push-Location $RepoRoot
@@ -207,6 +205,7 @@ $elapsedSec = [math]::Round($sw.Elapsed.TotalSeconds, 1)
 # 自动归档到 .ai/logs/YYYY-MM-DD_NN_<agent>_<topic>.md
 $logPath = ''
 if (-not $NoLog) {
+    [System.IO.Directory]::CreateDirectory($LogsDir) | Out-Null
     $dateStr = $startTime.ToString('yyyy-MM-dd')
     $existing = Get-ChildItem -Path $LogsDir -Filter "${dateStr}_*.md" -File -ErrorAction SilentlyContinue
     $maxSeq = 0
@@ -260,7 +259,7 @@ if (-not $NoLog) {
         '',
         $answerBlock,
         '',
-        '## 3. 执行后工作区状态（`git status --short`）',
+        '## 3. 子任务结束、父脚本归档前的工作区状态（`git status --short`）',
         '',
         '```text',
         $statusBlock,
@@ -291,6 +290,8 @@ Write-Host "ExitCode   : $exitCode"
 Write-Host "ElapsedSec : $elapsedSec"
 if ($logPath) {
     Write-Host "LogFile    : $logPath"
+    Write-Host "Handoff    : [调度记录](logs/$logFileName)"
+    Write-Host "主调度者请核对日志，更新 .ai/HANDOFF.md 与 .ai/STATE.md，并复查归档后的 Git 状态。"
 }
 Write-Host "--- Answer ---"
 if ($answerText) {
