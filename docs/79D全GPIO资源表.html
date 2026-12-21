@@ -32,8 +32,15 @@ tr:hover{background:#f3f9f9}.badge{background:#edf1f4;border-radius:4px;color:#2
 code{font:13px Consolas,monospace;display:inline-block;white-space:nowrap;margin-right:10px}
 code b{color:#477388;font-weight:400}code.active{font-weight:bold;color:#0a6660}
 #empty{padding:16px;text-align:center}footer{margin-top:12px}
-.trip{background:#dceaff;color:#1e4c8a}
-#groups{border-top:1px solid #dce5ea;padding-top:12px}
+.trip{background:#dceaff;color:#1e4c8a}.opt{background:#fff0d5;color:#864b08}
+.summary .gold{color:#f3c478}
+.bus{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 5px}
+.bus>div{background:white;border-radius:7px;padding:9px 13px;border-left:4px solid #0b6c65}
+.bus>div:nth-child(2){border-color:#3b779e}.bus>div:last-child{border-color:#cc8d2c}
+.bus b{display:block}.bus div>span{font-size:13px;color:#486474}
+.plan{padding-block:10px}#addons{margin:7px 0 4px}#addons button,.plan button{padding:4px 10px}
+@media(max-width:850px){.bus{grid-template-columns:1fr;gap:5px}.bus>div{padding-block:5px}}
+@media print{.plan{display:none}}
 #remaining{overflow-wrap:anywhere}
 @media(max-width:770px){
 main{padding:12px}h1{font-size:21px}section{padding:12px}section.summary{padding:12px}.summary .row{display:grid;grid-template-columns:1fr 1fr}.summary b{font-size:19px}
@@ -47,25 +54,33 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
 <h1>GPIO 逐脚资源表</h1>
-<p class="muted">4 口片内差分，ADS8688 单片扩 4 口、双片按扩 6 口试算。20 MHz 接 X1，RTC 预留在 I2C-A。SPI-B 接 256 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 20 × 1 MiB</a>。</p>
-<div class="filters"><label for="adc">扩展口 ADC</label><select id="adc"><option value="base">ADS8688 × 1（八口试算）</option><option value="dual">ADS8688 × 2（十口试算）</option></select><small id="note" role="status"></small></div>
+<p class="muted">已选 4 组高速差分 + 4 组扩展采样。20 MHz 接 X1，RTC 与双屏共用 I2C-A，I2C-B 控制 16 个选档位。<a href="采样板与79D接口试算.html#scan">查看八口试算</a></p>
+<div class="bus" aria-label="三路独立 SPI，均按 MOSI、MISO、SCLK、CS 顺序列出 GPIO">
+<div><b>SPI-A　采样专用</b><span>ADS8688 · GPIO58 / 59 / 60 / 61</span></div>
+<div><b>SPI-B　存储专用</b><span>256 Mbit Flash · GPIO63 / 64 / 65 / 66</span></div>
+<div><b>SPI-C　<span id="spiC">扩展建议</span></b><span>扩展接口 · GPIO69 / 70 / 71 / 67</span></div>
+</div>
+<small>以上 GPIO 依次为 MOSI、MISO、SCLK、CS。三组分别接线，45 另接 ADC 复位。<a href="79D外部Flash分区与波形记录.md">录波 CH1～16，预留 CH17～20</a></small>
 <section class="summary">
-<div class="row"><span><b>97</b>数字 GPIO</span><span><b id="used">65</b>已分配或预留</span><span><b class="green" id="free">32</b>待分配</span></div>
-<div class="bar" aria-hidden="true"><i id="usedbar" style="--n:65;--c:#90bddd"></i><i id="freebar" style="--n:32;--c:#53d7c3"></i></div>
+<div class="row"><span><b>97</b>数字 GPIO</span><span><b>65</b>基础占用</span><span><b class="gold" id="extra">16</b>扩展建议</span><span><b id="used">81</b>合计</span><span><b class="green" id="free">16</b>待分配</span></div>
+<div class="bar" aria-hidden="true"><i style="--n:65;--c:#90bddd"></i><i id="extrabar" style="--n:16;--c:#f3c478"></i><i id="freebar" style="--n:16;--c:#53d7c3"></i></div>
 <p id="remaining" aria-live="polite"></p>
 </section>
+<section class="plan">
+<div class="row"><strong>从剩余 32 根中试选外设</strong><nav><button id="basic">仅基础分配</button><button id="recommended">套用建议</button></nav></div>
+<nav id="addons" aria-label="切换建议外设"></nav>
+<small>深色为本次试选，数字为占用脚数。只改变本页的分配和导出结果。GPIO99 保留给 PWM 硬件跳闸。</small></section>
 <section>
-<p style="margin-bottom:12px">I2C-B 程控量程，SPI-A 读取外置 ADC。供电和接线由人工确认。PWM 接口集成硬件跳闸回传，暂由 GPIO99 汇总到 TZ1。<a id="trial" href="采样板与79D接口试算.html#scan">全程控量程与十口试算</a></p>
 <nav id="groups" aria-label="按用途筛选"></nav>
 <div class="filters">
 <input type="search" id="q" placeholder="查 GPIO、网络名、复用功能、旧排针或 PTP:118" aria-label="搜索 GPIO">
 <select id="sort" aria-label="排序"><option value="0">按 GPIO 编号</option><option value="1">按芯片脚号</option></select>
-<button id="clear">重置</button><button id="csv">导出筛选结果 CSV</button></div>
+<button id="clear">清除筛选</button><button id="csv">导出筛选结果 CSV</button></div>
 <div id="status" class="row"><span id="count" aria-live="polite"></span><small>复用项前的数字是合并选择值。每脚同一时刻只能选择一种功能。</small></div>
 <div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
 </section>
 <footer>
-<p><a href="79D十口采样扩展评估.md#ads8688">双 ADS8688</a>共用片选和复位，和单片一样余 32 个 GPIO。切换上方选型可查看并导出各自的逐脚表。旧排针与 GPIO 同网，20 根片内模拟输入另计。</p>
+<p>GPIO87～94 连续八位留作扩展。28/29 可选 eQEP3 A/B 或 SD2_D3/C3，52/53 可选 SD1_D3/C3。旧排针与 GPIO 同网，20 根片内模拟输入另计。</p>
 <p>普通 GPIO 选择 0，外设合并值为 4 × GMUX + MUX。OD 表示开漏。表中省略 PTP 不具备的 EMIF2。GPIO42/43 的 USB 功能和 GPIO133 的辅助时钟另列在说明中。</p>
 <p>可核对 <a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=18">TI 手册表 5-1</a>、<a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=40">表 5-3</a> 和 <a href="boards/MCU-27TI_27电赛TI79D主控板/SCH_MCU-27TI_P1-P6_A3_2026-12-13.pdf#page=4">旧 27TI 原理图 P4</a>。</p>
 </footer>
@@ -172,7 +187,7 @@ const data=[
 ];
 const $=s=>document.querySelector(s);
 let group='全部',visible=[];
-const options=['全部','待分配','扩展ADC','量程','跳闸','人机','Flash','PWM','关断','调试','启动'];
+const options=['全部','待分配','CAN','串口','SPI-C','捕获','扩展ADC','量程','跳闸','人机','Flash','PWM','关断','调试','启动'];
 function pinRanges(pins){
  const ranges=[];
  for(const n of pins){
@@ -182,30 +197,44 @@ function pinRanges(pins){
  }
  return ranges.map(([a,b])=>a===b?String(a):a+'～'+b).join('、')
 }
-const alternate=new Map([
- [45,['扩展ADC','ADS_RST_PD_N','输出',0,'两片共用 RST/PD · 复位和掉电时序不同']],
- [58,['扩展ADC','SPISIMOA','输出',15,'SPI-A · MOSI → 两片 SDI']],
- [59,['扩展ADC','SPISOMIA','输入',15,'SPI-A · MISO ← 电流片 SDO · 先 I 后 V']],
- [60,['扩展ADC','SPICLKA','输出',15,'SPI-A · 两片共用 SCLK']],
- [61,['扩展ADC','ADC_CS_N','输出',0,'共用片选，下降沿采样，低电平 48 时钟']]
-]);
+const proposed=[["CAN-A","CAN",[[36,83,"CANRXA","输入",6,"模块间通信"],[37,84,"CANTXA","输出",6,"模块间通信"]]],
+["CAN-B","CAN",[[38,85,"CANTXB","输出",6,"第二条独立 CAN 总线"],[39,86,"CANRXB","输入",6,"第二条独立 CAN 总线"]]],
+["SCI-B","串口",[[54,98,"SCITXDB","输出",6,"外接串口设备"],[55,100,"SCIRXDB","输入",6,"外接串口设备"]]],
+["SCI-C","串口",[[56,101,"SCITXDC","输出",6,"仪表或通信模块"],[57,102,"SCIRXDC","输入",6,"仪表或通信模块"]]],
+["SCI-D","串口",[[46,128,"SCIRXDD","输入",6,"备用串口"],[47,129,"SCITXDD","输出",6,"备用串口"]]],
+["SPI-C","SPI-C",[[69,134,"SPISIMOC","输出",15,"扩展 MOSI"],[70,135,"SPISOMIC","输入",15,"扩展 MISO"],[71,136,"SPICLKC","输出",15,"扩展 SCLK"],[67,132,"EXT_CS_N","输出",0,"软件片选，外拉高，避开 GPIO72"]]],
+["eCAP1","捕获",[[44,113,"CAP_IN1","输入",0,"INPUT7 → eCAP1 · 过零参考"]]],
+["eCAP2","捕获",[[68,133,"CAP_IN2","输入",0,"INPUT8 → eCAP2 · 外部脉冲"]]]];
 let pins=data;
-function selectADC(){
- const dual=$('#adc').value==='dual';
- pins=dual?data.map(row=>alternate.has(row[0])?[...row.slice(0,2),...alternate.get(row[0]),...row.slice(7)]:row):data;
+function applyGroups(){
+ const routes=new Map();
+ for(const b of $('#addons').children){
+  if(b.getAttribute('aria-pressed')!=='true')continue;
+  const [name,g,rows]=proposed[Number(b.dataset.index)];
+  for(const [n,ptp,signal,dir,mux,note] of rows){
+   const src=data.find(r=>r[0]===n);
+   if(!src||src[1]!==ptp||src[2]!=='待分配'||routes.has(n))throw Error('GPIO 分配冲突 '+n);
+   routes.set(n,[g,signal,dir,mux,'建议 · '+(g===name?'':name+' · ')+note]);
+  }
+ }
+ pins=data.map(row=>routes.has(row[0])?[...row.slice(0,2),...routes.get(row[0]),...row.slice(7)]:row);
  const remaining=pins.filter(r=>r[2]==='待分配').map(r=>r[0]);
  $('#free').textContent=remaining.length;
+ $('#extra').textContent=routes.size;
  $('#used').textContent=pins.length-remaining.length;
  $('#freebar').style.setProperty('--n',remaining.length);
- $('#usedbar').style.setProperty('--n',pins.length-remaining.length);
+ $('#extrabar').style.setProperty('--n',routes.size);
  $('#remaining').textContent='待分配　'+pinRanges(remaining);
- $('#note').textContent=dual?'两片共用 CS。每对 48 时钟，同口 V/I 同采。':'每量 32 时钟，同口 V/I 按顺序采集。';
- $('#trial').href='采样板与79D接口试算.html'+(dual?'?adc=dual':'')+'#scan';
+ $('#spiC').textContent=routes.has(67)?'扩展建议':'未分配';
  for(const b of $('#groups').children){
   const g=b.dataset.g;
   b.textContent=g+' '+pins.filter(r=>g==='全部'||r[2]===g).length;
  }
  show();
+}
+function usePreset(enabled){
+ for(const b of $('#addons').children)b.setAttribute('aria-pressed',String(enabled));
+ group='全部';$('#q').value='';applyGroups();
 }
 const fns=r=>r[8].map(([k,f])=>k+' '+f).join(' / ');
 const clean=s=>String(s).trim().toUpperCase().replace(/\s+/g,'');
@@ -224,7 +253,7 @@ function show(){
  $('#csv').disabled=!visible.length;
  $('#groups').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===group));
  $('tbody').innerHTML=visible.map(([n,p,g,name,dir,m,note,j,alt])=>{
- const style=g==='跳闸'?'trip':g==='人机'?'hm':g==='待分配'?'free':g==='关断'||g==='启动'?'power':'';
+ const style=note.startsWith('建议 · ')?'opt':g==='跳闸'?'trip':g==='人机'?'hm':g==='待分配'?'free':g==='关断'||g==='启动'?'power':'';
  const tags=alt.map(([x,v])=>'<code class="'+(m===x?'active':'')+'"><b>'+x+'</b> '+v+'</code>').join(' ');
  return '<tr><td>GPIO'+n+'</td><td>'+p+'</td><td><span class="badge '+style+'">'+g+'</span></td><td><b>'+name+'</b><small>'+note+'</small></td><td>'+dir+'</td><td>'+m+'</td><td>'+j+'</td><td>'+tags+'</td></tr>'
  }).join('');
@@ -236,12 +265,23 @@ for(const g of options){
 $('#q').oninput=show;$('#sort').onchange=show;
 $('#clear').onclick=()=>{group='全部';$('#q').value='';$('#sort').value='0';show()};
 $('#csv').onclick=()=>{
- const rows=[['GPIO','PTP管脚','分类','信号','方向','MUX','备注','旧27TI排针','复用候选','TI页码'],...visible.map(r=>['GPIO'+r[0],...r.slice(1,8),fns(r),r[9]])];
+ const rows=[['GPIO','PTP管脚','状态','分类','信号','方向','MUX','备注','旧27TI排针','复用候选','TI页码'],...visible.map(r=>['GPIO'+r[0],r[1],r[2]==='待分配'?'待分配':r[6].startsWith('建议 · ')?'扩展建议':'基础分配',...r.slice(2,8),fns(r),r[9]])];
  const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+($('#adc').value==='dual'?'双ADS8688_':'单ADS8688_')+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+('试选'+$('#extra').textContent+'脚_')+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
-$('#adc').onchange=selectADC;
-if(new URLSearchParams(location.search).get('adc')==='dual')$('#adc').value='dual';
-selectADC();
+proposed.forEach(([name,g,rows],i)=>{
+ const b=document.createElement('button');
+ b.dataset.index=i;
+ b.textContent=name+' · '+rows.length;
+ b.title=rows.map(([n,p,s])=>'GPIO'+n+' '+s).join(' / ');
+ b.onclick=()=>{
+  b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+  applyGroups();
+ };
+ $('#addons').append(b);
+});
+$('#basic').onclick=()=>usePreset(false);
+$('#recommended').onclick=()=>usePreset(true);
+usePreset(true);
 </script>
 </html>

@@ -90,13 +90,13 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 </section>
 <section id="scan">
 <div class="row"><h2>采样口数量与程控量程</h2><small>每块板 1 路电压 + 1 路电流 · 50 kHz 控制周期示例</small></div>
-<nav aria-label="采样配置"><button data-type="ext">八口 · ADS8688 × 1</button><button data-type="dual">十口 · ADS8688 × 2</button><button data-type="mux">比较 · 2 直连 + 8 复用</button><button data-type="single">比较 · 10 口片内单端</button></nav>
+<nav aria-label="采样配置"><button data-type="ext">已选 · 八口 ADS8688 × 1</button><button data-type="dual">比较 · 十口 ADS8688 × 2</button><button data-type="mux">比较 · 2 直连 + 8 复用</button><button data-type="single">比较 · 10 口片内单端</button></nav>
 <div class="readout" role="status" id="architecture"></div>
 <p class="sub">每口可独立试选电压与电流档。下方显示单个量的平均采样率和理想量化步长。采样率不代表可测带宽，步长不代表绝对精度。</p>
 <div id="ports"></div>
 <div class="row"><button id="restore">所有口恢复大档</button><small>电压由主控接收端选档，电流经第 9 脚 I_RANGE_SEL 隔离控制。</small></div>
 <p class="info" id="skew"></p>
-<p class="sub">试算不连接硬件。实物建议停机换档，运行锁定。每个量独占 1 MiB 录波区。卡片上 CH 为波形编号，P 为量程扩展器端口位，均按电压、电流排序。<a id="gpio" href="79D全GPIO资源表.html">查看 GPIO</a> · <a href="79D十口采样扩展评估.md">架构、时序与供电预算</a></p>
+<p class="sub">试算不连接硬件。实物建议停机换档，运行锁定。八口启用 CH1～16，每区 1 MiB，CH17～20 预留。十口选项只作历史对照。卡片上 CH 为波形编号，P 为量程扩展器端口位，均按电压、电流排序。<a id="gpio" href="79D全GPIO资源表.html">查看 GPIO</a> · <a href="79D十口采样扩展评估.md">架构、时序与供电预算</a></p>
 </section>
 <section>
 <div class="row"><h2>单口独立试算 · 片内差分通道</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
@@ -117,14 +117,14 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <section>
 <div class="row"><h2>辅助电源分配</h2><small>两种输出电压　·　控制与驱动隔离</small></div>
 <div class="grid" style="margin-top:10px">
-<div class="panel"><h3>5 V　控制侧 · GND_CTL</h3><p>主控给每个采样口单独限流。十口共预算 2 A，留 25% 余量取 2.5 A。主控和功率板逻辑用电另计。</p></div>
+<div class="panel"><h3>5 V　控制侧 · GND_CTL</h3><p>主控给每个采样口单独限流。八口共预算 1.6 A，留 25% 余量取 2 A。主控和功率板逻辑用电另计。</p></div>
 <div class="panel"><h3>12 V　驱动侧 · GND_DRV</h3><p>只送功率板驱动侧，禁止接入 J 或 H。驱动返回接各自 PV− 的两台设备若需保持独立，须分开隔离供电。</p></div>
 </div>
 </section>
 <section>
 <h2>停机设置量程</h2>
 <p>断电插拔。人工确认接线和供电。电压和电流均由主控设置。第 9 脚建议低电平选 ±20 A、高电平选 ±4 A，第 10 脚暂留空。</p>
-<p class="sub">主控命令不能证明模拟开关已动作，需核实实际增益与标定。功率板独立保护，硬件跳闸经 PWM 接口回传。十口选档与单口波形试算独立。</p>
+<p class="sub">主控命令不能证明模拟开关已动作，需核实实际增益与标定。功率板独立保护，硬件跳闸经 PWM 接口回传。多口选档与单口波形试算独立。</p>
 </section>
 <footer>量程只限定测量范围。过载时不得使用理论外推值。100 kHz 指模拟链的目标带宽，50 kHz 为快环更新率。硬件保护须独立工作。</footer>
 </main>
@@ -181,8 +181,8 @@ for(const [label,...settings] of presets){
 document.querySelector('.settings').addEventListener('input',()=>{mark(null);display()});
 $('cases').firstElementChild.click();
 const schemes={
- ext:['八口试算 · 4 口直连 + 4 口外扩 · 余 32 个 GPIO','ADS8688 每 10 µs 采一个量 · V5、I5 至 V8、I8 共 8 步 · 80 µs 一轮','口 1～4 仍分两批采。口 5～8 各占两个输入，按 ±2.56 V 档试算。同口 V/I 相隔 10 µs，50 Hz 对应 0.18°。CH17～20 预留。'],
- dual:['方案 A 备选 · 4 口直连 + 6 口外扩 · 余 32 个 GPIO','两颗 ADS8688 共用片选，电压、电流各一颗 · 每 20 µs 采一口 · 48 时钟约 5.76 µs','同口 V/I 共用 CS 下降沿。六口一轮 120 µs，首末口相差 100 µs。按 ±2.56 V 档、0.25～2.25 V 输入试算，需验证片选抖动和两片相差。'],
+ ext:['已选八口 · 4 口直连 + 4 口外扩 · SPI-A 专用','ADS8688 每 10 µs 采一个量 · V5、I5 至 V8、I8 共 8 步 · 80 µs 一轮','口 1～4 仍分两批采。口 5～8 各占两个输入，按 ±2.56 V 档试算。同口 V/I 相隔 10 µs，50 Hz 对应 0.18°。CH17～20 预留。'],
+ dual:['历史比较 · 4 口直连 + 6 口外扩','两颗 ADS8688 共用片选，电压、电流各一颗 · 每 20 µs 采一口 · 48 时钟约 5.76 µs','同口 V/I 共用 CS 下降沿。六口一轮 120 µs，首末口相差 100 µs。按 ±2.56 V 档、0.25～2.25 V 输入试算，需验证片选抖动和两片相差。'],
  mux:['4 个直连量 + 16 个分时复用量，全部片内差分','16 根片内模拟脚 · 两组四选一同步轮换 · 4 个地址轮回 80 µs','口 1、2 直连。每周期口 3～6 和 7～10 各选一口，不同地址最大偏移 60 µs。需验证开关建立时间、残留和串扰。'],
  single:['20 个片内 12 位单端量','20 根片内模拟脚全部用完 · 主控先做差转单 · 按各核负载分 6 批','四核一批最多采 4 个量。50 kS/s 仅表示每个控制周期采一轮的目标，20 路分批采，±60 V 档每码约 36.62 mV。']
 };
@@ -201,7 +201,6 @@ function refreshScheme(){
   $('ports').classList.toggle('eight',scheme==='ext');
  $('architecture').innerHTML=title+'<small>'+desc+'</small>';
  $('skew').textContent=skew;
- $('gpio').href='79D全GPIO资源表.html'+(scheme==='dual'?'?adc=dual':'');
  for(const btn of document.querySelectorAll('[data-type]'))btn.setAttribute('aria-pressed',String(btn.dataset.type===scheme));
  controls.forEach(({el,v,a},i)=>{
   el.hidden=scheme==='ext'&&i>=8;
