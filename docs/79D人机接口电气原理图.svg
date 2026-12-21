@@ -1,0 +1,370 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1130" width="1600" height="1130" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" fill="#13324b"><title>79D 人机接口电气原理图</title><desc>J1 与 J2 逐针直通。全图同名网络相连，所有地均为控制地。</desc>
+<rect x="0" y="0" width="1600" height="1130" fill="#fff" stroke="none" rx="0"/>
+<text x="30" y="50" text-anchor="start" font-weight="700" font-size="29" fill="#173c58">27DS     /     F28379D     人机接口电气原理图</text>
+<text x="1570" y="48" text-anchor="end" font-weight="600" font-size="17" fill="#125b69">评审稿     ·     2026-12-21     /     01</text>
+<text x="30" y="82" text-anchor="start" font-weight="400" font-size="16" fill="#466778">同名网络相连。地符号均为 GND_CTL。J1、J2 为操作板专用接口，电源来自主控。器件位号仅在本图内有效。</text>
+<rect x="30" y="105" width="484" height="963" fill="#fff" stroke="#c0d2dd" rx="4"/>
+<rect x="31" y="106" width="482" height="39" fill="#edf5f8" stroke="none" rx="3"/>
+<text x="46" y="131" text-anchor="start" font-weight="700" font-size="18" fill="#125b69">01    主控与操作板</text>
+<text x="499" y="131" text-anchor="end" font-weight="400" font-size="14" fill="#466778">2 × 10  /  同号直通</text>
+<text x="53" y="175" text-anchor="start" font-weight="400" font-size="15" fill="#466778">GPIO   ·   PTP 管脚</text>
+<text x="229" y="175" text-anchor="middle" font-weight="400" font-size="15" fill="#466778">J1</text>
+<text x="291" y="175" text-anchor="middle" font-weight="400" font-size="15" fill="#466778">J2</text>
+<text x="352" y="175" text-anchor="start" font-weight="400" font-size="15" fill="#466778">网络</text>
+<rect x="208" y="188" width="42" height="737" fill="#f3f7f9" stroke="#173c58" rx="0"/>
+<rect x="270" y="188" width="42" height="737" fill="#f3f7f9" stroke="#173c58" rx="0"/>
+<text x="51" y="210" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO32     /     67</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 205h39 M250 205h20 M312 205h29"/>
+<text x="229" y="210" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">1</text>
+<text x="291" y="210" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">1</text>
+<text x="350" y="210" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">SDAA</text>
+<text x="51" y="247" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 242h39 M250 242h20 M312 242h29"/>
+<text x="229" y="247" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">2</text>
+<text x="291" y="247" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">2</text>
+<text x="350" y="247" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">GND_CTL</text>
+<text x="51" y="284" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO33     /     69</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 279h39 M250 279h20 M312 279h29"/>
+<text x="229" y="284" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">3</text>
+<text x="291" y="284" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">3</text>
+<text x="350" y="284" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">SCLA</text>
+<text x="51" y="321" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 316h39 M250 316h20 M312 316h29"/>
+<text x="229" y="321" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">4</text>
+<text x="291" y="321" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">4</text>
+<text x="350" y="321" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">GND_CTL</text>
+<text x="51" y="358" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO24     /     24</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 353h39 M250 353h20 M312 353h29"/>
+<text x="229" y="358" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">5</text>
+<text x="291" y="358" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">5</text>
+<text x="350" y="358" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">ENC_A</text>
+<text x="51" y="395" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO25     /     25</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 390h39 M250 390h20 M312 390h29"/>
+<text x="229" y="395" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">6</text>
+<text x="291" y="395" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">6</text>
+<text x="350" y="395" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">ENC_B</text>
+<text x="51" y="432" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 427h39 M250 427h20 M312 427h29"/>
+<text x="229" y="432" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">7</text>
+<text x="291" y="432" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">7</text>
+<text x="350" y="432" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">GND_CTL</text>
+<text x="51" y="469" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO26     /     27</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 464h39 M250 464h20 M312 464h29"/>
+<text x="229" y="469" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">8</text>
+<text x="291" y="469" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">8</text>
+<text x="350" y="469" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">ENC_KEY</text>
+<text x="51" y="506" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO48     /     90</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 501h39 M250 501h20 M312 501h29"/>
+<text x="229" y="506" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">9</text>
+<text x="291" y="506" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">9</text>
+<text x="350" y="506" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">KEY_L</text>
+<text x="51" y="543" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO49     /     93</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 538h39 M250 538h20 M312 538h29"/>
+<text x="229" y="543" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">10</text>
+<text x="291" y="543" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">10</text>
+<text x="350" y="543" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">KEY_U</text>
+<text x="51" y="580" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO50     /     94</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 575h39 M250 575h20 M312 575h29"/>
+<text x="229" y="580" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">11</text>
+<text x="291" y="580" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">11</text>
+<text x="350" y="580" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">KEY_D</text>
+<text x="51" y="617" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO51     /     95</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 612h39 M250 612h20 M312 612h29"/>
+<text x="229" y="617" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">12</text>
+<text x="291" y="617" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">12</text>
+<text x="350" y="617" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">KEY_R</text>
+<text x="51" y="654" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO31     /     66</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 649h39 M250 649h20 M312 649h29"/>
+<text x="229" y="654" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">13</text>
+<text x="291" y="654" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">13</text>
+<text x="350" y="654" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">LED_RUN</text>
+<text x="51" y="691" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO34     /     70</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 686h39 M250 686h20 M312 686h29"/>
+<text x="229" y="691" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">14</text>
+<text x="291" y="691" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">14</text>
+<text x="350" y="691" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">LED_ALM</text>
+<text x="51" y="728" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO35     /     71</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 723h39 M250 723h20 M312 723h29"/>
+<text x="229" y="728" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">15</text>
+<text x="291" y="728" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">15</text>
+<text x="350" y="728" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">LED_COM</text>
+<text x="51" y="765" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 760h39 M250 760h20 M312 760h29"/>
+<text x="229" y="765" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">16</text>
+<text x="291" y="765" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">16</text>
+<text x="350" y="765" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">+3V3_IO</text>
+<text x="51" y="802" text-anchor="start" font-weight="400" font-size="15" fill="#173c58">GPIO27     /     28</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 797h39 M250 797h20 M312 797h29"/>
+<text x="229" y="802" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">17</text>
+<text x="291" y="802" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">17</text>
+<text x="350" y="802" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">BUZZ</text>
+<text x="51" y="839" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 834h39 M250 834h20 M312 834h29"/>
+<text x="229" y="839" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">18</text>
+<text x="291" y="839" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">18</text>
+<text x="350" y="839" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">GND_CTL</text>
+<text x="51" y="876" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">+5V_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 871h39 M250 871h20 M312 871h29"/>
+<text x="229" y="876" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">19</text>
+<text x="291" y="876" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">19</text>
+<text x="350" y="876" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">+5V_CTL</text>
+<text x="51" y="913" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M169 908h39 M250 908h20 M312 908h29"/>
+<text x="229" y="913" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">20</text>
+<text x="291" y="913" text-anchor="middle" font-weight="400" font-size="14" fill="#173c58">20</text>
+<text x="350" y="913" text-anchor="start" font-weight="600" font-size="16" fill="#125b69">GND_CTL</text>
+<text x="53" y="964" text-anchor="start" font-weight="700" font-size="17" fill="#173c58">13 路信号   +   5 根控制地   +   2 路供电</text>
+<text x="53" y="994" text-anchor="start" font-weight="400" font-size="15" fill="#466778">J1 主控侧，J2 面板侧。两端按原厂针号核对。</text>
+<text x="53" y="1020" text-anchor="start" font-weight="400" font-size="15" fill="#466778">+3V3_IO 由主控稳压，+5V_CTL 仅供蜂鸣支路。</text>
+<text x="53" y="1047" text-anchor="start" font-weight="400" font-size="15" fill="#914c25">独立硬件关断与功率许可另设，不经面板。</text>
+<rect x="534" y="105" width="1036" height="255" fill="#fff" stroke="#c0d2dd" rx="4"/>
+<rect x="535" y="106" width="1034" height="39" fill="#edf5f8" stroke="none" rx="3"/>
+<text x="550" y="131" text-anchor="start" font-weight="700" font-size="18" fill="#125b69">02    双屏共用 I²CA</text>
+<text x="1555" y="131" text-anchor="end" font-weight="400" font-size="14" fill="#466778">3.3 V 逻辑   /   七位地址</text>
+<text x="555" y="178" text-anchor="start" font-weight="700" font-size="16" fill="#173c58">J3   SH1106   0x3C</text>
+<rect x="555" y="194" width="43" height="130" fill="#f4f8fa" stroke="#173c58" rx="0"/>
+<text x="577" y="219" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">1</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M598 214h33"/>
+<text x="639" y="219" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<text x="577" y="249" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">2</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M598 244h33"/>
+<text x="639" y="249" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">+3V3_IO</text>
+<text x="577" y="279" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">3</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M598 274h33"/>
+<text x="639" y="279" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">SCLA</text>
+<text x="577" y="309" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">4</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M598 304h33"/>
+<text x="639" y="309" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">SDAA</text>
+<text x="776" y="178" text-anchor="start" font-weight="700" font-size="16" fill="#173c58">J4   SSD1306   0x3D</text>
+<rect x="776" y="194" width="43" height="130" fill="#f4f8fa" stroke="#173c58" rx="0"/>
+<text x="798" y="219" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">1</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M819 214h33"/>
+<text x="860" y="219" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">GND_CTL</text>
+<text x="798" y="249" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">2</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M819 244h33"/>
+<text x="860" y="249" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">+3V3_IO</text>
+<text x="798" y="279" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">3</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M819 274h33"/>
+<text x="860" y="279" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">SCLA</text>
+<text x="798" y="309" text-anchor="middle" font-weight="400" font-size="15" fill="#173c58">4</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M819 304h33"/>
+<text x="860" y="309" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">SDAA</text>
+<text x="1025" y="183" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1025 190v27m0 32v43"/>
+<rect x="1019" y="217" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<text x="1037" y="226" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R1</text>
+<text x="1037" y="247" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">4.7 kΩ</text>
+<text x="1025" y="311" text-anchor="middle" font-weight="400" font-size="15" fill="#125b69">SDAA</text>
+<text x="1133" y="183" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1133 190v27m0 32v43"/>
+<rect x="1127" y="217" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<text x="1145" y="226" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R2</text>
+<text x="1145" y="247" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">4.7 kΩ</text>
+<text x="1133" y="311" text-anchor="middle" font-weight="400" font-size="15" fill="#125b69">SCLA</text>
+<text x="1090" y="342" text-anchor="middle" font-weight="400" font-size="13" fill="#466778">模块已有合适上拉时不装 R1、R2</text>
+<text x="1281" y="183" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1230 243v-39h95v39M1278 204v-15"/>
+<circle cx="1278" cy="204" r="3" fill="#127353"/>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1219 243h22m-22 6h22"/>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1230 249v41"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1230 290v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1246" y="232" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">C1</text>
+<text x="1246" y="264" text-anchor="start" font-weight="400" font-size="12" fill="#173c58">10 µF</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1314 243h22m-22 6h22"/>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1325 249v41"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1325 290v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1341" y="232" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">C2</text>
+<text x="1341" y="264" text-anchor="start" font-weight="400" font-size="12" fill="#173c58">100 nF</text>
+<text x="1449" y="183" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+5V_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1398 243v-39h95v39M1446 204v-15"/>
+<circle cx="1446" cy="204" r="3" fill="#127353"/>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1387 243h22m-22 6h22"/>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1398 249v41"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1398 290v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1414" y="232" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">C3</text>
+<text x="1414" y="264" text-anchor="start" font-weight="400" font-size="12" fill="#173c58">10 µF</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1482 243h22m-22 6h22"/>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1493 249v41"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1493 290v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1509" y="232" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">C4</text>
+<text x="1509" y="264" text-anchor="start" font-weight="400" font-size="12" fill="#173c58">100 nF</text>
+<text x="1375" y="342" text-anchor="middle" font-weight="400" font-size="13" fill="#466778">面板电源去耦</text>
+<rect x="534" y="376" width="1036" height="330" fill="#fff" stroke="#c0d2dd" rx="4"/>
+<rect x="535" y="377" width="1034" height="39" fill="#edf5f8" stroke="none" rx="3"/>
+<text x="550" y="402" text-anchor="start" font-weight="700" font-size="18" fill="#125b69">03    旋钮与四方向键</text>
+<text x="1555" y="402" text-anchor="end" font-weight="400" font-size="14" fill="#466778">R3～R9、C5～C11 在主控侧   /   触点在面板侧</text>
+<text x="615" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M615 456v11m0 32v32h-27v45m0 6v32 M615 531h34v20m0 40v23"/>
+<rect x="609" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="615" cy="531" r="3" fill="#127353"/>
+<text x="627" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R3</text>
+<text x="627" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">2.2 kΩ</text>
+<text x="609" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">ENC_A</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M577 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M588 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M649 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="581" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C5</text>
+<text x="574" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">10 nF *</text>
+<circle cx="649" cy="551" r="3" fill="#173c58"/>
+<circle cx="649" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M649 591l18 -33"/>
+<text x="615" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW1 · A</text>
+<text x="761" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M761 456v11m0 32v32h-27v45m0 6v32 M761 531h34v20m0 40v23"/>
+<rect x="755" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="761" cy="531" r="3" fill="#127353"/>
+<text x="773" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R4</text>
+<text x="773" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">2.2 kΩ</text>
+<text x="755" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">ENC_B</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M723 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M734 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M795 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="727" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C6</text>
+<text x="720" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">10 nF *</text>
+<circle cx="795" cy="551" r="3" fill="#173c58"/>
+<circle cx="795" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M795 591l18 -33"/>
+<text x="761" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW1 · B</text>
+<text x="907" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M907 456v11m0 32v32h-27v45m0 6v32 M907 531h34v20m0 40v23"/>
+<rect x="901" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="907" cy="531" r="3" fill="#127353"/>
+<text x="919" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R5</text>
+<text x="919" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">10 kΩ</text>
+<text x="901" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">ENC_KEY</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M869 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M880 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M941 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="873" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C7</text>
+<text x="866" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">100 nF</text>
+<circle cx="941" cy="551" r="3" fill="#173c58"/>
+<circle cx="941" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M941 591l18 -33"/>
+<text x="907" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW1 · 按压</text>
+<text x="1053" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1053 456v11m0 32v32h-27v45m0 6v32 M1053 531h34v20m0 40v23"/>
+<rect x="1047" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="1053" cy="531" r="3" fill="#127353"/>
+<text x="1065" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R6</text>
+<text x="1065" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">10 kΩ</text>
+<text x="1047" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">KEY_L</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1015 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1026 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1087 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1019" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C8</text>
+<text x="1012" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">100 nF</text>
+<circle cx="1087" cy="551" r="3" fill="#173c58"/>
+<circle cx="1087" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M1087 591l18 -33"/>
+<text x="1053" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW2 · 左</text>
+<text x="1199" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1199 456v11m0 32v32h-27v45m0 6v32 M1199 531h34v20m0 40v23"/>
+<rect x="1193" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="1199" cy="531" r="3" fill="#127353"/>
+<text x="1211" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R7</text>
+<text x="1211" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">10 kΩ</text>
+<text x="1193" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">KEY_U</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1161 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1172 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1233 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1165" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C9</text>
+<text x="1158" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">100 nF</text>
+<circle cx="1233" cy="551" r="3" fill="#173c58"/>
+<circle cx="1233" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M1233 591l18 -33"/>
+<text x="1199" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW3 · 上</text>
+<text x="1345" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1345 456v11m0 32v32h-27v45m0 6v32 M1345 531h34v20m0 40v23"/>
+<rect x="1339" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="1345" cy="531" r="3" fill="#127353"/>
+<text x="1357" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R8</text>
+<text x="1357" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">10 kΩ</text>
+<text x="1339" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">KEY_D</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1307 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1318 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1379 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1311" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C10</text>
+<text x="1304" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">100 nF</text>
+<circle cx="1379" cy="551" r="3" fill="#173c58"/>
+<circle cx="1379" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M1379 591l18 -33"/>
+<text x="1345" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW4 · 下</text>
+<text x="1491" y="449" text-anchor="middle" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1491 456v11m0 32v32h-27v45m0 6v32 M1491 531h34v20m0 40v23"/>
+<rect x="1485" y="467" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="1491" cy="531" r="3" fill="#127353"/>
+<text x="1503" y="480" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">R9</text>
+<text x="1503" y="497" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">10 kΩ</text>
+<text x="1485" y="524" text-anchor="end" font-weight="600" font-size="13" fill="#125b69">KEY_R</text>
+<path fill="none" stroke="#173c58" stroke-width="2.3" d="M1453 576h22m-22 6h22"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1464 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1525 614v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1457" y="555" text-anchor="end" font-weight="400" font-size="12" fill="#466778">C11</text>
+<text x="1450" y="595" text-anchor="end" font-weight="400" font-size="11" fill="#466778">100 nF</text>
+<circle cx="1525" cy="551" r="3" fill="#173c58"/>
+<circle cx="1525" cy="591" r="3" fill="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M1525 591l18 -33"/>
+<text x="1491" y="650" text-anchor="middle" font-weight="600" font-size="14" fill="#173c58">SW5 · 右</text>
+<text x="554" y="687" text-anchor="start" font-weight="400" font-size="14" fill="#466778">SW1 为 EC11E15244B2，A、B 两相共用 C 端接地。按压为独立常开触点。* C5、C6 初版不装，消抖参数需实测。</text>
+<rect x="534" y="723" width="465" height="345" fill="#fff" stroke="#c0d2dd" rx="4"/>
+<rect x="535" y="724" width="463" height="39" fill="#edf5f8" stroke="none" rx="3"/>
+<text x="550" y="749" text-anchor="start" font-weight="700" font-size="18" fill="#125b69">04    状态指示灯</text>
+<text x="984" y="749" text-anchor="end" font-weight="400" font-size="14" fill="#466778">低电平点亮</text>
+<text x="553" y="833" text-anchor="start" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M625 827h39m43 0h53m24 0h92"/>
+<rect x="664" y="821" width="43" height="12" fill="white" stroke="#173c58" rx="0"/>
+<text x="685" y="811" text-anchor="middle" font-weight="400" font-size="13" fill="#173c58">R10   680 Ω</text>
+<path d="M760 816v22l24 -11z" fill="#1275bb" stroke="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="1.9" d="M784 814v26m0 -32l10 -10m-5 0h5v5m-1 12l10 -10m-5 0h5v5"/>
+<text x="772" y="857" text-anchor="middle" font-weight="400" font-size="13" fill="#466778">D1 · 蓝</text>
+<text x="887" y="832" text-anchor="start" font-weight="600" font-size="15" fill="#125b69">LED_RUN</text>
+<text x="553" y="909" text-anchor="start" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M625 903h39m43 0h53m24 0h92"/>
+<rect x="664" y="897" width="43" height="12" fill="white" stroke="#173c58" rx="0"/>
+<text x="685" y="887" text-anchor="middle" font-weight="400" font-size="13" fill="#173c58">R11   680 Ω</text>
+<path d="M760 892v22l24 -11z" fill="#cf3438" stroke="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="1.9" d="M784 890v26m0 -32l10 -10m-5 0h5v5m-1 12l10 -10m-5 0h5v5"/>
+<text x="772" y="933" text-anchor="middle" font-weight="400" font-size="13" fill="#466778">D2 · 红</text>
+<text x="887" y="908" text-anchor="start" font-weight="600" font-size="15" fill="#125b69">LED_ALM</text>
+<text x="553" y="985" text-anchor="start" font-weight="400" font-size="14" fill="#125b69">+3V3_IO</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M625 979h39m43 0h53m24 0h92"/>
+<rect x="664" y="973" width="43" height="12" fill="white" stroke="#173c58" rx="0"/>
+<text x="685" y="963" text-anchor="middle" font-weight="400" font-size="13" fill="#173c58">R12   680 Ω</text>
+<path d="M760 968v22l24 -11z" fill="#22895d" stroke="#173c58"/>
+<path fill="none" stroke="#173c58" stroke-width="1.9" d="M784 966v26m0 -32l10 -10m-5 0h5v5m-1 12l10 -10m-5 0h5v5"/>
+<text x="772" y="1009" text-anchor="middle" font-weight="400" font-size="13" fill="#466778">D3 · 绿</text>
+<text x="887" y="984" text-anchor="start" font-weight="600" font-size="15" fill="#125b69">LED_COM</text>
+<text x="555" y="1048" text-anchor="start" font-weight="400" font-size="14" fill="#466778">运行 2 Hz 闪烁，故障亮红灯，通信亮绿灯。</text>
+<rect x="1015" y="723" width="555" height="345" fill="#fff" stroke="#c0d2dd" rx="4"/>
+<rect x="1016" y="724" width="553" height="39" fill="#edf5f8" stroke="none" rx="3"/>
+<text x="1031" y="749" text-anchor="start" font-weight="700" font-size="18" fill="#125b69">05    有源蜂鸣器</text>
+<text x="1555" y="749" text-anchor="end" font-weight="400" font-size="14" fill="#466778">高电平使能</text>
+<text x="1380" y="797" text-anchor="middle" font-weight="600" font-size="15" fill="#125b69">+5V_CTL</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1320 835v-22h124v33M1380 813v-10 M1320 875v24h124v-29M1320 899v26l-36 22 M1284 963l36 22v20"/>
+<circle cx="1380" cy="813" r="3" fill="#127353"/>
+<circle cx="1320" cy="899" r="3" fill="#127353"/>
+<circle cx="1320" cy="855" r="20" fill="#f2f6fa" stroke="#173c58" stroke-width="1.7"/>
+<path fill="none" stroke="#173c58" stroke-width="2" d="M1310 860h20m-16 -6q6 -9 12 0"/>
+<text x="1283" y="837" text-anchor="start" font-weight="400" font-size="18" fill="#173c58">+</text>
+<text x="1233" y="853" text-anchor="start" font-weight="400" font-size="14" fill="#173c58">BZ1</text>
+<text x="1199" y="874" text-anchor="start" font-weight="400" font-size="14" fill="#466778">TMB12A05</text>
+<path d="M1434 870h20l-10 -22z" fill="white" stroke="#173c58" stroke-width="2"/>
+<path fill="none" stroke="#173c58" stroke-width="2.6" d="M1431 846h26"/>
+<text x="1463" y="845" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">D4</text>
+<text x="1463" y="866" text-anchor="start" font-weight="400" font-size="13" fill="#173c58">1N4148W</text>
+<path fill="none" stroke="#173c58" stroke-width="4" d="M1284 934v42"/>
+<path d="M1320 985l-15 -3l6 -10z" fill="#173c58"/>
+<text x="1337" y="955" text-anchor="start" font-weight="600" font-size="15" fill="#173c58">Q1    S8050</text>
+<text x="1036" y="960" text-anchor="start" font-weight="400" font-size="15" fill="#125b69">BUZZ</text>
+<path fill="none" stroke="#127353" stroke-width="1.7" d="M1090 955h41m43 0h110 M1220 955v15m0 32v5"/>
+<rect x="1131" y="949" width="43" height="12" fill="white" stroke="#173c58" rx="0"/>
+<text x="1153" y="935" text-anchor="middle" font-weight="400" font-size="13" fill="#173c58">R13   1 kΩ</text>
+<rect x="1214" y="970" width="12" height="32" fill="white" stroke="#173c58" rx="0"/>
+<circle cx="1220" cy="955" r="3" fill="#127353"/>
+<text x="1206" y="992" text-anchor="end" font-weight="400" font-size="13" fill="#173c58">R14   1 kΩ</text>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1220 1007v6m-10 0h20m-16 4h12m-9 4h6"/>
+<path fill="none" stroke="#173c58" stroke-width="1.7" d="M1320 1005v6m-10 0h20m-16 4h12m-9 4h6"/>
+<text x="1035" y="1048" text-anchor="start" font-weight="400" font-size="14" fill="#466778">D4 阴极接 +5V_CTL，阳极接 Q1 集电极。</text>
+<text x="30" y="1107" text-anchor="start" font-weight="400" font-size="15" fill="#466778">27DS   /   人机接口电路评审     ·     原理说明图，未做原生 EDA 电气检查或实测</text>
+<text x="1568" y="1107" text-anchor="end" font-weight="400" font-size="15" fill="#125b69">TMS320F28379D    /    PTP 176</text>
+</svg>
