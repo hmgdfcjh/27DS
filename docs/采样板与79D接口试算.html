@@ -89,13 +89,13 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 </section>
 <section id="scan">
 <div class="row"><h2>十口接入与程控量程</h2><small>每块板 1 路电压 + 1 路电流 · 50 kHz 控制周期示例</small></div>
-<nav aria-label="采样配置"><button data-type="ext">4 直连 + 6 外扩</button><button data-type="mux">2 直连 + 8 复用</button><button data-type="single">10 口片内单端</button></nav>
+<nav aria-label="采样配置"><button data-type="ext">A · ADS8686S × 1</button><button data-type="dual">A · ADS8688 × 2</button><button data-type="mux">比较 · 2 直连 + 8 复用</button><button data-type="single">比较 · 10 口片内单端</button></nav>
 <div class="readout" role="status" id="architecture"></div>
 <p class="sub">每口可独立试选电压与电流档。下方显示单个量的平均采样率和理想量化步长。采样率不代表可测带宽，步长不代表绝对精度。</p>
 <div id="ports"></div>
 <div class="row"><button id="restore">所有口恢复大档</button><small>电压由主控接收端选档，电流经第 9 脚 I_RANGE_SEL 隔离控制。</small></div>
 <p class="info" id="skew"></p>
-<p class="sub">试算不连接硬件。实物建议停机换档，运行锁定。八个波形记录区与二十个采样量分别核算。<a href="79D十口采样扩展评估.md">架构、时序与供电预算</a></p>
+<p class="sub">试算不连接硬件。实物建议停机换档，运行锁定。每个量独占 1 MiB 录波区。卡片上 CH 为波形编号，P 为量程扩展器端口位，均按电压、电流排序。<a id="gpio" href="79D全GPIO资源表.html">查看 GPIO</a> · <a href="79D十口采样扩展评估.md">架构、时序与供电预算</a></p>
 </section>
 <section>
 <div class="row"><h2>单口独立试算 · 片内差分通道</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
@@ -180,14 +180,15 @@ for(const [label,...settings] of presets){
 document.querySelector('.settings').addEventListener('input',()=>{mark(null);display()});
 $('cases').firstElementChild.click();
 const schemes={
- ext:['8 个片内差分量 + 12 个外置单端量','16 根片内模拟脚 · ADS8686S 每 20 µs 采一口的 V/I · 6 口轮回 120 µs','口 1、2 同批，口 3、4 下一批。口 5～10 的同口 V/I 同时采，扩展首末口相隔 100 µs，50 Hz 下为 1.8°。'],
+ ext:['方案 A · 4 口直连 + 6 口外扩 · 余 30 个 GPIO','16 根片内模拟脚 · ADS8686S 每 20 µs 采一口的 V/I · 32 时钟读回约 3.84 µs','口 1、2 同批，口 3、4 下一批。口 5～10 的同口 V/I 同时采，扩展首末口相隔 100 µs，50 Hz 下为 1.8°。'],
+ dual:['方案 A 备选 · 4 口直连 + 6 口外扩 · 余 32 个 GPIO','两颗 ADS8688 共用片选，电压、电流各一颗 · 每 20 µs 采一口 · 48 时钟约 5.76 µs','同口 V/I 共用 CS 下降沿。六口一轮 120 µs，首末口相差 100 µs。按 ±2.56 V 档、0.25～2.25 V 输入试算，需验证片选抖动和两片相差。'],
  mux:['4 个直连量 + 16 个分时复用量，全部片内差分','16 根片内模拟脚 · 两组四选一同步轮换 · 4 个地址轮回 80 µs','口 1、2 直连。每周期口 3～6 和 7～10 各选一口，不同地址最大偏移 60 µs。需验证开关建立时间、残留和串扰。'],
  single:['20 个片内 12 位单端量','20 根片内模拟脚全部用完 · 主控先做差转单 · 按各核负载分 6 批','四核一批最多采 4 个量。50 kS/s 仅表示每个控制周期采一轮的目标，20 路分批采，±60 V 档每码约 36.62 mV。']
 };
-let scheme='ext';
+let scheme=new URLSearchParams(location.search).get('adc')==='dual'?'dual':'ext';
 const controls=Array.from({length:10},(_,i)=>{
  const el=document.createElement('div');
- el.innerHTML='<b>口 '+(i+1)+'</b><small></small><div class="rate"></div><label>电压<select><option value="120">±120 V</option><option value="60">±60 V</option></select></label><label>电流<select><option value="20">±20 A</option><option value="4">±4 A</option></select></label><output></output>';
+ el.innerHTML='<b>口 '+(i+1)+'</b><small></small><div class="rate"></div><label>电压<select><option value="120">±120 V</option><option value="60">±60 V</option></select></label><label>电流<select><option value="20">±20 A</option><option value="4">±4 A</option></select></label><output></output><small class="map"></small>';
  $('ports').append(el);
  const [v,a]=el.querySelectorAll('select');
  v.setAttribute('aria-label','口 '+(i+1)+' 电压档');a.setAttribute('aria-label','口 '+(i+1)+' 电流档');
@@ -198,12 +199,15 @@ function refreshScheme(){
  const [title,desc,skew]=schemes[scheme];
  $('architecture').innerHTML=title+'<small>'+desc+'</small>';
  $('skew').textContent=skew;
+ $('gpio').href='79D全GPIO资源表.html'+(scheme==='dual'?'?adc=dual':'');
  for(const btn of document.querySelectorAll('[data-type]'))btn.setAttribute('aria-pressed',String(btn.dataset.type===scheme));
  controls.forEach(({el,v,a},i)=>{
-  const ext=scheme==='ext'&&i>=4,mux=scheme==='mux'&&i>=2,single=scheme==='single';
-  const codes=single?4096*0.8:65536*(ext?0.4:0.8);
+  const dual=scheme==='dual',ext=(scheme==='ext'||dual)&&i>=4,mux=scheme==='mux'&&i>=2,single=scheme==='single';
+  const codes=single?4096*0.8:ext?65536*2/(dual?5.12:5):65536*0.8;
+  const bit=2*i%8,bank='P'+Math.floor(i/4);
+  el.querySelector('.map').innerHTML='CH'+(2*i+1)+' / CH'+(2*i+2)+'<br>'+bank+bit+' / '+bank+(bit+1);
   el.className='panel'+(single?' single':ext||mux?' aux':'');
-  el.querySelector('small').textContent=ext?'外置单端 · 16 位':mux?'复用差分 · 16 位':single?'片内单端 · 12 位':'直连差分 · 16 位';
+  el.querySelector('small').textContent=ext?(dual?'双片输入 '+(i-4):'输入 '+(i-4)+'A / '+(i-4)+'B')+' · 16 位':mux?'复用差分 · 16 位':single?'片内单端 · 12 位':'直连差分 · 16 位';
   el.querySelector('.rate').textContent=(ext?'8.33':mux?'12.5':'50')+' kS/s';
   el.querySelector('output').innerHTML='9 脚 '+(+a.value===20?'低':'高')+' · 每码约<br>'+(2000*v.value/codes).toFixed(2)+' mV<br>'+(2000*a.value/codes).toFixed(3)+' mA'
  })
