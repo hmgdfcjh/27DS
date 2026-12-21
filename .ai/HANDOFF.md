@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-21 18:10 | Codex | 独立 XDS100v2 隔离烧录板
+
+- [交接](logs/2026-12-21_18_codex_独立XDS100v2隔离烧录板.md) · [原理图和连接表](../docs/79D独立XDS100v2隔离烧录板.md)。D-042 确定隔离 JTAG 与串口共用一根排线，USB 和主控独立供电。2×8 及 ISO6731F 仍为建议。仅用串口时建议断开 SM1。FT_Prog 参考 F28379D_LAUNCHXL 模板，Standalone 的 B 口无 VCP。两页图及引脚、GPIO 静态检查通过。未做原生 EDA、实物或烧录验证。
+
 ## 2026-12-21 17:56 | Codex | 79D 烧录接口与 DAPLink
 
 - [记录](logs/2026-12-21_17_codex_79D烧录接口与DAPLink兼容性.md) · [JTAG 接法评审稿](../docs/79D主控接口清单.md#jtag)。JTAG 用专用脚，不改变 97 根 GPIO。标准 DAPLink 不能直接烧录 C28x。串口下载另需匹配 SCI Boot 引脚和 Flash Kernel。新板是否采用外接 XDS110 或沿用板载隔离仿真器仍待定。

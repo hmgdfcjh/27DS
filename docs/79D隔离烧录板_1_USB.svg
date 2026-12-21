@@ -1,0 +1,602 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1650" viewBox="0 0 2000 1650" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title>XDS100v2    /    USB 电源与双通道调试核心</title>
+<rect x="0" y="0" width="2000" height="1650" rx="0" fill="#f2f6f8" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="2000" height="126" rx="0" fill="#142c46" stroke="none" stroke-width="2"/>
+<text x="48" y="56" font-size="35" text-anchor="start" font-weight="700" fill="#ffffff">XDS100v2    /    USB 电源与双通道调试核心</text>
+<text x="48" y="100" font-size="21" text-anchor="start" font-weight="400" fill="#c8deed">同名网络相连    ·    成组脚号逐一接至所示网络    ·    NC 各自悬空    ·    本页所有电源和地均在电脑侧</text>
+<text x="1950" y="60" font-size="22" text-anchor="end" font-weight="700" fill="#ffffff">27DS    /    DBG–79D      •      01  /  02</text>
+<text x="1950" y="99" font-size="19" text-anchor="end" font-weight="400" fill="#fcd59c">电气评审稿     ·     非生产图</text>
+<rect x="36" y="152" width="626" height="1418" rx="12" fill="#ffffff" stroke="#c4d4df" stroke-width="2"/>
+<text x="60" y="192" font-size="25" text-anchor="start" font-weight="700" fill="#1b558a">01    USB-C 设备口与 3.3 V 电源</text>
+<path d="M59 210 L639 210" stroke="#c4d4df" stroke-width="1.5"/>
+<rect x="687" y="152" width="626" height="1418" rx="12" fill="#ffffff" stroke="#c4d4df" stroke-width="2"/>
+<text x="711" y="192" font-size="25" text-anchor="start" font-weight="700" fill="#1b558a">02    FTDI   /   A 口 JTAG   +   B 口 UART</text>
+<path d="M710 210 L1290 210" stroke="#c4d4df" stroke-width="1.5"/>
+<rect x="1338" y="152" width="626" height="1418" rx="12" fill="#ffffff" stroke="#c4d4df" stroke-width="2"/>
+<text x="1362" y="192" font-size="25" text-anchor="start" font-weight="700" fill="#1b558a">03    配置、晶振与去耦</text>
+<path d="M1361 210 L1941 210" stroke="#c4d4df" stroke-width="1.5"/>
+<rect x="60" y="235" width="360" height="304" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="76" y="269" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">J1    TYPE-C-31-M-12</text>
+<text x="76" y="300" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VBUS</text>
+<text x="406" y="300" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A4,A9,B4,B9</text>
+<path d="M420 293 L471 293" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="300" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_VBUS</text>
+<text x="76" y="331" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">GND</text>
+<text x="406" y="331" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A1,A12,B1,B12</text>
+<path d="M420 324 L471 324" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="331" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="76" y="362" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">SHELL ×4</text>
+<text x="406" y="362" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">SH</text>
+<path d="M420 355 L471 355" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="362" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="76" y="393" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">CC1</text>
+<text x="406" y="393" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A5</text>
+<path d="M420 386 L471 386" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="393" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CC1</text>
+<text x="76" y="424" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">CC2</text>
+<text x="406" y="424" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">B5</text>
+<path d="M420 417 L471 417" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="424" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CC2</text>
+<text x="76" y="455" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">D+</text>
+<text x="406" y="455" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A6,B6</text>
+<path d="M420 448 L471 448" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="455" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DP</text>
+<text x="76" y="486" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">D−</text>
+<text x="406" y="486" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A7,B7</text>
+<path d="M420 479 L471 479" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="486" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DM</text>
+<text x="76" y="517" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">SBU</text>
+<text x="406" y="517" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">A8,B8</text>
+<path d="M420 510 L471 510" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M465 504 L477 516" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M465 516 L477 504" stroke="#9c420f" stroke-width="2.5"/>
+<text x="485" y="517" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<rect x="60" y="555" width="360" height="180" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="76" y="589" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">D1    USBLC6-2SC6</text>
+<text x="76" y="620" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">I/O1</text>
+<text x="406" y="620" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">1,6</text>
+<path d="M420 613 L471 613" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="620" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DM</text>
+<text x="76" y="651" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">I/O2</text>
+<text x="406" y="651" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">3,4</text>
+<path d="M420 644 L471 644" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="651" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DP</text>
+<text x="76" y="682" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VBUS</text>
+<text x="406" y="682" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">5</text>
+<path d="M420 675 L471 675" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="682" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_VBUS</text>
+<text x="76" y="713" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">GND</text>
+<text x="406" y="713" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">2</text>
+<path d="M420 706 L471 706" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="713" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<rect x="60" y="751" width="360" height="242" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="76" y="785" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">U1    TPS62162DSGT</text>
+<text x="76" y="816" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VIN / EN</text>
+<text x="406" y="816" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">2,3</text>
+<path d="M420 809 L471 809" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="816" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_5V</text>
+<text x="76" y="847" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">SW</text>
+<text x="406" y="847" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">7</text>
+<path d="M420 840 L471 840" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="847" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_SW</text>
+<text x="76" y="878" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VOS</text>
+<text x="406" y="878" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">6</text>
+<path d="M420 871 L471 871" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="878" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_3V3</text>
+<text x="76" y="909" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">PG</text>
+<text x="406" y="909" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">8</text>
+<path d="M420 902 L471 902" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="909" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_PG</text>
+<text x="76" y="940" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">PGND / AGND</text>
+<text x="406" y="940" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">1,4</text>
+<path d="M420 933 L471 933" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="940" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="76" y="971" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">FB / EP</text>
+<text x="406" y="971" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">5,9</text>
+<path d="M420 964 L471 964" stroke="#1b558a" stroke-width="2.5"/>
+<text x="485" y="971" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="60" y="1031" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R1</text>
+<text x="124" y="1031" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">5.1 kΩ</text>
+<text x="397" y="1031" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_CC1</text>
+<path d="M408 1024 L435 1024" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1017" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1024 L508 1024" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1031" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="60" y="1076" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R2</text>
+<text x="124" y="1076" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">5.1 kΩ</text>
+<text x="397" y="1076" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_CC2</text>
+<path d="M408 1069 L435 1069" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1062" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1069 L508 1069" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1076" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="60" y="1121" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R3</text>
+<text x="124" y="1121" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">0 Ω</text>
+<text x="397" y="1121" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_DP</text>
+<path d="M408 1114 L435 1114" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1107" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1114 L508 1114" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1121" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_FT_DP</text>
+<text x="60" y="1166" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R4</text>
+<text x="124" y="1166" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">0 Ω</text>
+<text x="397" y="1166" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_DM</text>
+<path d="M408 1159 L435 1159" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1152" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1159 L508 1159" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1166" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_FT_DM</text>
+<text x="60" y="1211" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">F1</text>
+<text x="124" y="1211" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">PTC 0.5 A</text>
+<text x="397" y="1211" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_VBUS</text>
+<path d="M408 1204 L435 1204" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1197" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1204 L508 1204" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1211" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_5V</text>
+<text x="60" y="1256" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">L1</text>
+<text x="124" y="1256" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">2.2 µH</text>
+<text x="397" y="1256" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_SW</text>
+<path d="M408 1249 L435 1249" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M435 1249 a5.75 7 0 0 1 11.5 0 a5.75 7 0 0 1 11.5 0 a5.75 7 0 0 1 11.5 0 a5.75 7 0 0 1 11.5 0" fill="none" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1249 L508 1249" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1256" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_3V3</text>
+<text x="60" y="1301" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R5</text>
+<text x="124" y="1301" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 kΩ</text>
+<text x="397" y="1301" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_PG</text>
+<path d="M408 1294 L435 1294" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="435" y="1287" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M481 1294 L508 1294" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1301" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_3V3</text>
+<text x="60" y="1346" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C1</text>
+<text x="124" y="1346" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">10 µF</text>
+<text x="397" y="1346" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_5V</text>
+<path d="M408 1339 L435 1339" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M453 1327 L453 1351" stroke="#1b558a" stroke-width="3"/>
+<path d="M463 1327 L463 1351" stroke="#1b558a" stroke-width="3"/>
+<path d="M435 1339 L453 1339" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1339 L463 1339" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1339 L508 1339" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1346" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="60" y="1391" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C2</text>
+<text x="124" y="1391" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">22 µF</text>
+<text x="397" y="1391" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M408 1384 L435 1384" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M453 1372 L453 1396" stroke="#1b558a" stroke-width="3"/>
+<path d="M463 1372 L463 1396" stroke="#1b558a" stroke-width="3"/>
+<path d="M435 1384 L453 1384" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1384 L463 1384" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1384 L508 1384" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1391" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="60" y="1436" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C3</text>
+<text x="124" y="1436" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="397" y="1436" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M408 1429 L435 1429" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M453 1417 L453 1441" stroke="#1b558a" stroke-width="3"/>
+<path d="M463 1417 L463 1441" stroke="#1b558a" stroke-width="3"/>
+<path d="M435 1429 L453 1429" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1429 L463 1429" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M481 1429 L508 1429" stroke="#1b558a" stroke-width="2.5"/>
+<text x="519" y="1436" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="60" y="1527" font-size="19" text-anchor="start" font-weight="400" fill="#9c420f">F1 为自恢复保险丝。VBUS 浪涌须带载验证。</text>
+<rect x="711" y="235" width="360" height="1106" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="727" y="269" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">U6    FT2232HQ · QFN64 + EP</text>
+<text x="727" y="300" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">USBDP</text>
+<text x="1057" y="300" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">8</text>
+<path d="M1071 293 L1122 293" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="300" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_FT_DP</text>
+<text x="727" y="330" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">USBDM</text>
+<text x="1057" y="330" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">7</text>
+<path d="M1071 323 L1122 323" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="330" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_FT_DM</text>
+<text x="727" y="360" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">OSCI</text>
+<text x="1057" y="360" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">2</text>
+<path d="M1071 353 L1122 353" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="360" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_XI</text>
+<text x="727" y="390" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">OSCO</text>
+<text x="1057" y="390" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">3</text>
+<path d="M1071 383 L1122 383" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="390" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_XO</text>
+<text x="727" y="420" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">REF</text>
+<text x="1057" y="420" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">6</text>
+<path d="M1071 413 L1122 413" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="420" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_REF</text>
+<text x="727" y="450" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">RESET#</text>
+<text x="1057" y="450" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">14</text>
+<path d="M1071 443 L1122 443" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="450" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_RST_N</text>
+<text x="727" y="480" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">EECS</text>
+<text x="1057" y="480" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">63</text>
+<path d="M1071 473 L1122 473" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="480" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CS</text>
+<text x="727" y="510" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">EECLK</text>
+<text x="1057" y="510" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">62</text>
+<path d="M1071 503 L1122 503" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="510" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CLK</text>
+<text x="727" y="540" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">EEDATA</text>
+<text x="1057" y="540" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">61</text>
+<path d="M1071 533 L1122 533" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="540" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_EE</text>
+<text x="727" y="570" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS0 · TCK</text>
+<text x="1057" y="570" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">16</text>
+<path d="M1071 563 L1122 563" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="570" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TCK</text>
+<text x="727" y="600" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS1 · TDI</text>
+<text x="1057" y="600" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">17</text>
+<path d="M1071 593 L1122 593" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="600" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TDI</text>
+<text x="727" y="630" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS2 · TDO</text>
+<text x="1057" y="630" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">18</text>
+<path d="M1071 623 L1122 623" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="630" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TDO</text>
+<text x="727" y="660" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS3 · TMS</text>
+<text x="1057" y="660" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">19</text>
+<path d="M1071 653 L1122 653" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="660" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TMS</text>
+<text x="727" y="690" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS4 · TRSTn</text>
+<text x="1057" y="690" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">21</text>
+<path d="M1071 683 L1122 683" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="690" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TRST_N</text>
+<text x="727" y="720" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ACBUS5 · DET</text>
+<text x="1057" y="720" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">32</text>
+<path d="M1071 713 L1122 713" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="720" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DET</text>
+<text x="727" y="750" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">BDBUS0 · TXD</text>
+<text x="1057" y="750" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">38</text>
+<path d="M1071 743 L1122 743" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="750" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_TXD</text>
+<text x="727" y="780" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">BDBUS1 · RXD</text>
+<text x="1057" y="780" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">39</text>
+<path d="M1071 773 L1122 773" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="780" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_RXD</text>
+<text x="727" y="810" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">RTS# / CTS#</text>
+<text x="1057" y="810" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">40,41</text>
+<path d="M1071 803 L1122 803" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="810" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_LOOP</text>
+<text x="727" y="840" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VCCIO</text>
+<text x="1057" y="840" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">20,31,42,56</text>
+<path d="M1071 833 L1122 833" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="840" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_3V3</text>
+<text x="727" y="870" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VREGIN</text>
+<text x="1057" y="870" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">50</text>
+<path d="M1071 863 L1122 863" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="870" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_3V3</text>
+<text x="727" y="900" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VREGOUT</text>
+<text x="1057" y="900" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">49</text>
+<path d="M1071 893 L1122 893" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="900" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_1V8</text>
+<text x="727" y="930" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VCORE</text>
+<text x="1057" y="930" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">12,37,64</text>
+<path d="M1071 923 L1122 923" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="930" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_1V8</text>
+<text x="727" y="960" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VPHY</text>
+<text x="1057" y="960" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">4</text>
+<path d="M1071 953 L1122 953" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="960" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_PHY</text>
+<text x="727" y="990" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VPLL</text>
+<text x="1057" y="990" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">9</text>
+<path d="M1071 983 L1122 983" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="990" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_PLL</text>
+<text x="727" y="1020" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">TEST</text>
+<text x="1057" y="1020" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">13</text>
+<path d="M1071 1013 L1122 1013" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="1020" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="727" y="1050" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">AGND / EP</text>
+<text x="1057" y="1050" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">10,65</text>
+<path d="M1071 1043 L1122 1043" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="1050" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="727" y="1080" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">GND</text>
+<text x="1057" y="1080" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">1,5,11,15</text>
+<path d="M1071 1073 L1122 1073" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="1080" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="727" y="1110" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">GND</text>
+<text x="1057" y="1110" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">25,35,47,51</text>
+<path d="M1071 1103 L1122 1103" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1136" y="1110" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="727" y="1140" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ADBUS5–7</text>
+<text x="1057" y="1140" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">22,23,24</text>
+<path d="M1071 1133 L1122 1133" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1127 L1128 1139" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1139 L1128 1127" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1140" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1170" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ACBUS0–4</text>
+<text x="1057" y="1170" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">26,27,28,29,30</text>
+<path d="M1071 1163 L1122 1163" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1157 L1128 1169" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1169 L1128 1157" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1170" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1200" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">ACBUS6–7</text>
+<text x="1057" y="1200" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">33,34</text>
+<path d="M1071 1193 L1122 1193" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1187 L1128 1199" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1199 L1128 1187" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1200" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1230" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">BDBUS4–7</text>
+<text x="1057" y="1230" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">43,44,45,46</text>
+<path d="M1071 1223 L1122 1223" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1217 L1128 1229" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1229 L1128 1217" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1230" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1260" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">BCBUS0–3</text>
+<text x="1057" y="1260" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">48,52,53,54</text>
+<path d="M1071 1253 L1122 1253" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1247 L1128 1259" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1259 L1128 1247" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1260" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1290" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">BCBUS4–7</text>
+<text x="1057" y="1290" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">55,57,58,59</text>
+<path d="M1071 1283 L1122 1283" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1277 L1128 1289" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1289 L1128 1277" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1290" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="727" y="1320" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">SUSPEND# / PWREN#</text>
+<text x="1057" y="1320" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">36,60</text>
+<path d="M1071 1313 L1122 1313" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1116 1307 L1128 1319" stroke="#9c420f" stroke-width="2.5"/>
+<path d="M1116 1319 L1128 1307" stroke="#9c420f" stroke-width="2.5"/>
+<text x="1136" y="1320" font-size="19" text-anchor="start" font-weight="700" fill="#9c420f">NC</text>
+<text x="711" y="1376" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R6</text>
+<text x="775" y="1376" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">12 kΩ 1%</text>
+<text x="1048" y="1376" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_REF</text>
+<path d="M1059 1369 L1086 1369" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1086" y="1362" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1132 1369 L1159 1369" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1170" y="1376" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="711" y="1412" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R7</text>
+<text x="775" y="1412" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">1 kΩ</text>
+<text x="1048" y="1412" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_RST_N</text>
+<path d="M1059 1405 L1086 1405" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1086" y="1398" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1132 1405 L1159 1405" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1170" y="1412" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_3V3</text>
+<text x="711" y="1448" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R8</text>
+<text x="775" y="1448" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">1 kΩ</text>
+<text x="1048" y="1448" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_DET</text>
+<path d="M1059 1441 L1086 1441" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1086" y="1434" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1132 1441 L1159 1441" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1170" y="1448" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="711" y="1484" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R11</text>
+<text x="775" y="1484" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">4.7 kΩ</text>
+<text x="1048" y="1484" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_TRST_N</text>
+<path d="M1059 1477 L1086 1477" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1086" y="1470" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1132 1477 L1159 1477" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1170" y="1484" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="711" y="1520" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R12</text>
+<text x="775" y="1520" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">4.7 kΩ</text>
+<text x="1048" y="1520" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_TXD</text>
+<path d="M1059 1513 L1086 1513" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1086" y="1506" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1132 1513 L1159 1513" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1170" y="1520" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_3V3</text>
+<text x="711" y="1550" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U6 的 7 路调试信号接第 2 页。RTS# 与 CTS# 仅本地互连。</text>
+<rect x="1362" y="235" width="360" height="242" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="1378" y="269" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">U8    93LC56BT-I/OT · ×16</text>
+<text x="1378" y="300" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VCC</text>
+<text x="1708" y="300" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">6</text>
+<path d="M1722 293 L1773 293" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="300" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_3V3</text>
+<text x="1378" y="331" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">VSS</text>
+<text x="1708" y="331" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">2</text>
+<path d="M1722 324 L1773 324" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="331" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="1378" y="362" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">CS</text>
+<text x="1708" y="362" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">5</text>
+<path d="M1722 355 L1773 355" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="362" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CS</text>
+<text x="1378" y="393" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">CLK</text>
+<text x="1708" y="393" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">4</text>
+<path d="M1722 386 L1773 386" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="393" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_CLK</text>
+<text x="1378" y="424" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">DI</text>
+<text x="1708" y="424" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">3</text>
+<path d="M1722 417 L1773 417" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="424" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_EE</text>
+<text x="1378" y="455" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">DO</text>
+<text x="1708" y="455" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">1</text>
+<path d="M1722 448 L1773 448" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="455" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_DO</text>
+<rect x="1362" y="493" width="360" height="149" rx="4" fill="#eef5fb" stroke="#94b2ce" stroke-width="2"/>
+<text x="1378" y="527" font-size="22" text-anchor="start" font-weight="700" fill="#1b558a">Y1    12 MHz · CL 20 pF</text>
+<text x="1378" y="558" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">X1</text>
+<text x="1708" y="558" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">1</text>
+<path d="M1722 551 L1773 551" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="558" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_XI</text>
+<text x="1378" y="589" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">X2</text>
+<text x="1708" y="589" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">3</text>
+<path d="M1722 582 L1773 582" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="589" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">U_XO</text>
+<text x="1378" y="620" font-size="19" text-anchor="start" font-weight="400" fill="#142c46">CASE</text>
+<text x="1708" y="620" font-size="17" text-anchor="end" font-weight="400" fill="#1b558a">2,4</text>
+<path d="M1722 613 L1773 613" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1787" y="620" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">USB_GND</text>
+<text x="1362" y="677" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R9</text>
+<text x="1426" y="677" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">2.2 kΩ</text>
+<text x="1699" y="677" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_DO</text>
+<path d="M1710 670 L1737 670" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1737" y="663" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1783 670 L1810 670" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="677" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_EE</text>
+<text x="1362" y="716" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">R10</text>
+<text x="1426" y="716" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">10 kΩ</text>
+<text x="1699" y="716" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_DO</text>
+<path d="M1710 709 L1737 709" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1737" y="702" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1783 709 L1810 709" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="716" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_3V3</text>
+<text x="1362" y="755" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C4</text>
+<text x="1426" y="755" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="755" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 748 L1737 748" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 736 L1755 760" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 736 L1765 760" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 748 L1755 748" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 748 L1765 748" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 748 L1810 748" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="755" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="794" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C5</text>
+<text x="1426" y="794" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">36 pF</text>
+<text x="1699" y="794" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_XI</text>
+<path d="M1710 787 L1737 787" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 775 L1755 799" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 775 L1765 799" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 787 L1755 787" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 787 L1765 787" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 787 L1810 787" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="794" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="833" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C6</text>
+<text x="1426" y="833" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">36 pF</text>
+<text x="1699" y="833" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_XO</text>
+<path d="M1710 826 L1737 826" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 814 L1755 838" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 814 L1765 838" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 826 L1755 826" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 826 L1765 826" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 826 L1810 826" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="833" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="872" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C7</text>
+<text x="1426" y="872" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="872" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 865 L1737 865" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 853 L1755 877" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 853 L1765 877" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 865 L1755 865" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 865 L1765 865" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 865 L1810 865" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="872" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="911" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C8</text>
+<text x="1426" y="911" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="911" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 904 L1737 904" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 892 L1755 916" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 892 L1765 916" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 904 L1755 904" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 904 L1765 904" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 904 L1810 904" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="911" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="950" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C9</text>
+<text x="1426" y="950" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="950" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 943 L1737 943" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 931 L1755 955" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 931 L1765 955" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 943 L1755 943" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 943 L1765 943" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 943 L1810 943" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="950" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="989" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C10</text>
+<text x="1426" y="989" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="989" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 982 L1737 982" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 970 L1755 994" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 970 L1765 994" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 982 L1755 982" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 982 L1765 982" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 982 L1810 982" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="989" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1028" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C11</text>
+<text x="1426" y="1028" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1028" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 1021 L1737 1021" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1009 L1755 1033" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1009 L1765 1033" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1021 L1755 1021" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1021 L1765 1021" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1021 L1810 1021" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1028" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1067" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C12</text>
+<text x="1426" y="1067" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">3.3 µF</text>
+<text x="1699" y="1067" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_1V8</text>
+<path d="M1710 1060 L1737 1060" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1048 L1755 1072" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1048 L1765 1072" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1060 L1755 1060" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1060 L1765 1060" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1060 L1810 1060" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1067" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1106" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C13</text>
+<text x="1426" y="1106" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1106" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_1V8</text>
+<path d="M1710 1099 L1737 1099" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1087 L1755 1111" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1087 L1765 1111" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1099 L1755 1099" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1099 L1765 1099" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1099 L1810 1099" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1106" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1145" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C14</text>
+<text x="1426" y="1145" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1145" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_1V8</text>
+<path d="M1710 1138 L1737 1138" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1126 L1755 1150" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1126 L1765 1150" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1138 L1755 1138" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1138 L1765 1138" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1138 L1810 1138" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1145" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1184" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C15</text>
+<text x="1426" y="1184" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1184" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_1V8</text>
+<path d="M1710 1177 L1737 1177" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1165 L1755 1189" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1165 L1765 1189" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1177 L1755 1177" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1177 L1765 1177" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1177 L1810 1177" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1184" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1223" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">FB1</text>
+<text x="1426" y="1223" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">600 Ω @100 MHz</text>
+<text x="1699" y="1223" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 1216 L1737 1216" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1737" y="1209" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1783 1216 L1810 1216" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1223" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_PHY</text>
+<text x="1362" y="1262" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C16</text>
+<text x="1426" y="1262" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">4.7 µF</text>
+<text x="1699" y="1262" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_PHY</text>
+<path d="M1710 1255 L1737 1255" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1243 L1755 1267" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1243 L1765 1267" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1255 L1755 1255" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1255 L1765 1255" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1255 L1810 1255" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1262" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1301" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C17</text>
+<text x="1426" y="1301" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1301" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_PHY</text>
+<path d="M1710 1294 L1737 1294" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1282 L1755 1306" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1282 L1765 1306" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1294 L1755 1294" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1294 L1765 1294" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1294 L1810 1294" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1301" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1340" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">FB2</text>
+<text x="1426" y="1340" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">600 Ω @100 MHz</text>
+<text x="1699" y="1340" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">USB_3V3</text>
+<path d="M1710 1333 L1737 1333" stroke="#1b558a" stroke-width="2.5"/>
+<rect x="1737" y="1326" width="46" height="14" rx="0" fill="#ffffff" stroke="#1b558a" stroke-width="2"/>
+<path d="M1783 1333 L1810 1333" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1340" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">U_PLL</text>
+<text x="1362" y="1379" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C18</text>
+<text x="1426" y="1379" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">4.7 µF</text>
+<text x="1699" y="1379" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_PLL</text>
+<path d="M1710 1372 L1737 1372" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1360 L1755 1384" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1360 L1765 1384" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1372 L1755 1372" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1372 L1765 1372" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1372 L1810 1372" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1379" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1418" font-size="19" text-anchor="start" font-weight="700" fill="#1b558a">C19</text>
+<text x="1426" y="1418" font-size="17" text-anchor="start" font-weight="400" fill="#142c46">100 nF</text>
+<text x="1699" y="1418" font-size="18" text-anchor="end" font-weight="400" fill="#1b558a">U_PLL</text>
+<path d="M1710 1411 L1737 1411" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1755 1399 L1755 1423" stroke="#1b558a" stroke-width="3"/>
+<path d="M1765 1399 L1765 1423" stroke="#1b558a" stroke-width="3"/>
+<path d="M1737 1411 L1755 1411" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1411 L1765 1411" stroke="#1b558a" stroke-width="2.5"/>
+<path d="M1783 1411 L1810 1411" stroke="#1b558a" stroke-width="2.5"/>
+<text x="1821" y="1418" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">USB_GND</text>
+<text x="1362" y="1471" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">C4 配 U8。C7～C11 依次接 U6 的 20、31、42、56、50 脚。</text>
+<text x="1362" y="1504" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">C12 配 U6.49。C13～C15 配 U6 的 12、37、64 脚。</text>
+<text x="1362" y="1537" font-size="18" text-anchor="start" font-weight="400" fill="#1b558a">FB1、FB2 额定电流 ≥ 300 mA。Y1 为 FTDI 专用无源晶体。</text>
+<text x="40" y="1620" font-size="21" text-anchor="start" font-weight="700" fill="#142c46">配置参考    /    TI F28379D_LAUNCHXL.xml       •       A 口 D2XX，B 口 VCP       •       主控 20 MHz 有源振荡器独立于 Y1</text>
+</svg>
