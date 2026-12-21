@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>采样线序与电平 · F28379D</title>
+<title>采样主座与测试排针 · F28379D 接口试算</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#173749;background:#eff3f6;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -14,7 +14,8 @@ section{background:white;border:1px solid #d5e0e6;border-radius:10px;padding:16p
 header b,a{color:#026d62}
 .pins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:10px 0}
 .pin{display:grid;justify-items:center;gap:3px;font:600 13px/1.55 Consolas,"Courier New",monospace;background:#526574;color:#fff;padding:7px 0 9px;border-radius:5px;min-width:0}
-.pin span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffffed;color:#15384d;font-size:14px}
+.pin span,.pin b{display:grid;place-items:center;width:39px;height:23px;border-radius:12px;background:#ffffffed;color:#15384d;font-size:14px}
+.pin b{border:1px solid #ffffffb8;border-radius:3px;color:white;background:#0002;margin-top:2px}
 .pin i{font:11px/1.55 "Microsoft YaHei",sans-serif}
 .pwr{background:#a5442b}.v{background:#13628b}.i{background:#087263}.a{background:#685393}
 .tags{display:flex;gap:7px 19px;flex-wrap:wrap;font-size:13px}
@@ -52,25 +53,26 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 </style>
 <main>
 <header>
-<div class="row"><b>27DS　/　F28379D　·　接口建议</b><small>隔离后控制侧　·　未定版</small></div>
-<h1>一根线，电压和电流各一对差分</h1>
+<div class="row"><b>27DS　/　F28379D　·　控制侧</b><small>针序已确认　·　器件及电平待验证</small></div>
+<h1>采样主座与测试排针</h1>
 </header>
 <section>
-<div class="row"><h2>JST GH　10 针　1.25 mm</h2><small>按原厂针号直通 1 → 1 … 10 → 10，以下为逻辑顺序</small></div>
+<div class="row"><h2>J 锁扣座　↕　H 排针　·　同号并联</h2><small>两排各 1 × 10　·　2.54 mm 间距　·　按逻辑针号排列</small></div>
 <div class="pins">
-<div class="pin pwr"><span>1</span>+5V_SMP<i>主控送电</i></div>
-<div class="pin"><span>2</span>GND_CTL<i>回流</i></div>
-<div class="pin v"><span>3</span>VS_P<i>电压正</i></div>
-<div class="pin v"><span>4</span>VS_N<i>电压负</i></div>
-<div class="pin"><span>5</span>GND_CTL<i>控制地</i></div>
-<div class="pin i"><span>6</span>IS_P<i>电流正</i></div>
-<div class="pin i"><span>7</span>IS_N<i>电流负</i></div>
-<div class="pin"><span>8</span>GND_CTL<i>控制地</i></div>
-<div class="pin a"><span>9</span>I_RANGE_ID<i>档位回读</i></div>
-<div class="pin a"><span>10</span>SMP_OK<i>高有效</i></div>
+<div class="pin pwr"><span>J1</span>+5V_SMP<i>主控送电</i><b>H1</b></div>
+<div class="pin"><span>J2</span>GND_CTL<i>回流</i><b>H2</b></div>
+<div class="pin v"><span>J3</span>VS_P<i>电压正</i><b>H3</b></div>
+<div class="pin v"><span>J4</span>VS_N<i>电压负</i><b>H4</b></div>
+<div class="pin"><span>J5</span>GND_CTL<i>控制地</i><b>H5</b></div>
+<div class="pin i"><span>J6</span>IS_P<i>电流正</i><b>H6</b></div>
+<div class="pin i"><span>J7</span>IS_N<i>电流负</i><b>H7</b></div>
+<div class="pin"><span>J8</span>GND_CTL<i>控制地</i><b>H8</b></div>
+<div class="pin a"><span>J9</span>I_RANGE_ID<i>档位回读</i><b>H9</b></div>
+<div class="pin a"><span>J10</span>SMP_OK<i>高有效</i><b>H10</b></div>
 </div>
 <p class="tags"><span><b>线束</b>　15 cm，1/2、3/4、6/7 分别绞合</span><span><b>供电</b>　板端 4.75～5.25 V，每口预算 200 mA</span><span><b>模拟带宽目标</b>　DC～100 kHz</span></p>
-<p class="sub">两端板座 BM10B-GHS-TBT，壳 GHR-10V-S。请对照 <a href="https://www.jst-mfg.com/product/pdf/eng/eGH.pdf">原厂 No.1 circuit</a>，勿按插头正反视图猜针号。三根地共网，差分负线不能接地。</p>
+<p class="info">插着主线时只做高阻测量。跨 H3、H4 测电压信号，跨 H6、H7 测电流信号，两者均用电压档。差分负端不可接示波器地夹。</p>
+<p class="sub">建议两端使用 <a href="https://www.molex.com/en-us/products/part-detail/705430009">Molex SL 70543-0009</a> 和 <a href="https://www.molex.com/en-us/products/part-detail/50579410">50-57-9410 线壳</a>，按原厂针号直通。改用 H 接线前先断电并拔下主线，核准 1 脚，禁止两路电源或有源输出并接。</p>
 </section>
 <section>
 <div class="row"><h2>从被测端到 ADC 引脚</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
@@ -87,6 +89,13 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <div class="info" id="note"></div>
 </div>
 <p class="sub">差模为 P − N。按板端 1.44 V 共模、ADC 端 1.50 V 共模计算。交流负峰时 P、N 互换，电压和电流峰值不一定同时出现。忽略器件误差及线损。</p>
+</section>
+<section>
+<div class="row"><h2>辅助电源分配</h2><small>两种输出电压　·　控制与驱动隔离</small></div>
+<div class="grid" style="margin-top:10px">
+<div class="panel"><h3>5 V　控制侧 · GND_CTL</h3><p>主控给每个采样口单独限流。四口共预算 0.8 A，建议预留 1 A。主控和功率板逻辑用电另计。</p></div>
+<div class="panel"><h3>12 V　驱动侧 · GND_DRV</h3><p>只送功率板驱动侧，禁止接入 J 或 H。驱动返回接各自 PV− 的两台设备若需保持独立，须分开隔离供电。</p></div>
+</div>
 </section>
 <section>
 <h2>启动前核对</h2>
