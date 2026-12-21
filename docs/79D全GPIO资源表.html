@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>27DS · F28379D 全 GPIO 资源表</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#173649;font:14px/1.55 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1290px;margin:auto;padding:24px 25px}h1,p{margin:0}
+h1{font-size:27px;letter-spacing:.4px;margin:5px 0}
+a{color:#006960}header,.row,nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:9px}
+small,.muted,footer{color:#486474;font-size:13px}
+.kicker{font-weight:700;color:#096864;letter-spacing:1.1px;font-size:13px}
+section{border-radius:10px;border:1px solid #d1dfe7;background:#fff;margin-top:14px;padding:14px 16px}
+section.summary{padding:14px 18px;background:#16384c;border-color:#16384c;color:#e8f2fa}
+.summary b{font-size:22px;color:#fff;margin-right:6px}.summary b.green{color:#70eee1}
+.bar{display:flex;gap:2px;height:7px;border-radius:3px;overflow:hidden;margin:9px 0 10px}
+.bar i{flex:var(--n);background:var(--c)}
+nav{justify-content:flex-start;gap:6px}button,input,select{font:inherit;color:inherit;border-radius:6px;background:#fff;border:1px solid #bfced9;padding:7px 10px;min-width:0}
+button,select{cursor:pointer}button[aria-pressed="true"]{color:white;background:#0b6c65;border-color:#0b6c65}button:hover{border-color:#096864}
+.filters{margin-top:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input{flex:1 1 260px;background:#f7fafc}#csv{color:#08675f;font-weight:600}
+#count{font-weight:600;font-size:14px}#status{margin:10px 0 7px}
+.wrap{overflow:auto;max-height:61vh;border:1px solid #dce5ea;border-radius:6px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+th{background:#e8f0f5;color:#385972;position:sticky;top:0;z-index:1;white-space:nowrap}
+th,td{padding:9px 8px;border-bottom:1px solid #dce6eb}tr:last-child td{border-bottom:0}
+td:first-child{font:700 15px Consolas,monospace;color:#113d52}
+td:nth-child(3){white-space:nowrap}td:nth-child(4){min-width:158px}td:nth-child(6){white-space:nowrap}
+td:last-child{min-width:250px;line-height:1.75}td small{display:block;margin-top:2px;font-size:12px}
+tr:hover{background:#f3f9f9}.badge{background:#edf1f4;border-radius:4px;color:#284861;padding:3px 7px;font-weight:600}
+.free{background:#daf3ec;color:#066050}.hm{background:#ebe6fc;color:#624296}.power{background:#fff1d9;color:#955408}
+code{font:13px Consolas,monospace;display:inline-block;white-space:nowrap;margin-right:10px}
+code b{color:#477388;font-weight:400}code.active{font-weight:bold;color:#0a6660}
+#empty{padding:16px;text-align:center}footer{margin-top:12px}
+@media(max-width:770px){
+main{padding:12px}h1{font-size:21px}section{padding:12px}section.summary{padding:12px}.summary .row{display:grid;grid-template-columns:1fr 1fr}.summary b{font-size:19px}
+button,select{font-size:13px;padding:6px 8px}.filters input{flex-basis:100%}.wrap{max-height:none;border:0}
+table,tbody,tr,td{display:block}tr{display:grid;grid-template-columns:1.2fr 1fr 1fr;border-top:1px solid #b7cedb;padding:9px 0}
+td{border:0;padding:4px 0}td:nth-child(4),td:last-child{grid-column:1/-1;min-width:0}td:nth-child(3){text-align:right}
+td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 "}td:nth-child(6):before{content:"MUX "}td:nth-child(7):before{content:"旧 "}thead{display:none}
+}
+@media print{main{max-width:none;padding:0}section{padding:0;border:0}section.summary,nav,.filters,header a{display:none}.wrap{overflow:visible;max-height:none}th{position:static}th,td{padding:4px}tr{break-inside:avoid}code,table{font-size:11px}}
+</style>
+<main>
+<header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
+<h1>GPIO 逐脚资源表</h1>
+<p class="muted">2026-12-21　·　人机板独立，2×10P 排线。人机引脚为评审稿，PWM、DIS、串口和启动脚按旧 27TI 暂留。新主控尚未定版。</p>
+<section class="summary">
+<div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b class="green">44</b>待分配</span></div>
+<div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:44;--c:#53d7c3"></i></div>
+<p>待分配　28～30、36～41、44～47、52～71、85、87～94、99、133</p>
+</section>
+<section>
+<nav id="groups" aria-label="按用途筛选"></nav>
+<div class="filters">
+<input type="search" id="q" placeholder="查 GPIO、网络名、复用功能、旧排针或 PTP:118" aria-label="搜索 GPIO">
+<select id="sort" aria-label="排序"><option value="0">按 GPIO 编号</option><option value="1">按芯片脚号</option></select>
+<button id="clear">重置</button><button id="csv">导出筛选结果 CSV</button></div>
+<div id="status" class="row"><span id="count" aria-live="polite"></span><small>复用项前的数字是合并选择值。每脚同一时刻只能选择一种功能。</small></div>
+<div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
+</section>
+<footer>
+<p>“待分配”尚未扣除采样状态、配电和保护。旧排针列按 J10～J13 与物理针号表示，不能视作新增 GPIO。20 根模拟输入另计。</p>
+<p>普通 GPIO 选择 0，外设合并值为 4 × GMUX + MUX。OD 表示开漏。表中省略 PTP 不具备的 EMIF2。GPIO42/43 的 USB 功能和 GPIO133 的辅助时钟另列在说明中。</p>
+<p>可核对 <a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=18">TI 手册表 5-1</a>、<a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=40">表 5-3</a> 和 <a href="boards/MCU-27TI_27电赛TI79D主控板/SCH_MCU-27TI_P1-P6_A3_2026-12-13.pdf#page=4">旧 27TI 原理图 P4</a>。</p>
+</footer>
+</main>
+<script>
+const data=[
+[0,160,"PWM","EPWM1A","输出",1,"旧 J14-1 · PH","J13-13",[[1,"EPWM1A"],[6,"SDAA"]],18],
+[1,161,"PWM","EPWM1B","输出",1,"旧 J14-2 · PL","J13-14",[[1,"EPWM1B"],[3,"MFSRB"],[6,"SCLA"]],18],
+[2,162,"PWM","EPWM2A","输出",1,"旧 J15-1 · PH","J13-15",[[1,"EPWM2A"],[5,"OUTPUTXBAR1"],[6,"SDAB"]],18],
+[3,163,"PWM","EPWM2B","输出",1,"旧 J15-2 · PL","J13-16",[[1,"EPWM2B"],[2,"OUTPUTXBAR2"],[3,"MCLKRB"],[5,"OUTPUTXBAR2"],[6,"SCLB"]],18],
+[4,164,"PWM","EPWM3A","输出",1,"旧 J16-1 · PH","J13-17",[[1,"EPWM3A"],[5,"OUTPUTXBAR3"],[6,"CANTXA"]],18],
+[5,165,"PWM","EPWM3B","输出",1,"旧 J16-2 · PL","J13-18",[[1,"EPWM3B"],[2,"MFSRA"],[3,"OUTPUTXBAR3"],[6,"CANRXA"]],18],
+[6,166,"PWM","EPWM4A","输出",1,"旧 J17-1 · PH","J13-19",[[1,"EPWM4A"],[2,"OUTPUTXBAR4"],[3,"EXTSYNCOUT"],[5,"EQEP3A"],[6,"CANTXB"]],18],
+[7,167,"PWM","EPWM4B","输出",1,"旧 J17-2 · PL","J13-20",[[1,"EPWM4B"],[2,"MCLKRA"],[3,"OUTPUTXBAR5"],[5,"EQEP3B"],[6,"CANRXB"]],19],
+[8,18,"PWM","EPWM5A","输出",1,"旧 J18-1 · PH","J10-16",[[1,"EPWM5A"],[2,"CANTXB"],[3,"ADCSOCAO"],[5,"EQEP3S"],[6,"SCITXDA"]],19],
+[9,19,"PWM","EPWM5B","输出",1,"旧 J18-2 · PL","J10-17",[[1,"EPWM5B"],[2,"SCITXDB"],[3,"OUTPUTXBAR6"],[5,"EQEP3I"],[6,"SCIRXDA"]],19],
+[10,1,"PWM","EPWM6A","输出",1,"旧 J19-1 · PH","J10-3",[[1,"EPWM6A"],[2,"CANRXB"],[3,"ADCSOCBO"],[5,"EQEP1A"],[6,"SCITXDB"],[15,"UPP-WAIT"]],19],
+[11,2,"PWM","EPWM6B","输出",1,"旧 J19-2 · PL","J10-4",[[1,"EPWM6B"],[2,"SCIRXDB"],[3,"OUTPUTXBAR7"],[5,"EQEP1B"],[6,"SCIRXDB"],[15,"UPP-START"]],19],
+[12,4,"PWM","EPWM7A","输出",1,"旧 J20-1 · PH","J10-5",[[1,"EPWM7A"],[2,"CANTXB"],[3,"MDXB"],[5,"EQEP1S"],[6,"SCITXDC"],[15,"UPP-ENA"]],19],
+[13,5,"PWM","EPWM7B","输出",1,"旧 J20-2 · PL","J10-6",[[1,"EPWM7B"],[2,"CANRXB"],[3,"MDRB"],[5,"EQEP1I"],[6,"SCIRXDC"],[15,"UPP-D7"]],20],
+[14,6,"PWM","EPWM8A","输出",1,"旧 J21-1 · PH","J10-7",[[1,"EPWM8A"],[2,"SCITXDB"],[3,"MCLKXB"],[6,"OUTPUTXBAR3"],[15,"UPP-D6"]],20],
+[15,7,"PWM","EPWM8B","输出",1,"旧 J21-2 · PL","J10-8",[[1,"EPWM8B"],[2,"SCIRXDB"],[3,"MFSXB"],[6,"OUTPUTXBAR4"],[15,"UPP-D5"]],20],
+[16,8,"PWM","EPWM9A","输出",5,"旧 J22-1 · PH","J10-9",[[1,"SPISIMOA"],[2,"CANTXB"],[3,"OUTPUTXBAR7"],[5,"EPWM9A"],[7,"SD1_D1"],[15,"UPP-D4"]],20],
+[17,9,"PWM","EPWM9B","输出",5,"旧 J22-2 · PL","J10-10",[[1,"SPISOMIA"],[2,"CANRXB"],[3,"OUTPUTXBAR8"],[5,"EPWM9B"],[7,"SD1_C1"],[15,"UPP-D3"]],20],
+[18,10,"PWM","EPWM10A","输出",5,"旧 J23-1 · PH","J10-11",[[1,"SPICLKA"],[2,"SCITXDB"],[3,"CANRXA"],[5,"EPWM10A"],[7,"SD1_D2"],[15,"UPP-D2"]],20],
+[19,12,"PWM","EPWM10B","输出",5,"旧 J23-2 · PL","J10-12",[[1,"SPISTEA"],[2,"SCIRXDB"],[3,"CANTXA"],[5,"EPWM10B"],[7,"SD1_C2"],[15,"UPP-D1"]],21],
+[20,13,"PWM","EPWM11A","输出",5,"旧 J24-1 · PH","J10-13",[[1,"EQEP1A"],[2,"MDXA"],[3,"CANTXB"],[5,"EPWM11A"],[7,"SD1_D3"],[15,"UPP-D0"]],21],
+[21,14,"PWM","EPWM11B","输出",5,"旧 J24-2 · PL","J10-14",[[1,"EQEP1B"],[2,"MDRA"],[3,"CANRXB"],[5,"EPWM11B"],[7,"SD1_C3"],[15,"UPP-CLK"]],21],
+[22,22,"PWM","EPWM12A","输出",5,"旧 J25-1 · PH","J10-18",[[1,"EQEP1S"],[2,"MCLKXA"],[3,"SCITXDB"],[5,"EPWM12A"],[6,"SPICLKB"],[7,"SD1_D4"]],21],
+[23,23,"PWM","EPWM12B","输出",5,"旧 J25-2 · PL","J10-19",[[1,"EQEP1I"],[2,"MFSXA"],[3,"SCIRXDB"],[5,"EPWM12B"],[6,"SPISTEB"],[7,"SD1_C4"]],21],
+[24,24,"人机","ENC_A","输入",2,"HMI 5 脚 · eQEP2A · 禁套旧 Buck DIS","J10-20",[[1,"OUTPUTXBAR1"],[2,"EQEP2A"],[3,"MDXB"],[6,"SPISIMOB"],[7,"SD2_D1"]],21],
+[25,25,"人机","ENC_B","输入",2,"HMI 6 脚 · eQEP2B","J10-21",[[1,"OUTPUTXBAR2"],[2,"EQEP2B"],[3,"MDRB"],[6,"SPISOMIB"],[7,"SD2_C1"]],22],
+[26,27,"人机","ENC_KEY","输入",0,"HMI 8 脚 · 旋钮按下","J10-22",[[1,"OUTPUTXBAR3"],[2,"EQEP2I"],[3,"MCLKXB"],[5,"OUTPUTXBAR3"],[6,"SPICLKB"],[7,"SD2_D2"]],22],
+[27,28,"人机","BUZZ","输出",0,"HMI 17 脚 · 蜂鸣使能","J10-23",[[1,"OUTPUTXBAR4"],[2,"EQEP2S"],[3,"MFSXB"],[5,"OUTPUTXBAR4"],[6,"SPISTEB"],[7,"SD2_C2"]],22],
+[28,64,"待分配","—","—","—","","J10-25",[[1,"SCIRXDA"],[2,"EM1CS4"],[5,"OUTPUTXBAR5"],[6,"EQEP3A"],[7,"SD2_D3"]],22],
+[29,65,"待分配","—","—","—","","J10-26",[[1,"SCITXDA"],[2,"EM1SDCKE"],[5,"OUTPUTXBAR6"],[6,"EQEP3B"],[7,"SD2_C3"]],22],
+[30,63,"待分配","—","—","—","","J10-24",[[1,"CANRXA"],[2,"EM1CLK"],[5,"OUTPUTXBAR7"],[6,"EQEP3S"],[7,"SD2_D4"]],22],
+[31,66,"人机","LED_RUN","输出",0,"HMI 13 脚 · 运行 · 蓝","J11-3",[[1,"CANTXA"],[2,"EM1WE"],[5,"OUTPUTXBAR8"],[6,"EQEP3I"],[7,"SD2_C4"]],22],
+[32,67,"人机","SDAA","双向 OD",1,"HMI 1 脚 · I2CA 数据","J11-4",[[1,"SDAA"],[2,"EM1CS0"]],23],
+[33,69,"人机","SCLA","双向 OD",1,"HMI 3 脚 · I2CA 时钟","J11-5",[[1,"SCLA"],[2,"EM1RNW"]],23],
+[34,70,"人机","LED_ALM","输出",0,"HMI 14 脚 · 故障 · 红","J11-6",[[1,"OUTPUTXBAR1"],[2,"EM1CS2"],[6,"SDAB"]],23],
+[35,71,"人机","LED_COM","输出",0,"HMI 15 脚 · 通信 · 绿","J11-7",[[1,"SCIRXDA"],[2,"EM1CS3"],[6,"SCLB"]],23],
+[36,83,"待分配","—","—","—","","J11-8",[[1,"SCITXDA"],[2,"EM1WAIT"],[6,"CANRXA"]],23],
+[37,84,"待分配","—","—","—","","J11-9",[[1,"OUTPUTXBAR2"],[2,"EM1OE"],[6,"CANTXA"]],23],
+[38,85,"待分配","—","—","—","","J11-10",[[2,"EM1A0"],[5,"SCITXDC"],[6,"CANTXB"]],23],
+[39,86,"待分配","—","—","—","","J11-11",[[2,"EM1A1"],[5,"SCIRXDC"],[6,"CANRXB"]],23],
+[40,87,"待分配","—","—","—","原屏 2 数据 · 已释放","J11-12",[[2,"EM1A2"],[6,"SDAB"]],23],
+[41,89,"待分配","—","—","—","原屏 2 时钟 · 兼休眠唤醒","J11-13",[[2,"EM1A3"],[6,"SCLB"]],23],
+[42,130,"调试","SCITXDA","输出",15,"隔离串口 TX · 与 USB0DM 复用","J12-14",[[6,"SDAA"],[15,"SCITXDA"]],23],
+[43,131,"调试","SCIRXDA","输入",15,"隔离串口 RX · 与 USB0DP 复用","J12-15",[[6,"SCLA"],[15,"SCIRXDA"]],24],
+[44,113,"待分配","—","—","—","","J12-9",[[2,"EM1A4"]],24],
+[45,115,"待分配","—","—","—","","J12-10",[[2,"EM1A5"]],24],
+[46,128,"待分配","—","—","—","","J12-12",[[2,"EM1A6"],[6,"SCIRXDD"]],24],
+[47,129,"待分配","—","—","—","","J12-13",[[2,"EM1A7"],[6,"SCITXDD"]],24],
+[48,90,"人机","KEY_L","输入",0,"HMI 9 脚 · 左键","J11-14",[[1,"OUTPUTXBAR3"],[2,"EM1A8"],[6,"SCITXDA"],[7,"SD1_D1"]],24],
+[49,93,"人机","KEY_U","输入",0,"HMI 10 脚 · 上键","J11-15",[[1,"OUTPUTXBAR4"],[2,"EM1A9"],[6,"SCIRXDA"],[7,"SD1_C1"]],24],
+[50,94,"人机","KEY_D","输入",0,"HMI 11 脚 · 下键 · 占用 SPI-C 备选脚","J11-16",[[1,"EQEP1A"],[2,"EM1A10"],[6,"SPISIMOC"],[7,"SD1_D2"]],24],
+[51,95,"人机","KEY_R","输入",0,"HMI 12 脚 · 右键 · 占用 SPI-C 备选脚","J11-17",[[1,"EQEP1B"],[2,"EM1A11"],[6,"SPISOMIC"],[7,"SD1_C2"]],24],
+[52,96,"待分配","—","—","—","","J11-18",[[1,"EQEP1S"],[2,"EM1A12"],[6,"SPICLKC"],[7,"SD1_D3"]],24],
+[53,97,"待分配","—","—","—","","J11-19",[[1,"EQEP1I"],[2,"EM1D31"],[6,"SPISTEC"],[7,"SD1_C3"]],25],
+[54,98,"待分配","—","—","—","","J11-20",[[1,"SPISIMOA"],[2,"EM1D30"],[5,"EQEP2A"],[6,"SCITXDB"],[7,"SD1_D4"]],25],
+[55,100,"待分配","—","—","—","","J11-21",[[1,"SPISOMIA"],[2,"EM1D29"],[5,"EQEP2B"],[6,"SCIRXDB"],[7,"SD1_C4"]],25],
+[56,101,"待分配","—","—","—","","J11-22",[[1,"SPICLKA"],[2,"EM1D28"],[5,"EQEP2S"],[6,"SCITXDC"],[7,"SD2_D1"]],25],
+[57,102,"待分配","—","—","—","","J11-23",[[1,"SPISTEA"],[2,"EM1D27"],[5,"EQEP2I"],[6,"SCIRXDC"],[7,"SD2_C1"]],25],
+[58,103,"待分配","—","—","—","","J11-24",[[1,"MCLKRA"],[2,"EM1D26"],[5,"OUTPUTXBAR1"],[6,"SPICLKB"],[7,"SD2_D2"],[15,"SPISIMOA"]],25],
+[59,104,"待分配","—","—","—","","J11-25",[[1,"MFSRA"],[2,"EM1D25"],[5,"OUTPUTXBAR2"],[6,"SPISTEB"],[7,"SD2_C2"],[15,"SPISOMIA"]],26],
+[60,105,"待分配","—","—","—","","J11-26",[[1,"MCLKRB"],[2,"EM1D24"],[5,"OUTPUTXBAR3"],[6,"SPISIMOB"],[7,"SD2_D3"],[15,"SPICLKA"]],26],
+[61,107,"待分配","—","—","—","","J12-3",[[1,"MFSRB"],[2,"EM1D23"],[5,"OUTPUTXBAR4"],[6,"SPISOMIB"],[7,"SD2_C3"],[15,"SPISTEA"]],26],
+[62,108,"待分配","—","—","—","","J12-4",[[1,"SCIRXDC"],[2,"EM1D22"],[5,"EQEP3A"],[6,"CANRXA"],[7,"SD2_D4"]],26],
+[63,109,"待分配","—","—","—","","J12-5",[[1,"SCITXDC"],[2,"EM1D21"],[5,"EQEP3B"],[6,"CANTXA"],[7,"SD2_C4"],[15,"SPISIMOB"]],26],
+[64,110,"待分配","—","—","—","","J12-6",[[2,"EM1D20"],[5,"EQEP3S"],[6,"SCIRXDA"],[15,"SPISOMIB"]],27],
+[65,111,"待分配","—","—","—","","J12-7",[[2,"EM1D19"],[5,"EQEP3I"],[6,"SCITXDA"],[15,"SPICLKB"]],27],
+[66,112,"待分配","—","—","—","","J12-8",[[2,"EM1D18"],[6,"SDAB"],[15,"SPISTEB"]],27],
+[67,132,"待分配","—","—","—","","J12-16",[[2,"EM1D17"]],27],
+[68,133,"待分配","—","—","—","","J12-17",[[2,"EM1D16"]],27],
+[69,134,"待分配","—","—","—","","J12-18",[[2,"EM1D15"],[6,"SCLB"],[15,"SPISIMOC"]],27],
+[70,135,"待分配","—","—","—","","J12-19",[[2,"EM1D14"],[5,"CANRXA"],[6,"SCITXDB"],[15,"SPISOMIC"]],27],
+[71,136,"待分配","—","—","—","","J12-20",[[2,"EM1D13"],[5,"CANTXA"],[6,"SCIRXDB"],[15,"SPICLKC"]],27],
+[72,139,"启动","BOOT · S1.2","复位输入","复位","默认启动选择，慎用 SPISTEC","J12-21",[[2,"EM1D12"],[5,"CANTXB"],[6,"SCITXDC"],[15,"SPISTEC"]],27],
+[73,140,"关断","PWM1_DIS","输出",0,"旧 J14-4 · 接法待核","J12-22",[[2,"EM1D11"],[3,"XCLKOUT"],[5,"CANRXB"],[6,"SCIRXDC"]],28],
+[74,141,"关断","PWM2_DIS","输出",0,"旧 J15-4 · 接法待核","J12-23",[[2,"EM1D10"]],28],
+[75,142,"关断","PWM3_DIS","输出",0,"旧 J16-4 · 接法待核","J12-24",[[2,"EM1D9"]],28],
+[76,143,"关断","PWM4_DIS","输出",0,"旧 J17-4 · 接法待核","J12-25",[[2,"EM1D8"],[6,"SCITXDD"]],28],
+[77,144,"关断","PWM5_DIS","输出",0,"旧 J18-4 · 接法待核","J12-26",[[2,"EM1D7"],[6,"SCIRXDD"]],28],
+[78,145,"关断","PWM6_DIS","输出",0,"旧 J19-4 · 接法待核","J13-3",[[2,"EM1D6"],[6,"EQEP2A"]],28],
+[79,146,"关断","PWM7_DIS","输出",0,"旧 J20-4 · 接法待核","J13-4",[[2,"EM1D5"],[6,"EQEP2B"]],28],
+[80,148,"关断","PWM8_DIS","输出",0,"旧 J21-4 · 接法待核","J13-5",[[2,"EM1D4"],[6,"EQEP2S"]],28],
+[81,149,"关断","PWM9_DIS","输出",0,"旧 J22-4 · 接法待核","J13-6",[[2,"EM1D3"],[6,"EQEP2I"]],28],
+[82,150,"关断","PWM10_DIS","输出",0,"旧 J23-4 · 接法待核","J13-7",[[2,"EM1D2"]],28],
+[83,151,"关断","PWM11_DIS","输出",0,"旧 J24-4 · 接法待核","J13-8",[[2,"EM1D1"]],28],
+[84,154,"启动","BOOT · S1.1","复位输入","复位","默认启动选择，慎用 SCITXDA","J13-9",[[5,"SCITXDA"],[6,"MDXB"],[15,"MDXA"]],28],
+[85,155,"待分配","—","—","—","","J13-10",[[2,"EM1D0"],[5,"SCIRXDA"],[6,"MDRB"],[15,"MDRA"]],29],
+[86,156,"关断","PWM12_DIS","输出",0,"旧 J25-4 · 接法待核","J13-11",[[2,"EM1A13"],[3,"EM1CAS"],[5,"SCITXDB"],[6,"MCLKXB"],[15,"MCLKXA"]],29],
+[87,157,"待分配","—","—","—","","J13-12",[[2,"EM1A14"],[3,"EM1RAS"],[5,"SCIRXDB"],[6,"MFSXB"],[15,"MFSXA"]],29],
+[88,170,"待分配","—","—","—","","J13-21",[[2,"EM1A15"],[3,"EM1DQM0"]],29],
+[89,171,"待分配","—","—","—","","J13-22",[[2,"EM1A16"],[3,"EM1DQM1"],[6,"SCITXDC"]],29],
+[90,172,"待分配","—","—","—","","J13-23",[[2,"EM1A17"],[3,"EM1DQM2"],[6,"SCIRXDC"]],29],
+[91,173,"待分配","—","—","—","","J13-24",[[2,"EM1A18"],[3,"EM1DQM3"],[6,"SDAA"]],29],
+[92,174,"待分配","—","—","—","","J13-25",[[2,"EM1A19"],[3,"EM1BA1"],[6,"SCLA"]],29],
+[93,175,"待分配","—","—","—","","J13-26",[[3,"EM1BA0"],[6,"SCITXDD"]],29],
+[94,176,"待分配","—","—","—","","J13-27",[[6,"SCIRXDD"]],29],
+[99,17,"待分配","—","—","—","PTP 有此脚 · 无 EMIF2","J10-15",[[5,"EQEP1I"]],30],
+[133,118,"待分配","—","—","—","兼 AUXCLKIN","J12-11",[[7,"SD2_C2"]],32]
+];
+const $=s=>document.querySelector(s);
+let group='全部',visible=[];
+const options=['全部','待分配','人机','PWM','关断','调试','启动'];
+const fns=r=>r[8].map(([k,f])=>k+' '+f).join(' / ');
+const clean=s=>String(s).trim().toUpperCase().replace(/\s+/g,'');
+function show(){
+ const query=clean($('#q').value),by=Number($('#sort').value);
+ const key=query.match(/^(GPIO)?(\d+)$/),pin=query.match(/^(PTP|PIN|脚号)[:：]?(\d+)$/);
+ visible=data.filter(r=>{
+ if(group!=='全部'&&group!==r[2])return false;
+ if(!query)return true;
+ if(key)return r[0]===Number(key[2]);
+ if(pin)return r[1]===Number(pin[2]);
+ return clean(['GPIO'+r[0],...r.slice(2,8),fns(r)].join(' ')).includes(query)
+ }).sort((a,b)=>a[by]-b[by]);
+ $('#count').textContent='显示 '+visible.length+' / 97';
+ $('#empty').hidden=visible.length!==0;
+ $('#csv').disabled=!visible.length;
+ $('#groups').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===group));
+ $('tbody').innerHTML=visible.map(([n,p,g,name,dir,m,note,j,alt])=>{
+ const style=g==='人机'?'hm':g==='待分配'?'free':g==='关断'||g==='启动'?'power':'';
+ const tags=alt.map(([x,v])=>'<code class="'+(m===x?'active':'')+'"><b>'+x+'</b> '+v+'</code>').join(' ');
+ return '<tr><td>GPIO'+n+'</td><td>'+p+'</td><td><span class="badge '+style+'">'+g+'</span></td><td><b>'+name+'</b><small>'+note+'</small></td><td>'+dir+'</td><td>'+m+'</td><td>'+j+'</td><td>'+tags+'</td></tr>'
+ }).join('');
+ $('.wrap').scrollTop=0
+}
+for(const g of options){
+ const b=document.createElement('button');b.dataset.g=g;b.textContent=g+' '+data.filter(r=>g==='全部'||r[2]===g).length;b.onclick=()=>{group=g;show()};$('#groups').append(b)
+}
+$('#q').oninput=show;$('#sort').onchange=show;
+$('#clear').onclick=()=>{group='全部';$('#q').value='';$('#sort').value='0';show()};
+$('#csv').onclick=()=>{
+ const rows=[['GPIO','PTP管脚','分类','信号','方向','MUX','备注','旧27TI排针','复用候选','TI页码'],...visible.map(r=>['GPIO'+r[0],...r.slice(1,8),fns(r),r[9]])];
+ const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));a.download='79D_GPIO_'+group+'_'+visible.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+};
+show();
+</script>
+</html>
