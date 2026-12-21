@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-21 17:56 | Codex | 79D 烧录接口与 DAPLink
+
+- [记录](logs/2026-12-21_17_codex_79D烧录接口与DAPLink兼容性.md) · [JTAG 接法评审稿](../docs/79D主控接口清单.md#jtag)。JTAG 用专用脚，不改变 97 根 GPIO。标准 DAPLink 不能直接烧录 C28x。串口下载另需匹配 SCI Boot 引脚和 Flash Kernel。新板是否采用外接 XDS110 或沿用板载隔离仿真器仍待定。
+
 ## 2026-12-21 17:31 | Codex | 79D 全部 GPIO 分类总览
 
 - [记录](logs/2026-12-21_16_codex_79D全部GPIO分类总览.md) · [按功能查看 97 根 GPIO](../docs/79D全GPIO资源表.html#overview)。基础 65 根，全部扩展建议占 16 根，余 16 根。仅新增查看方式，D-041 及原引脚分配不变。

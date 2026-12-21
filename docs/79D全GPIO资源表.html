@@ -85,6 +85,7 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <details id="overview">
 <summary>97 根 GPIO 分类总览　·　用途与物理脚号</summary>
 <p>每格左侧粗体为 GPIO 编号，右侧为 PTP 物理脚号。点击任一格可查看方向、MUX 和复用选项。下方筛选不改变总览。</p>
+<p id="jtag"><strong>烧录与在线调试另计</strong>　JTAG 用专用物理脚 77 TDI、78 TDO、79 TRSTn、80 TMS、81 TCK，不占用 GPIO。<a href="79D主控接口清单.md#jtag">TI 14 针座接法建议</a></p>
 <div id="families"></div>
 </details>
 <section id="detail">
@@ -229,7 +230,7 @@ const families=[
  ['人机交互与 RTC',['人机'],'旋钮、按压、四键、蜂鸣器和三灯。两个 OLED 和可选 RTC 共用 I²C-A。'],
  ['采样与量程',['量程','扩展ADC'],'I²C-B 选档，SPI-A 读取 ADS8688。四组高速口的模拟输入另计。'],
  ['波形与故障存储',['Flash'],'SPI-B 独占，外接 256 Mbit Flash。采样和存储的时钟、数据、片选全部分开。'],
- ['调试与启动',['调试','启动'],'SCI-A 供隔离调试。GPIO72、84 用于默认启动选择。'],
+ ['调试与启动',['调试','启动'],'SCI-A 用于上位机通信，72、84 选择启动方式。烧录走独立 JTAG。'],
  ['扩展建议',['CAN','串口','SPI-C','捕获'],'此区随上方试选联动。CAN 和串口仅预留逻辑侧信号。'],
  ['待分配',['待分配'],'保留 GPIO87～94 连续八位。每个脚号只计一次。']
 ];
