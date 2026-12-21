@@ -12,7 +12,7 @@ small,.sub{color:#496374;font-size:13px}
 .row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 section{background:white;border:1px solid #d5e0e6;border-radius:10px;padding:16px 18px;margin:12px 0}
 header b,a{color:#026d62}
-.pins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:10px 0}
+.pins{display:grid;grid-template-columns:repeat(8,1fr) 1.3fr 1fr;gap:3px;margin:10px 0}
 .pin{display:grid;justify-items:center;gap:3px;font:600 13px/1.55 Consolas,"Courier New",monospace;background:#526574;color:#fff;padding:7px 0 9px;border-radius:5px;min-width:0}
 .pin span,.pin b{display:grid;place-items:center;width:39px;height:23px;border-radius:12px;background:#ffffffed;color:#15384d;font-size:14px}
 .pin b{border:1px solid #ffffffb8;border-radius:3px;color:white;background:#0002;margin-top:2px}
@@ -38,18 +38,18 @@ td b{color:#116b61}
 .warn{color:#943511;background:#fff2de;border-color:#ae4720}
 footer{font-size:13px;margin:12px 0;color:#486070}
 #scan{scroll-margin-top:12px}
-#ports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
-#ports .panel{min-width:0;padding:10px}
-#ports .selected{background:#ebf9f5;border-color:#087263;box-shadow:0 0 0 1px #087263 inset}
-#ports select{padding:5px 3px;font-size:14px}
-#ports output{display:block;color:#476277;font-size:13px;margin-top:6px}
-#ports strong{display:block;font-size:17px;color:#066b5c}
-#ports .invalid strong{color:#9e3d19}
-#scan code{font:14px Consolas,monospace}
-#scan .readout{background:#16384c;color:#fff;padding:10px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+#ports{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:12px 0}
+#ports .panel{min-width:0;padding:10px;border-top:4px solid #087263}
+#ports .aux{border-top-color:#685393}
+#ports .single{border-top-color:#13628b}
+#ports .rate{font:600 16px/1.5 Consolas,monospace;color:#13374b}
+#ports small{display:block;font-size:12px}
+#ports select{padding:4px 1px;font-size:13px}
+#ports output{display:block;color:#476277;font-size:12px;margin-top:6px}
+#scan nav{margin:10px 0}
+#scan .readout{background:#16384c;color:#fff;padding:9px 12px;border-radius:6px;margin:8px 0;font-size:14px}
 #scan .readout small{color:#c6e2ea;display:block}
-#adcNext{background:#087263;color:white;border-color:#087263}
-@media(max-width:810px){#ports{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+@media(max-width:880px){#ports{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
 @media(max-width:910px){
  .pins{grid-template-columns:1fr 1fr 1fr 1.26fr 1fr}
  .grid,.settings{grid-template-columns:1fr 1fr}
@@ -80,7 +80,7 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <div class="pin i"><span>J6</span>IS_P<i>电流正</i><b>H6</b></div>
 <div class="pin i"><span>J7</span>IS_N<i>电流负</i><b>H7</b></div>
 <div class="pin"><span>J8</span>GND_CTL<i>控制地</i><b>H8</b></div>
-<div class="pin a"><span>J9</span>I_RANGE_ID<i>档位回读</i><b>H9</b></div>
+<div class="pin a"><span>J9</span>I_RANGE_SEL<i>电流选档</i><b>H9</b></div>
 <div class="pin"><span>J10</span>NC<i>预留不接</i><b>H10</b></div>
 </div>
 <p class="tags"><span><b>线束</b>　15 cm，1/2、3/4、6/7 分别绞合</span><span><b>供电</b>　板端 4.75～5.25 V，每口预算 200 mA</span><span><b>模拟带宽目标</b>　DC～100 kHz</span></p>
@@ -88,15 +88,17 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <p class="sub">建议两端使用 <a href="https://www.molex.com/en-us/products/part-detail/705430009">Molex SL 70543-0009</a> 和 <a href="https://www.molex.com/en-us/products/part-detail/50579410">50-57-9410 线壳</a>，按原厂针号直通。改用 H 接线前先断电并拔下主线，核准 1 脚，禁止两路电源或有源输出并接。</p>
 </section>
 <section id="scan">
-<div class="row"><h2>一颗 ADS1115 轮读四个采样口</h2><small>主控板 · I²C-A 0x48 · 128 SPS · 单次转换</small></div>
-<p class="sub">每个 9 脚独立用 10 kΩ 上拉到 3.3 V，分压值送到对应 AIN。可更换下拉电阻，再逐路查看芯片选通和返回的原码。更改后清空本轮结果。</p>
+<div class="row"><h2>十口接入与程控量程</h2><small>每块板 1 路电压 + 1 路电流 · 50 kHz 控制周期示例</small></div>
+<nav aria-label="采样配置"><button data-type="ext">4 直连 + 6 外扩</button><button data-type="mux">2 直连 + 8 复用</button><button data-type="single">10 口片内单端</button></nav>
+<div class="readout" role="status" id="architecture"></div>
+<p class="sub">每口可独立试选电压与电流档。下方显示单个量的平均采样率和理想量化步长。采样率不代表可测带宽，步长不代表绝对精度。</p>
 <div id="ports"></div>
-<div class="row"><nav aria-label="档位轮读"><button id="adcNext">读下一路</button><button id="adcAll">读完四路</button><button id="adcReset">恢复示例</button></nav><small id="adcTime"></small></div>
-<div class="readout" role="status" id="adcStatus"></div>
-<p class="sub">0.85～1.35 V 对应 ±20 A，1.95～2.45 V 对应 ±4 A。其余为未知。仅模拟理想分压，未计唤醒与总线用时。读档不能确认供电，不能替代硬件跳闸。<a href="采样板与79D接口建议.md#id-scan">接线和寄存器说明</a></p>
+<div class="row"><button id="restore">所有口恢复大档</button><small>电压由主控接收端选档，电流经第 9 脚 I_RANGE_SEL 隔离控制。</small></div>
+<p class="info" id="skew"></p>
+<p class="sub">试算不连接硬件。实物建议停机换档，运行锁定。八个波形记录区与二十个采样量分别核算。<a href="79D十口采样扩展评估.md">架构、时序与供电预算</a></p>
 </section>
 <section>
-<div class="row"><h2>从被测端到 ADC 引脚</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
+<div class="row"><h2>单口独立试算 · 片内差分通道</h2><small>直流保留正负号，正弦取各自正峰值</small></div>
 <nav id="cases" style="margin-top:10px"></nav>
 <div class="settings">
 <label>波形<select id="mode"><option value="dc">直流</option><option value="ac">正弦交流有效值</option></select></label>
@@ -114,14 +116,14 @@ footer{font-size:13px;margin:12px 0;color:#486070}
 <section>
 <div class="row"><h2>辅助电源分配</h2><small>两种输出电压　·　控制与驱动隔离</small></div>
 <div class="grid" style="margin-top:10px">
-<div class="panel"><h3>5 V　控制侧 · GND_CTL</h3><p>主控给每个采样口单独限流。四口共预算 0.8 A，建议预留 1 A。主控和功率板逻辑用电另计。</p></div>
+<div class="panel"><h3>5 V　控制侧 · GND_CTL</h3><p>主控给每个采样口单独限流。十口共预算 2 A，留 25% 余量取 2.5 A。主控和功率板逻辑用电另计。</p></div>
 <div class="panel"><h3>12 V　驱动侧 · GND_DRV</h3><p>只送功率板驱动侧，禁止接入 J 或 H。驱动返回接各自 PV− 的两台设备若需保持独立，须分开隔离供电。</p></div>
 </div>
 </section>
 <section>
-<h2>停机时人工核对</h2>
-<p>断电插拔并选档。人工确认接线、供电和前放增益。9 脚只读档，10 脚留空。读到合法编码也可能出现断电、跳帽不一致或模拟线断开。</p>
-<p class="sub">功率板独立保护，硬件跳闸经 PWM 接口回传。读档无需改变实际增益。上方的档位演示与波形试算可分别操作。</p>
+<h2>停机设置量程</h2>
+<p>断电插拔。人工确认接线和供电。电压和电流均由主控设置。第 9 脚建议低电平选 ±20 A、高电平选 ±4 A，第 10 脚暂留空。</p>
+<p class="sub">主控命令不能证明模拟开关已动作，需核实实际增益与标定。功率板独立保护，硬件跳闸经 PWM 接口回传。十口选档与单口波形试算独立。</p>
 </section>
 <footer>量程只限定测量范围。过载时不得使用理论外推值。100 kHz 指模拟链的目标带宽，50 kHz 为快环更新率。硬件保护须独立工作。</footer>
 </main>
@@ -166,7 +168,7 @@ function display(){
    if(ac&&(v>48||i>10))fail('已超过 48 V 或 10 A 交流限制。');
    else if(ac&&i>6)fail('超过三相每线 6 A 连续上限。');
  }
- $('note').textContent=notes.length?notes.join(' '):'测量幅度在所选档位内。9 脚预期约 '+(ir===20?'1.10':'2.20')+' V。功率、温升与保护须另验。';
+ $('note').textContent=notes.length?notes.join(' '):'测量幅度在所选档位内。9 脚命令为'+(ir===20?'低':'高')+'电平。功率、温升与保护须另验。';
  $('note').classList.toggle('warn',!!notes.length);
 }
 function mark(btn){Array.from($('cases').children).forEach(el=>el.setAttribute('aria-pressed',String(btn===el)))}
@@ -177,47 +179,37 @@ for(const [label,...settings] of presets){
 }
 document.querySelector('.settings').addEventListener('input',()=>{mark(null);display()});
 $('cases').firstElementChild.click();
-const adcChoices=[['4.99 kΩ',4990],['20 kΩ',20000],['开路',Infinity],['对地短路',0],['10 kΩ（异常）',10000]];
-const adcInputs=Array.from({length:4},(_,i)=>{
- const card=document.createElement('div');
- card.className='panel';
- card.innerHTML='<label>口 '+(i+1)+' · AIN'+i+'<select aria-label="口 '+(i+1)+' 编码电阻"></select></label><output></output>';
- $('ports').append(card);
- const input=card.querySelector('select');
- for(const [label,r] of adcChoices)input.add(new Option(label,String(r)));
- input.onchange=()=>clearScan(false);
- return {card,input,result:card.querySelector('output')}
+const schemes={
+ ext:['8 个片内差分量 + 12 个外置单端量','16 根片内模拟脚 · ADS8686S 每 20 µs 采一口的 V/I · 6 口轮回 120 µs','口 1、2 同批，口 3、4 下一批。口 5～10 的同口 V/I 同时采，扩展首末口相隔 100 µs，50 Hz 下为 1.8°。'],
+ mux:['4 个直连量 + 16 个分时复用量，全部片内差分','16 根片内模拟脚 · 两组四选一同步轮换 · 4 个地址轮回 80 µs','口 1、2 直连。每周期口 3～6 和 7～10 各选一口，不同地址最大偏移 60 µs。需验证开关建立时间、残留和串扰。'],
+ single:['20 个片内 12 位单端量','20 根片内模拟脚全部用完 · 主控先做差转单 · 按各核负载分 6 批','四核一批最多采 4 个量。50 kS/s 仅表示每个控制周期采一轮的目标，20 路分批采，±60 V 档每码约 36.62 mV。']
+};
+let scheme='ext';
+const controls=Array.from({length:10},(_,i)=>{
+ const el=document.createElement('div');
+ el.innerHTML='<b>口 '+(i+1)+'</b><small></small><div class="rate"></div><label>电压<select><option value="120">±120 V</option><option value="60">±60 V</option></select></label><label>电流<select><option value="20">±20 A</option><option value="4">±4 A</option></select></label><output></output>';
+ $('ports').append(el);
+ const [v,a]=el.querySelectorAll('select');
+ v.setAttribute('aria-label','口 '+(i+1)+' 电压档');a.setAttribute('aria-label','口 '+(i+1)+' 电流档');
+ el.onchange=refreshScheme;
+ return {el,v,a}
 });
-let cursor=0;
-function clearScan(reset){
- cursor=0;
- adcInputs.forEach(({card,input,result},i)=>{
-  if(reset)input.selectedIndex=i;
-  card.className='panel';result.textContent='等待读取';
- });
- $('adcNext').textContent='读取口 1';
- $('adcTime').textContent='本轮 0 / 4';
- $('adcStatus').textContent='点击“读取口 1”开始。每次只选一个输入，四个通道共用一个转换器。'
+function refreshScheme(){
+ const [title,desc,skew]=schemes[scheme];
+ $('architecture').innerHTML=title+'<small>'+desc+'</small>';
+ $('skew').textContent=skew;
+ for(const btn of document.querySelectorAll('[data-type]'))btn.setAttribute('aria-pressed',String(btn.dataset.type===scheme));
+ controls.forEach(({el,v,a},i)=>{
+  const ext=scheme==='ext'&&i>=4,mux=scheme==='mux'&&i>=2,single=scheme==='single';
+  const codes=single?4096*0.8:65536*(ext?0.4:0.8);
+  el.className='panel'+(single?' single':ext||mux?' aux':'');
+  el.querySelector('small').textContent=ext?'外置单端 · 16 位':mux?'复用差分 · 16 位':single?'片内单端 · 12 位':'直连差分 · 16 位';
+  el.querySelector('.rate').textContent=(ext?'8.33':mux?'12.5':'50')+' kS/s';
+  el.querySelector('output').innerHTML='9 脚 '+(+a.value===20?'低':'高')+' · 每码约<br>'+(2000*v.value/codes).toFixed(2)+' mV<br>'+(2000*a.value/codes).toFixed(3)+' mA'
+ })
 }
-function readOne(){
- if(cursor===4)clearScan(false);
- const i=cursor++,{card,input,result}=adcInputs[i],r=Number(input.value);
- const v=Number.isFinite(r)?3.3*r/(10000+r):3.3;
- const code=Math.round(v/0.000125),volts=code*0.000125;
- const range=code>=6800&&code<=10800?'±20 A':code>=15600&&code<=19600?'±4 A':'未知';
- for(const other of adcInputs)other.card.classList.remove('selected');
- card.classList.add('selected');
- card.classList.toggle('invalid',range==='未知');
- result.innerHTML='<strong>'+volts.toFixed(3)+' V</strong>原码 '+code+'<br>档位 '+range;
- const high=(0xC3+(i<<4)).toString(16).toUpperCase();
- const hex=code.toString(16).toUpperCase().padStart(4,'0');
- $('adcStatus').innerHTML='口 '+cursor+' · AIN'+i+'　写 <code>01 '+high+' 83</code> → 等待转换完成 → 读 <code>00</code> 得 <code>'+hex.slice(0,2)+' '+hex.slice(2)+'</code><small>'+code+' × 125 µV ≈ '+volts.toFixed(3)+' V　'+(range==='未知'?'窗外，请核对接线与档位。':'对应 '+range+'。')+'</small>';
- $('adcTime').textContent='本轮 '+cursor+' / 4　纯转换 '+(cursor*1000/128).toFixed(2)+' ms';
- $('adcNext').textContent=cursor===4?'再读口 1':'读取口 '+(cursor+1)
-}
-$('adcNext').onclick=readOne;
-$('adcAll').onclick=()=>{clearScan(false);for(let i=0;i<4;i++)readOne()};
-$('adcReset').onclick=()=>clearScan(true);
-clearScan(true);
+for(const btn of document.querySelectorAll('[data-type]'))btn.onclick=()=>{scheme=btn.dataset.type;refreshScheme()};
+$('restore').onclick=()=>{for(const {v,a} of controls){v.value='120';a.value='20'}refreshScheme()};
+refreshScheme();
 </script>
 </html>

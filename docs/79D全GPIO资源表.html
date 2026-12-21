@@ -47,14 +47,14 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
 <h1>GPIO 逐脚资源表</h1>
-<p class="muted">20 MHz 有源晶振接 X1，RTC 预留在 I2CA。SPI-B 接 128 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 8 × 1 MiB</a>。四个采样口的八对差分输入另计。</p>
+<p class="muted">20 MHz 有源晶振接 X1，RTC 预留在 I2CA。SPI-B 接 128 Mbit Flash，<a href="79D外部Flash分区与波形记录.md">故障区 1 MiB，波形区 8 × 1 MiB</a>。模拟输入和十口扩展预算另计。</p>
 <section class="summary">
 <div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b>4</b>Flash 预留</span><span><b>1</b>跳闸预留</span><span><b class="green" id="free">39</b>待分配</span></div>
 <div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:4;--c:#e8b674"></i><i style="--n:1;--c:#4686ed"></i><i style="--n:39;--c:#53d7c3"></i></div>
 <p id="remaining" aria-live="polite"></p>
 </section>
 <section>
-<p style="margin-bottom:12px">供电和接线由人工确认。PWM 接口集成硬件跳闸回传，暂由 GPIO99 汇总到 TZ1。<a href="采样板与79D接口试算.html#scan">四路档位分时读取试算</a></p>
+<p style="margin-bottom:12px">供电和接线由人工确认。PWM 接口集成硬件跳闸回传，暂由 GPIO99 汇总到 TZ1。<a href="采样板与79D接口试算.html#scan">全程控量程与十口试算</a></p>
 <nav id="groups" aria-label="按用途筛选"></nav>
 <div class="filters">
 <input type="search" id="q" placeholder="查 GPIO、网络名、复用功能、旧排针或 PTP:118" aria-label="搜索 GPIO">
@@ -64,7 +64,7 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <div class="wrap"><table><thead><tr><th>GPIO</th><th>脚号</th><th>分类</th><th>信号与说明</th><th>方向</th><th>MUX</th><th>旧排针</th><th>复用候选</th></tr></thead><tbody></tbody></table><p hidden id="empty">没有匹配的引脚。可清空关键词或切换到全部。</p></div>
 </section>
 <footer>
-<p>按一路汇总跳闸计，余 39 个。档位回读候选 ADS1115 共用 I2CA。通信扩展和分板故障反馈另计。旧排针与 GPIO 同网，20 根模拟输入另计。</p>
+<p>基线余 39 个。<a href="79D十口采样扩展评估.md">十口方案</a>若用 I2C-B 控制量程并以 SPI-A 外扩 ADC，预计再用 9 个，余约 30 个，未定版。旧排针与 GPIO 同网，20 根模拟输入另计。</p>
 <p>普通 GPIO 选择 0，外设合并值为 4 × GMUX + MUX。OD 表示开漏。表中省略 PTP 不具备的 EMIF2。GPIO42/43 的 USB 功能和 GPIO133 的辅助时钟另列在说明中。</p>
 <p>可核对 <a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=18">TI 手册表 5-1</a>、<a href="https://www.ti.com/lit/ds/symlink/tms320f28379d.pdf#page=40">表 5-3</a> 和 <a href="boards/MCU-27TI_27电赛TI79D主控板/SCH_MCU-27TI_P1-P6_A3_2026-12-13.pdf#page=4">旧 27TI 原理图 P4</a>。</p>
 </footer>
