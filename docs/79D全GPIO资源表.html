@@ -44,11 +44,11 @@ td:nth-child(2):before{content:"脚号 "}td:nth-child(5):before{content:"方向 
 <main>
 <header><div class="kicker">27DS　/　TMS320F28379D　·　PTP 176</div><a href="79D主控接口清单.md">接口清单与模拟输入</a></header>
 <h1>GPIO 逐脚资源表</h1>
-<p class="muted">2026-12-21　·　人机板独立，2×10P 排线。人机引脚为评审稿，PWM、DIS、串口和启动脚按旧 27TI 暂留。新主控尚未定版。</p>
+<p class="muted">人机板采用 2×10P 排线。SPI-B 暂留给数据 Flash，GPIO66 软件片选。时钟源用专用脚，可选 RTC 共用 I2CA。新主控尚未定版。</p>
 <section class="summary">
-<div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b class="green">44</b>待分配</span></div>
-<div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:44;--c:#53d7c3"></i></div>
-<p>待分配　28～30、36～41、44～47、52～71、85、87～94、99、133</p>
+<div class="row"><span><b>97</b>数字 GPIO</span><span><b>13</b>人机接口</span><span><b>40</b>沿用预留</span><span><b>4</b>Flash 预留</span><span><b class="green">40</b>待分配</span></div>
+<div class="bar" aria-hidden="true"><i style="--n:13;--c:#c7acef"></i><i style="--n:40;--c:#90bddd"></i><i style="--n:4;--c:#e8b674"></i><i style="--n:40;--c:#53d7c3"></i></div>
+<p>待分配　28～30、36～41、44～47、52～62、67～71、85、87～94、99、133</p>
 </section>
 <section>
 <nav id="groups" aria-label="按用途筛选"></nav>
@@ -130,10 +130,10 @@ const data=[
 [60,105,"待分配","—","—","—","","J11-26",[[1,"MCLKRB"],[2,"EM1D24"],[5,"OUTPUTXBAR3"],[6,"SPISIMOB"],[7,"SD2_D3"],[15,"SPICLKA"]],26],
 [61,107,"待分配","—","—","—","","J12-3",[[1,"MFSRB"],[2,"EM1D23"],[5,"OUTPUTXBAR4"],[6,"SPISOMIB"],[7,"SD2_C3"],[15,"SPISTEA"]],26],
 [62,108,"待分配","—","—","—","","J12-4",[[1,"SCIRXDC"],[2,"EM1D22"],[5,"EQEP3A"],[6,"CANRXA"],[7,"SD2_D4"]],26],
-[63,109,"待分配","—","—","—","","J12-5",[[1,"SCITXDC"],[2,"EM1D21"],[5,"EQEP3B"],[6,"CANTXA"],[7,"SD2_C4"],[15,"SPISIMOB"]],26],
-[64,110,"待分配","—","—","—","","J12-6",[[2,"EM1D20"],[5,"EQEP3S"],[6,"SCIRXDA"],[15,"SPISOMIB"]],27],
-[65,111,"待分配","—","—","—","","J12-7",[[2,"EM1D19"],[5,"EQEP3I"],[6,"SCITXDA"],[15,"SPICLKB"]],27],
-[66,112,"待分配","—","—","—","","J12-8",[[2,"EM1D18"],[6,"SDAB"],[15,"SPISTEB"]],27],
+[63,109,"Flash","SPISIMOB","输出",15,"Flash · MOSI → DI","J12-5",[[1,"SCITXDC"],[2,"EM1D21"],[5,"EQEP3B"],[6,"CANTXA"],[7,"SD2_C4"],[15,"SPISIMOB"]],26],
+[64,110,"Flash","SPISOMIB","输入",15,"Flash · MISO ← DO","J12-6",[[2,"EM1D20"],[5,"EQEP3S"],[6,"SCIRXDA"],[15,"SPISOMIB"]],27],
+[65,111,"Flash","SPICLKB","输出",15,"Flash · SCK","J12-7",[[2,"EM1D19"],[5,"EQEP3I"],[6,"SCITXDA"],[15,"SPICLKB"]],27],
+[66,112,"Flash","FLASH_CS_N","输出",0,"Flash · 软件片选，低有效","J12-8",[[2,"EM1D18"],[6,"SDAB"],[15,"SPISTEB"]],27],
 [67,132,"待分配","—","—","—","","J12-16",[[2,"EM1D17"]],27],
 [68,133,"待分配","—","—","—","","J12-17",[[2,"EM1D16"]],27],
 [69,134,"待分配","—","—","—","","J12-18",[[2,"EM1D15"],[6,"SCLB"],[15,"SPISIMOC"]],27],
@@ -167,7 +167,7 @@ const data=[
 ];
 const $=s=>document.querySelector(s);
 let group='全部',visible=[];
-const options=['全部','待分配','人机','PWM','关断','调试','启动'];
+const options=['全部','待分配','人机','Flash','PWM','关断','调试','启动'];
 const fns=r=>r[8].map(([k,f])=>k+' '+f).join(' / ');
 const clean=s=>String(s).trim().toUpperCase().replace(/\s+/g,'');
 function show(){
